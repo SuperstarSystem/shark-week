@@ -5,6 +5,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
+import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 class ManifestTest {
@@ -23,12 +24,25 @@ class ManifestTest {
     assertEquals(emptySet<String>(), allowed - permissionsOf("debug") - permissionsOf("release"))
   }
 
-  private fun permissionsOf(buildType: String): Set<String> {
+  @Test
+  fun neitherBuildAllowsClearTextTraffic() {
+    for (buildType in listOf("debug", "release")) {
+      val application = manifestOf(buildType).getElementsByTagName("application").item(0) as Element
+      val allowed = application.getAttributeNS(ANDROID_NAMESPACE, "usesCleartextTraffic")
+      assertEquals(buildType, "false", allowed)
+    }
+  }
+
+  private fun manifestOf(buildType: String): Document {
     val path = System.getProperty("mergedManifest.$buildType")
     assertNotNull("The mergedManifest.$buildType system property is not set", path)
 
     val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-    val document = factory.newDocumentBuilder().parse(File(path!!))
+    return factory.newDocumentBuilder().parse(File(path!!))
+  }
+
+  private fun permissionsOf(buildType: String): Set<String> {
+    val document = manifestOf(buildType)
     return PERMISSION_TAGS.flatMap { tag ->
           val nodes = document.getElementsByTagName(tag)
           (0 until nodes.length).map { index ->
@@ -49,6 +63,8 @@ class ManifestTest {
           // named after the app ID, so the release and the debug build each have their own.
           "dev.alinanova.tidalwatch.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
           "dev.alinanova.tidalwatch.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+          // Tips plan (ALI-6797): the tips request to api.anthropic.com, the only network call.
+          "android.permission.INTERNET",
       )
 
   private companion object {
