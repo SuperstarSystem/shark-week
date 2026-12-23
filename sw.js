@@ -1,5 +1,5 @@
 // Shark Week service worker: offline cache + gentle heads-up notifications.
-const CACHE = 'shark-app-v8';
+const CACHE = 'shark-app-v9';
 const STATE_CACHE = 'shark-state'; // the page writes the stored prediction here
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
@@ -24,10 +24,10 @@ self.addEventListener('fetch', e => {
 });
 
 // Local date as YYYY-MM-DD and day arithmetic (no timezone drift).
-function localToday() {
-  const d = new Date();
+function localDateOf(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+function localToday() { return localDateOf(new Date()); }
 function dayNum(s) { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; }
 
 // Playful heads-up messages; keep in step with the list in index.html.
@@ -38,14 +38,54 @@ const HEADSUP = [
   ['🦈 Shark sighting likely', 'Keep supplies close for the next few days.'],
   ['🌊 Choppy waters ahead', 'Shark week might be close. Be gentle with yourself.']
 ];
+// Check-in messages (title, body): during shark week, and the rest of the time.
+const CHECKIN_SHARK = [
+  ['🌊 How\'s the water today?', 'Tap to note how you feel.'],
+  ['🦈 Quick check-in: how are you feeling?', 'Tap to note it in a few seconds.'],
+  ['🌊 Checking in', 'How are the waves today? Tap to log.'],
+  ['🦈 Hello from the deep end', 'Anything you want to note about today?'],
+  ['🌊 Gentle check-in', 'Be kind to yourself. Tap to note how today feels.']
+];
+const CHECKIN_OTHER = [
+  ['🐚 Quick check-in: any aches or moods today?', 'Tap to note them.'],
+  ['🌊 Calm waters? Tap to note how you feel.', 'A few taps is plenty.'],
+  ['🐚 Checking in', 'Anything to note today? Small things count.'],
+  ['🦈 Fin-free day?', 'Tap to note how you feel, if you like.'],
+  ['🌊 Quick check-in', 'How are you doing today? Tap to log.']
+];
+
+// Pure decision: should a check-in notification show now? state is what the page saved; random is 0..1.
+function shouldCheckin(st, now, random) {
+  if (!st || (st.checkin !== 'shark' && st.checkin !== 'more')) return false;
+  const h = now.getHours();
+  if (h < 9 || h >= 21) return false;
+  const today = localDateOf(now);
+  if (st.lastCheckin === today || st.lastLog === today) return false;
+  const n = dayNum(today);
+  const active = !!st.lastStart && (st.lastEnd
+    ? dayNum(st.lastStart) <= n && n <= dayNum(st.lastEnd)
+    : n - dayNum(st.lastStart) >= 0 && n - dayNum(st.lastStart) <= 10);
+  if (active) return true;
+  if (st.checkin !== 'more') return false;
+  const since = st.lastCheckin ? n - dayNum(st.lastCheckin) : Infinity;
+  return since >= 3 && random < 0.5;
+}
+
+const STATE_URL = () => new URL('__state', self.registration.scope).href;
+async function readState() {
+  const c = await caches.open(STATE_CACHE);
+  const r = await c.match(STATE_URL());
+  return r ? r.json() : null;
+}
+async function writeState(st) {
+  const c = await caches.open(STATE_CACHE);
+  await c.put(STATE_URL(), new Response(JSON.stringify(st)));
+}
 
 // Show one notification per predicted shark week, if inside the heads-up window.
 async function checkAndNotify() {
-  const c = await caches.open(STATE_CACHE);
-  const r = await c.match(new URL('__state', self.registration.scope).href);
-  if (!r) return;
-  const st = await r.json();
-  if (!st.notify || !st.next || st.notified === st.next) return;
+  const st = await readState();
+  if (!st || !st.notify || !st.next || st.notified === st.next) return;
   const until = dayNum(st.next) - dayNum(localToday());
   if (until > st.headsUp || until < -3) return;
   const [title, body] = HEADSUP[Math.floor(Math.random() * HEADSUP.length)];
@@ -54,17 +94,43 @@ async function checkAndNotify() {
     icon: 'icon-192.png', badge: 'icon-192.png', tag: 'shark-headsup'
   });
   st.notified = st.next;
-  await c.put(new URL('__state', self.registration.scope).href, new Response(JSON.stringify(st)));
+  await writeState(st);
+}
+
+async function checkInMaybe() {
+  const st = await readState();
+  const now = new Date();
+  if (!shouldCheckin(st, now, Math.random())) return;
+  const today = localDateOf(now), n = dayNum(today);
+  const inWeek = !!st.lastStart && (st.lastEnd ? n <= dayNum(st.lastEnd) : true) && n >= dayNum(st.lastStart);
+  const list = inWeek ? CHECKIN_SHARK : CHECKIN_OTHER;
+  const [title, body] = list[Math.floor(Math.random() * list.length)];
+  await self.registration.showNotification(title, {
+    body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'shark-checkin', data: { go: 'log' }
+  });
+  st.lastCheckin = today;
+  await writeState(st);
+}
+
+async function runChecks() {
+  try { await checkAndNotify(); } catch (e) { /* keep going */ }
+  try { await checkInMaybe(); } catch (e) { /* ignore */ }
 }
 
 self.addEventListener('periodicsync', e => {
-  if (e.tag === 'shark-check') e.waitUntil(checkAndNotify());
+  if (e.tag === 'shark-check') e.waitUntil(runChecks());
 });
 self.addEventListener('message', e => {
-  if (e.data === 'check') e.waitUntil(checkAndNotify());
+  if (e.data === 'check') e.waitUntil(runChecks());
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(list =>
-    list.length ? list[0].focus() : self.clients.openWindow('./index.html')));
+  const toLog = !!(e.notification.data && e.notification.data.go === 'log');
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(list => {
+    if (list.length) {
+      if (toLog) list[0].postMessage({ go: 'log' });
+      return list[0].focus();
+    }
+    return self.clients.openWindow(toLog ? './index.html#log' : './index.html');
+  }));
 });

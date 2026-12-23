@@ -106,6 +106,12 @@ nav button.on{color:var(--accent);font-weight:700}
 #modal .sheet{background:var(--card);width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px}
 .toggle input{width:28px;height:28px}
+#splash{position:fixed;left:-70px;bottom:calc(70px + env(safe-area-inset-bottom));width:56px;height:38px;pointer-events:none;z-index:5;opacity:0}
+#splash.go{animation:finswim 1.1s ease-in-out}
+@keyframes finswim{0%{opacity:0;transform:translate(0,22px)}15%{opacity:1;transform:translate(14vw,0)}85%{opacity:1}100%{opacity:0;transform:translate(calc(100vw + 70px),4px)}}
+@media (prefers-reduced-motion: reduce){#splash{display:none}}
+.fact{color:var(--muted);font-size:14px;margin:14px 6px}
+.qrow{margin-top:8px}
 </style>
 </head>
 <body>
@@ -187,6 +193,48 @@ function symptomHints(starts, logs) {
   });
   return res.sort((a, b) => b.hit - a.hit);
 }
+
+// The n symptoms logged most often (ties: alphabetical), topped up from defaults. logs: {date:{symptoms:[]}}
+function mostUsedSymptoms(logs, n, defaults) {
+  const count = {};
+  Object.keys(logs).forEach(d => (logs[d].symptoms || []).forEach(x => { count[x] = (count[x] || 0) + 1; }));
+  const out = Object.keys(count).sort((a, b) => count[b] - count[a] || (a < b ? -1 : 1)).slice(0, n);
+  for (let i = 0; i < defaults.length && out.length < n; i++) if (out.indexOf(defaults[i]) < 0) out.push(defaults[i]);
+  return out;
+}
+
+// Symptoms often logged 1-5 days after a shark week ends. ends: {start:end}
+function symptomHintsAfter(starts, ends, logs) {
+  const pairs = Array.from(new Set(starts)).sort().filter(st => ends[st] && diffDays(ends[st], st) >= 0 && diffDays(ends[st], st) < 20)
+    .map(st => ends[st]);
+  const res = [];
+  const names = new Set();
+  Object.keys(logs).forEach(d => (logs[d].symptoms || []).forEach(x => names.add(x)));
+  names.forEach(name => {
+    let best = null;
+    for (let off = 1; off <= 5; off++) {
+      let hit = 0, seen = 0;
+      pairs.forEach(en => {
+        let any = false;
+        for (let k = 1; k <= 5; k++) if (logs[addDays(en, k)]) any = true;
+        if (!any) return;
+        seen++;
+        const l = logs[addDays(en, off)];
+        if (l && (l.symptoms || []).indexOf(name) >= 0) hit++;
+      });
+      if (hit >= 2 && seen >= 2 && hit / seen >= 0.5 && (!best || hit > best.hit)) best = { name, off, hit, seen };
+    }
+    if (best) res.push(best);
+  });
+  return res.sort((a, b) => b.hit - a.hit);
+}
+
+// Same pick all day for a given date string.
+function factOfDay(dateStr, facts) {
+  let h = 0;
+  for (let i = 0; i < dateStr.length; i++) h = (h * 31 + dateStr.charCodeAt(i)) >>> 0;
+  return facts[h % facts.length];
+}
 // </predict>
 
 // ---------- Storage ----------
@@ -207,23 +255,56 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 8; // keep in step with CACHE in sw.js
+const APP_VERSION = 9; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
   'absorbent underwear', 'cup', 'tampons'];
 const FLOWS = ['none', 'spotting', 'light', 'medium', 'heavy'];
+const SHARK_FACTS = [
+  'Sharks have been around for over 400 million years, long before the dinosaurs.',
+  "Sharks have no bones. Their skeletons are made of bendy cartilage.",
+  'Many sharks keep replacing their teeth throughout their lives.',
+  'The whale shark is the largest fish in the world, and it eats tiny plankton.',
+  'Some sharks glow in the dark, shining green under blue light.',
+  'Greenland sharks can live for centuries, maybe even four hundred years.',
+  'Sharks can sense tiny electric fields in the water using special pores called ampullae of Lorenzini.',
+  'Shark skin is covered in tiny tooth-like scales that help them glide through the water.',
+  'The dwarf lantern shark is small enough to sit in your hand.',
+  'A hammerhead\'s wide head helps it sense a bigger area around it.',
+  'Sharks have no swim bladder. Many have a large oily liver that helps them float.',
+  'Some sharks need to keep swimming to breathe, while others can rest and pump water over their gills.',
+  'Bull sharks can swim up rivers into fresh water.',
+  'There are more than 500 different kinds of sharks.',
+  'Many sharks have a third eyelid that slides across to protect their eyes.',
+  'The shortfin mako is one of the fastest sharks in the sea.',
+  'Basking sharks are the second-largest fish, and they gently filter plankton from the water.',
+  'A thresher shark\'s tail can be as long as the rest of its body.',
+  'The epaulette shark can wiggle along the reef on its fins, almost like walking.',
+  'A group of sharks is sometimes called a shiver.',
+  'Each whale shark has its own pattern of spots, a bit like a fingerprint.',
+  'Sharks help keep ocean life in balance.',
+  'The megamouth shark was only discovered in 1976.',
+  'Greenland sharks swim very slowly, slower than a gentle stroll.',
+  'Whale sharks have thousands of tiny teeth, but they filter their food from the water instead.',
+  'Sharks have a lateral line, a row of sensors along their sides that feels movement in the water.',
+  'Blue sharks can travel across entire oceans.',
+  'Bonnethead sharks are one of the few sharks known to digest seagrass.',
+  'Sharks existed before trees did.',
+  'A shark\'s sense of smell can pick up very faint scents in the water.'
+];
 
 function freshState() {
   return { starts: [], ends: {}, logs: {},
     settings: { headsUp: 3, notify: false, lastNotified: null, gear: [], customGear: [], customSymptoms: [],
-      apiKey: '', model: 'claude-opus-5-5', includeNotes: false, theme: 'classic' } };
+      apiKey: '', model: 'claude-opus-5-5', includeNotes: false, theme: 'classic', checkin: 'off' } };
 }
 function normalise(o) { // fill any missing parts so older/odd backups still work
   const f = freshState();
   const s = Object.assign({}, f, o || {});
   s.settings = Object.assign({}, f.settings, (o && o.settings) || {});
   if (typeof s.settings.theme !== 'string') s.settings.theme = 'classic';
+  if (['off', 'shark', 'more'].indexOf(s.settings.checkin) < 0) s.settings.checkin = 'off';
   if (!Array.isArray(s.starts)) s.starts = [];
   s.starts = Array.from(new Set(s.starts.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))).sort();
   if (typeof s.ends !== 'object' || !s.ends) s.ends = {};
@@ -291,7 +372,12 @@ async function syncStateToCache() {
     if (r) old = await r.json();
     const next = p.kind === 'ok' ? p.next : null;
     const notified = (old && old.notified === next) ? next : (S.settings.lastNotified === next ? next : null);
-    await c.put(key, new Response(JSON.stringify({ next, headsUp: S.settings.headsUp, notify: S.settings.notify, notified })));
+    const lastStart = S.starts.length ? S.starts[S.starts.length - 1] : null;
+    const logDates = Object.keys(S.logs).sort();
+    await c.put(key, new Response(JSON.stringify({ next, headsUp: S.settings.headsUp, notify: S.settings.notify, notified,
+      checkin: S.settings.checkin, lastStart, lastEnd: lastStart ? (S.ends[lastStart] || null) : null,
+      lastLog: logDates.length ? logDates[logDates.length - 1] : null,
+      lastCheckin: (old && old.lastCheckin) || null })));
   } catch (e) { /* offline helpers only; the app still works without this */ }
 }
 
@@ -323,20 +409,57 @@ async function notifyIfNeeded() {
     save();
   } catch (e) { /* ignore */ }
 }
-async function setNotify(on) {
-  if (!on) { S.settings.notify = false; save(); return 'Phone reminders are off.'; }
-  if (!('Notification' in window)) return 'This browser cannot show notifications. The banner on Home still works.';
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') { S.settings.notify = false; save(); return 'Notifications were not allowed. The banner on Home still works.'; }
-  S.settings.notify = true; save();
+async function registerSync() { // background checks, needed for heads-ups and check-ins
   try {
     const reg = await navigator.serviceWorker.ready;
     if ('periodicSync' in reg) {
       await reg.periodicSync.register('shark-check', { minInterval: 12 * 3600 * 1000 });
-      return 'Reminders are on. Your phone decides when to check, so they may not always arrive.';
+      return true;
     }
   } catch (e) { /* fall through */ }
+  return false;
+}
+async function askPermission() {
+  if (!('Notification' in window)) return 'none';
+  return (await Notification.requestPermission()) === 'granted' ? 'ok' : 'denied';
+}
+async function setNotify(on) {
+  if (!on) { S.settings.notify = false; save(); return 'Phone reminders are off.'; }
+  const perm = await askPermission();
+  if (perm === 'none') return 'This browser cannot show notifications. The banner on Home still works.';
+  if (perm !== 'ok') { S.settings.notify = false; save(); return 'Notifications were not allowed. The banner on Home still works.'; }
+  S.settings.notify = true; save();
+  if (await registerSync()) return 'Reminders are on. Your phone decides when to check, so they may not always arrive.';
   return 'Reminders are on, but only when you open the app (background checks are not available here).';
+}
+const CHECKINS = [['off', 'Off'], ['shark', 'During shark week'], ['more', 'During shark week + now and then']];
+async function setCheckin(mode) {
+  if (mode === 'off') { S.settings.checkin = 'off'; save(); return 'Check-ins are off.'; }
+  const perm = await askPermission();
+  if (perm !== 'ok') {
+    S.settings.checkin = 'off'; save();
+    return perm === 'none' ? 'This browser cannot show notifications, so check-ins are off.' : 'Notifications were not allowed, so check-ins are off.';
+  }
+  S.settings.checkin = mode; save();
+  if (await registerSync()) return 'Check-ins are on. Your phone decides when to check, so they may not always arrive.';
+  return 'Check-ins are on, but background checks are not available here, so they may not arrive.';
+}
+
+// ---------- Little reward: a fin swims past ----------
+let lastSplash = 0;
+function splash() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const now = Date.now();
+  if (now - lastSplash < 5000) return;
+  lastSplash = now;
+  let el = $('splash');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'splash'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<svg viewBox="0 0 44 30" width="56" height="38"><path d="M12 22 L21 4 Q23 12 31 22 Z" fill="#6f93ab"/><path d="M0 22 Q6 18 11 22 T22 22 T33 22 T44 22 L44 30 L0 30 Z" fill="#1f8a8a"/></svg>';
+    el.addEventListener('animationend', () => el.classList.remove('go'));
+    document.body.appendChild(el);
+  }
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
 
 // ---------- Small UI helpers ----------
@@ -411,6 +534,24 @@ async function checkUpdates() {
   } catch (e) { msg("Couldn't check. Are you online?"); }
 }
 
+// Change one day's log like the Log tab does; an empty entry is removed.
+function updateLog(date, fn) {
+  const l = S.logs[date] || { flow: '', symptoms: [], note: '' };
+  fn(l);
+  const has = !!(l.flow || (l.symptoms || []).length || l.note);
+  if (has) S.logs[date] = l; else delete S.logs[date];
+  save();
+  if (has) splash();
+}
+function toggleFlow(date, f) { updateLog(date, l => { l.flow = l.flow === f ? '' : f; }); }
+function toggleSym(date, x) {
+  updateLog(date, l => {
+    l.symptoms = l.symptoms || [];
+    const i = l.symptoms.indexOf(x);
+    if (i >= 0) l.symptoms.splice(i, 1); else l.symptoms.push(x);
+  });
+}
+
 // ---------- Screens ----------
 function renderHome() {
   const today = todayStr(), p = predict(S.starts), act = activeStart(today);
@@ -447,6 +588,15 @@ function renderHome() {
     const h = symptomHints(S.starts, S.logs)[0];
     if (h) hint = `<div class="sub">You've often logged ${esc(h.name)} ${plural(h.off, 'day')} before. Just a pattern, not a promise.</div>`;
   }
+  const ha = symptomHintsAfter(S.starts, S.ends, S.logs)[0];
+  if (ha) hint += `<div class="sub">After shark week you've often logged ${esc(ha.name)}. Just a pattern, not a promise.</div>`;
+  const tl = S.logs[today] || {};
+  const showFlow = !!act || !!tl.flow || (p.kind === 'ok' && Math.abs(diffDays(p.next, today)) <= 3);
+  const qsyms = mostUsedSymptoms(S.logs, 6, DEFAULT_SYMPTOMS);
+  (tl.symptoms || []).forEach(x => { if (qsyms.indexOf(x) < 0) qsyms.push(x); });
+  const quick = `<div class="card" id="quick"><h2>${act ? "How's the water today? 🌊" : "How's today?"}</h2>
+    ${showFlow ? `<div class="chips qrow">${FLOWS.map(f => `<button class="chip ${tl.flow === f ? 'on' : ''}" data-qflow="${f}">${f}</button>`).join('')}</div>` : ''}
+    <div class="chips qrow">${qsyms.map(x => `<button class="chip ${(tl.symptoms || []).indexOf(x) >= 0 ? 'on' : ''}" data-qsym="${esc(x)}">${esc(x)}</button>`).join('')}<button class="chip" id="qMore">More…</button></div></div>`;
   const todayLog = S.logs[today], unc = act ? null : recentUncovered(today);
   $('view').innerHTML = `
     <div class="card"><div class="status">${esc(status)}</div><div class="sub">${esc(sub)}</div>${hint}${banner}</div>
@@ -460,10 +610,12 @@ function renderHome() {
       <button id="bLog">Log today${todayLog ? ' (edit)' : ''}</button>
       <button id="bPast">Add an earlier one</button>
     </div>
+    ${quick}
     ${S.settings.apiKey ? `<div class="card"><h2>Tips</h2>
       <label style="display:flex;gap:10px;align-items:center;margin:0 0 10px"><input type="checkbox" id="tipNotes" ${S.settings.includeNotes ? 'checked' : ''} style="width:24px;height:24px"> Include my notes</label>
       <button id="bTips" class="primary" style="width:100%" ${tipsBusy ? 'disabled' : ''}>${tipsBusy ? 'Thinking...' : 'Get tips'}</button>
-      ${tipsText ? '<div class="tips" id="tipsOut" style="margin-top:12px"></div>' : ''}</div>` : ''}`;
+      ${tipsText ? '<div class="tips" id="tipsOut" style="margin-top:12px"></div>' : ''}</div>` : ''}
+    <div class="fact">🦈 Shark fact: ${esc(factOfDay(today, SHARK_FACTS))}</div>`;
   if (tipsText && $('tipsOut')) $('tipsOut').textContent = tipsText; // plain text only
   $('bStart').onclick = async () => {
     const d = await askDate('When did it start?', 'Today is fine, or pick an earlier day.', 'Save', today);
@@ -478,6 +630,12 @@ function renderHome() {
   };
   $('bLog').onclick = () => { logDate = today; go('log'); };
   $('bPast').onclick = addEarlier;
+  $('view').querySelectorAll('[data-qflow]').forEach(b => b.onclick = () => {
+    toggleFlow(today, b.dataset.qflow); renderHome();
+    if (uncoveredFlowDay(today)) askStarted(today).then(renderHome);
+  });
+  $('view').querySelectorAll('[data-qsym]').forEach(b => b.onclick = () => { toggleSym(today, b.dataset.qsym); renderHome(); });
+  $('qMore').onclick = () => { logDate = today; go('log'); };
   if ($('bUnc')) $('bUnc').onclick = async () => { await askStarted(unc); render(); };
   if ($('bTips')) { $('bTips').onclick = getTips; $('tipNotes').onchange = e => { S.settings.includeNotes = e.target.checked; save(); }; }
 }
@@ -536,12 +694,7 @@ function renderLog() {
       <textarea id="note" placeholder="Anything you want to remember">${esc(log.note || '')}</textarea>
       <div class="small" style="margin-top:8px">Saved on this phone as you go.</div>
     </div>`;
-  const update = fn => {
-    const l = S.logs[logDate] || { flow: '', symptoms: [], note: '' };
-    fn(l);
-    if (!l.flow && !(l.symptoms || []).length && !l.note) delete S.logs[logDate]; else S.logs[logDate] = l;
-    save();
-  };
+  const update = fn => updateLog(logDate, fn);
   $('ld').onchange = e => { if (e.target.value) { logDate = e.target.value; renderLog(); } };
   $('view').querySelectorAll('[data-flow]').forEach(b => b.onclick = () => {
     update(l => { l.flow = l.flow === b.dataset.flow ? '' : b.dataset.flow; }); renderLog();
@@ -617,6 +770,9 @@ function renderSettings() {
       <select id="hu">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${n === st.headsUp ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <div class="toggle" style="margin-top:8px"><span>Phone reminders</span><input type="checkbox" id="nt" ${st.notify ? 'checked' : ''}></div>
       <div class="small" id="ntMsg">The banner on the Home screen always works. Phone reminders are a bonus and may not always arrive, because the phone decides when apps can check in the background.</div>
+      <label style="margin-top:16px">Check-in reminders</label>
+      <div class="chips">${CHECKINS.map(x => `<button class="chip ${(st.checkin || 'off') === x[0] ? 'on' : ''}" data-ci="${x[0]}" aria-pressed="${(st.checkin || 'off') === x[0]}">${x[1]}</button>`).join('')}</div>
+      <div class="small" id="ciMsg" style="margin-top:8px">A gentle nudge to note how you feel, never more than once a day and only between 9 and 21. "Now and then" means about twice a week outside shark week, so patterns before and after can show up. Phone reminders may not always arrive.</div>
     </div>
     <div class="card"><h2>Things I wear or use</h2>
       <div class="small" style="margin-bottom:8px">Optional. Only used to make tips fit you.</div>
@@ -651,6 +807,10 @@ function renderSettings() {
     </div>`;
   $('view').querySelectorAll('[data-th]').forEach(b => b.onclick = () => { st.theme = b.dataset.th; save(); applyTheme(); renderSettings(); });
   $('hu').onchange = e => { st.headsUp = +e.target.value; save(); };
+  $('view').querySelectorAll('[data-ci]').forEach(b => b.onclick = async () => {
+    const msg = await setCheckin(b.dataset.ci);
+    renderSettings(); $('ciMsg').textContent = msg;
+  });
   $('nt').onchange = async e => { $('ntMsg').textContent = await setNotify(e.target.checked); e.target.checked = S.settings.notify; };
   $('view').querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
     const i = st.gear.indexOf(b.dataset.g);
@@ -762,8 +922,12 @@ function render() {
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
 
+if (location.hash === '#log') tab = 'log'; // opened from a check-in reminder
 render();
 if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.go === 'log') { logDate = todayStr(); go('log'); }
+  });
   // when a newer version takes over, reload once so it shows straight away
   let reloaded = false;
   if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => {
