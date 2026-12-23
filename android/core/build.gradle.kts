@@ -4,6 +4,9 @@ plugins {
   alias(libs.plugins.detekt)
   alias(libs.plugins.kotlin.jvm)
   alias(libs.plugins.kover)
+  `java-library`
+  // Fakes of the repositories, for the tests of :core and :app. They are not part of the app.
+  `java-test-fixtures`
 }
 
 kotlin {
@@ -32,6 +35,8 @@ detekt {
 
 dependencies {
   detektPlugins(libs.compose.rules.detekt)
+  // Part of the public interface: the repositories return flows.
+  api(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.serialization.core)
   implementation(libs.kotlinx.serialization.json)
   testImplementation(libs.junit.jupiter.api)

@@ -155,6 +155,8 @@ dependencies {
   implementation(libs.compose.ui)
   implementation(libs.compose.ui.graphics)
   implementation(libs.compose.ui.text)
+  testImplementation(testFixtures(project(":core")))
   testImplementation(libs.junit4)
+  testImplementation(libs.kotlinx.coroutines.core)
   testImplementation(libs.konsist)
 }

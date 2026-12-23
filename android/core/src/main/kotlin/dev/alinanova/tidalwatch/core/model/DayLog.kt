@@ -11,4 +11,11 @@ data class DayLog(
 ) {
   val hasFlow: Boolean
     get() = flow != null && flow != FlowLevel.NONE
+
+  /**
+   * True when nothing at all is logged. Such a day is not kept. [FlowLevel.NONE] is something
+   * logged, and so is a note of spaces.
+   */
+  val isEmpty: Boolean
+    get() = flow == null && symptoms.isEmpty() && note.isEmpty()
 }

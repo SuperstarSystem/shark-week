@@ -17,6 +17,14 @@ class DayLogTest {
   }
 
   @Test
+  fun isEmptyOnlyWithNoFlowNoSymptomAndNoNote() {
+    assertTrue(logWith(null).isEmpty)
+    assertFalse(logWith(FlowLevel.NONE).isEmpty)
+    assertFalse(logWith(null).copy(symptoms = listOf("tired")).isEmpty)
+    assertFalse(logWith(null).copy(note = " ").isEmpty)
+  }
+
+  @Test
   fun hasNoFlowWhenNoneOrNotLogged() {
     assertFalse(logWith(FlowLevel.NONE).hasFlow)
     assertFalse(logWith(null).hasFlow)

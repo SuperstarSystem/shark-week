@@ -94,8 +94,7 @@ private fun readDay(date: LocalDate, day: JsonObject, notes: Notes): DayLog? {
   val flow = readFlow(day[Keys.FLOW], notes)
   val symptoms = (day[Keys.SYMPTOMS] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }
   val note = day[Keys.NOTE].textOrNull().orEmpty()
-  val empty = flow == null && symptoms.isEmpty() && note.isEmpty()
-  return if (empty) null else DayLog(date, flow, symptoms, note)
+  return DayLog(date, flow, symptoms, note).takeUnless { it.isEmpty }
 }
 
 private fun readFlow(value: JsonElement?, notes: Notes): FlowLevel? {
