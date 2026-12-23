@@ -287,3 +287,10 @@ wallpaper-colour proposal in section 6.
   The web app has it from v13.
 - Tips on open: wants an optional (off by default) setting to fetch Claude tips automatically when
   the app opens, at most once a day. The web app has it from v13. Everything else is still sent only on a tap.
+- How the web app (v13) handles the lock, for the Android app to match:
+  - The PIN is 4 to 8 digits. Only a random 16-byte salt and a PBKDF2-SHA-256 hash (150,000 rounds) are stored, never the PIN itself.
+  - The app locks on open and after more than 1 minute in the background.
+  - After 5 wrong tries there is a 30-second wait, and reopening the app does not skip it.
+  - Forgotten PIN: it cannot be recovered. "Forgot PIN?" explains this and offers "Delete everything and start over" (confirmed twice). The app then opens empty, and the user can load a backup.
+  - Backups never contain the lock settings, the API key or saved tips. Loading a backup keeps the phone's current lock.
+  - The lock does not encrypt the data, and the app says so.

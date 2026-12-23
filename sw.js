@@ -1,5 +1,5 @@
 // Tidal Watch service worker: offline cache + gentle heads-up notifications.
-const CACHE = 'shark-app-v12';
+const CACHE = 'shark-app-v13';
 const STATE_CACHE = 'shark-state'; // the page writes the stored prediction here
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 

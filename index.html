@@ -120,6 +120,13 @@ nav button.on{color:var(--accent);font-weight:700}
 @media (prefers-reduced-motion: reduce){.tide svg{animation:none}}
 .fact{color:var(--muted);font-size:14px;margin:14px 6px}
 .qrow{margin-top:8px}
+#lock{position:fixed;inset:0;z-index:8;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto;text-align:center}
+#lock h1{margin:0 0 6px}
+#lock .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(320px,100%);margin-top:14px}
+#lock .pad button{min-height:68px;font-size:26px}
+#lock .dots{display:flex;gap:10px;justify-content:center;align-items:center;min-height:24px;margin-top:14px}
+#lock .dots i{width:14px;height:14px;border-radius:50%;background:var(--accent)}
+#lock .linkbtn{border:0;background:none;min-height:48px;color:var(--muted);text-decoration:underline;margin-top:10px}
 </style>
 </head>
 <body>
@@ -137,6 +144,7 @@ nav button.on{color:var(--accent);font-weight:700}
   <button data-tab="history">History</button>
   <button data-tab="settings">Settings</button>
 </nav>
+<div id="lock" class="hidden" role="dialog" aria-label="App lock"></div>
 <div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
 
 <script>
@@ -264,7 +272,7 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 12; // keep in step with CACHE in sw.js
+const APP_VERSION = 13; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -306,7 +314,8 @@ const SHARK_FACTS = [
 function freshState() {
   return { starts: [], ends: {}, logs: {},
     settings: { headsUp: 3, notify: false, lastNotified: null, gear: [], customGear: [], customSymptoms: [],
-      apiKey: '', model: 'claude-opus-5-5', includeNotes: false, theme: 'classic', checkin: 'off', tide: true } };
+      apiKey: '', model: 'claude-opus-5-5', includeNotes: false, theme: 'classic', checkin: 'off', tide: true,
+      lock: { on: false, salt: '', hash: '' }, autoTips: false, autoTipsDate: '', lastTips: null } };
 }
 function normalise(o) { // fill any missing parts so older/odd backups still work
   const f = freshState();
@@ -315,6 +324,14 @@ function normalise(o) { // fill any missing parts so older/odd backups still wor
   if (typeof s.settings.theme !== 'string') s.settings.theme = 'classic';
   if (typeof s.settings.tide !== 'boolean') s.settings.tide = true;
   if (['off', 'shark', 'more'].indexOf(s.settings.checkin) < 0) s.settings.checkin = 'off';
+  const lk = s.settings.lock;
+  if (!lk || typeof lk !== 'object' || lk.on !== true || typeof lk.salt !== 'string' || typeof lk.hash !== 'string' || !lk.salt || !lk.hash)
+    s.settings.lock = { on: false, salt: '', hash: '' };
+  else s.settings.lock = { on: true, salt: lk.salt, hash: lk.hash };
+  s.settings.autoTips = s.settings.autoTips === true;
+  if (typeof s.settings.autoTipsDate !== 'string') s.settings.autoTipsDate = '';
+  const lt = s.settings.lastTips;
+  if (!lt || typeof lt.date !== 'string' || typeof lt.text !== 'string') s.settings.lastTips = null;
   if (!Array.isArray(s.starts)) s.starts = [];
   s.starts = Array.from(new Set(s.starts.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))).sort();
   if (typeof s.ends !== 'object' || !s.ends) s.ends = {};
@@ -338,6 +355,28 @@ function nice(s) { // "Mon 3 Mar"
   return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+
+// ---------- App lock (PIN) ----------
+// The PIN itself is never stored: only a random salt and a PBKDF2-SHA-256 hash of it.
+const PIN_ITER = 150000;
+function b64enc(buf) { let t = ''; new Uint8Array(buf).forEach(b => t += String.fromCharCode(b)); return btoa(t); }
+function b64dec(t) { const r = atob(t), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+async function pinHash(pin, salt) { // salt: Uint8Array -> base64 hash
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return b64enc(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: PIN_ITER }, k, 256));
+}
+async function makeLock(pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { on: true, salt: b64enc(salt), hash: await pinHash(pin, salt) };
+}
+async function verifyPin(pin, lock) {
+  try {
+    const h = await pinHash(pin, b64dec(lock.salt));
+    if (h.length !== lock.hash.length) return false;
+    let d = 0; for (let i = 0; i < h.length; i++) d |= h.charCodeAt(i) ^ lock.hash.charCodeAt(i);
+    return d === 0;
+  } catch (e) { return false; }
+}
 
 // ---------- Tide background ----------
 // Intensity 0..1: calm when shark week is far off, stronger as it nears, strongest while it is on.
@@ -531,7 +570,7 @@ function splash() {
 
 // ---------- Small UI helpers ----------
 const $ = id => document.getElementById(id);
-let tab = 'home', logDate = todayStr(), calMonth = null, tipsText = '', tipsBusy = false;
+let tab = 'home', logDate = todayStr(), calMonth = null, tipsText = '', tipsBusy = false, tipsNote = '', locked = false;
 
 function ask(html, buttons) { // simple bottom sheet; resolves with the clicked button's id
   return new Promise(res => {
@@ -681,9 +720,10 @@ function renderHome() {
     ${S.settings.apiKey ? `<div class="card"><h2>Tips</h2>
       <label style="display:flex;gap:10px;align-items:center;margin:0 0 10px"><input type="checkbox" id="tipNotes" ${S.settings.includeNotes ? 'checked' : ''} style="width:24px;height:24px"> Include my notes</label>
       <button id="bTips" class="primary" style="width:100%" ${tipsBusy ? 'disabled' : ''}>${tipsBusy ? 'Thinking...' : 'Get tips'}</button>
-      ${tipsText ? '<div class="tips" id="tipsOut" style="margin-top:12px"></div>' : ''}</div>` : ''}
+      ${shownTips() ? '<div class="tips" id="tipsOut" style="margin-top:12px"></div>' : ''}
+      ${tipsNote ? '<div class="small" style="margin-top:10px">' + esc(tipsNote) + '</div>' : ''}</div>` : ''}
     <div class="fact">🦈 Shark fact: ${esc(factOfDay(today, SHARK_FACTS))}</div>`;
-  if (tipsText && $('tipsOut')) $('tipsOut').textContent = tipsText; // plain text only
+  if ($('tipsOut')) $('tipsOut').textContent = shownTips(); // plain text only
   $('bStart').onclick = async () => {
     const d = await askDate('When did it start?', 'Today is fine, or pick an earlier day.', 'Save', today);
     if (!d) return;
@@ -851,16 +891,23 @@ function renderSettings() {
       <div class="row" style="margin-top:10px"><input type="text" id="gn" placeholder="Add your own" style="flex:2 1 160px"><button id="gAdd" style="flex:1 1 90px">Add</button></div>
     </div>
     <div class="card"><h2>Tips from Claude (optional)</h2>
-      <div class="small">Off unless you enter a key. Each time you tap Get tips, a short summary of your recent logs is sent to Anthropic. It costs roughly 1–3 US cents per ask on the best model, about 1 cent on the middle one, and much less on the cheapest. Nothing is ever sent automatically. Your key is stored only on this phone.</div>
+      <div class="small">Off unless you enter a key. Each time you tap Get tips, a short summary of your recent logs is sent to Anthropic. It costs roughly 1–3 US cents per ask on the best model, about 1 cent on the middle one, and much less on the cheapest. Nothing is sent automatically unless you turn on &quot;Get tips when I open the app&quot; below. Your key is stored only on this phone.</div>
       <label for="ak">Anthropic API key</label>
       <input type="password" id="ak" autocomplete="off" placeholder="${st.apiKey ? 'Key saved (hidden)' : 'Paste key here'}">
       <div class="row" style="margin-top:8px"><button id="akSave">Save key</button><button id="akDel" class="danger" ${st.apiKey ? '' : 'disabled'}>Remove key</button></div>
+      ${st.apiKey ? `<div class="toggle" style="margin-top:12px"><span>Get tips when I open the app (once a day)</span><input type="checkbox" id="at" ${st.autoTips ? 'checked' : ''} aria-label="Get tips when I open the app"></div>
+      <div class="small">This sends a short summary to Anthropic once a day, the first time you open the app. About 1–3 cents a day on the best model. Today's tips are kept on this phone so opening the app again does not ask again.</div>` : ''}
       <label for="md">Model</label>
       <select id="md">
         <option value="claude-opus-5-5" ${st.model === 'claude-opus-5-5' ? 'selected' : ''}>Best (Claude Opus 5.5)</option>
         <option value="claude-sonnet-5-5" ${st.model === 'claude-sonnet-5-5' ? 'selected' : ''}>Middle (Claude Sonnet 5.5)</option>
         <option value="claude-haiku-5-5" ${st.model === 'claude-haiku-5-5' ? 'selected' : ''}>Cheapest (Claude Haiku 5.5)</option>
       </select>
+    </div>
+    <div class="card"><h2>App lock</h2>
+      <div class="toggle"><span>Ask for a PIN when the app opens</span><input type="checkbox" id="lk" ${st.lock.on ? 'checked' : ''} aria-label="App lock"></div>
+      ${st.lock.on ? '<button id="lkChange" style="width:100%;margin-top:8px">Change PIN</button>' : ''}
+      <div class="small" style="margin-top:8px">The lock stops people from opening the app on your phone. It does not encrypt your data. The PIN is 4 to 8 digits and is never stored, and it cannot be recovered if you forget it. The lock is not saved in backups.</div>
     </div>
     <div class="card"><h2>App updates</h2>
       <div class="small">App version ${APP_VERSION}</div>
@@ -897,12 +944,27 @@ function renderSettings() {
     save(); renderSettings();
   };
   $('akSave').onclick = () => { const v = $('ak').value.trim(); if (v) { st.apiKey = v; save(); renderSettings(); } };
-  $('akDel').onclick = () => { st.apiKey = ''; tipsText = ''; save(); renderSettings(); };
+  $('akDel').onclick = () => { st.apiKey = ''; tipsText = ''; tipsNote = ''; st.autoTips = false; st.lastTips = null; save(); renderSettings(); };
+  if ($('at')) $('at').onchange = e => { st.autoTips = e.target.checked; save(); };
+  $('lk').onchange = async e => {
+    if (e.target.checked) {
+      const pin = await askNewPin('Choose a PIN');
+      if (pin) { st.lock = await makeLock(pin); save(); }
+    } else if (await askCurrentPin('Turn off the lock')) {
+      st.lock = { on: false, salt: '', hash: '' }; save();
+    }
+    renderSettings();
+  };
+  if ($('lkChange')) $('lkChange').onclick = async () => {
+    if (!(await askCurrentPin('Change PIN'))) return;
+    const pin = await askNewPin('Choose a new PIN');
+    if (pin) { st.lock = await makeLock(pin); save(); await ask('<h2 style="margin-top:0">PIN changed</h2>', [{ id: 'ok', label: 'OK', cls: 'primary' }]); }
+  };
   $('md').onchange = e => { st.model = e.target.value; save(); };
   $('bUpd').onclick = checkUpdates;
   $('bk').onclick = () => {
-    // the API key is never put in backup files
-    const copy = JSON.parse(JSON.stringify(S)); copy.settings.apiKey = '';
+    // the API key, the lock and saved tips are never put in backup files
+    const copy = JSON.parse(JSON.stringify(S)); copy.settings.apiKey = ''; delete copy.settings.lock; copy.settings.lastTips = null;
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'tidal-watch-backup-' + todayStr() + '.json';
@@ -918,8 +980,11 @@ function renderSettings() {
       const v = await ask('<h2 style="margin-top:0">Load this backup?</h2><p class="sub">It replaces what is on this phone now.</p>',
         [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Load it', cls: 'primary' }]);
       if (v.id !== 'ok') return;
-      const keepKey = S.settings.apiKey; // keep the key already on this phone
-      S = normalise(data); if (!S.settings.apiKey) S.settings.apiKey = keepKey; save(); render();
+      const keepKey = S.settings.apiKey, keepLock = S.settings.lock; // keep the key and lock already on this phone
+      const keepTips = S.settings.lastTips, keepDate = S.settings.autoTipsDate;
+      S = normalise(data); if (!S.settings.apiKey) S.settings.apiKey = keepKey;
+      S.settings.lock = keepLock; S.settings.lastTips = keepTips; S.settings.autoTipsDate = keepDate;
+      save(); render();
     } catch (err) {
       await ask('<h2 style="margin-top:0">That file did not work</h2><p class="sub">It does not look like a Tidal Watch backup.</p>', [{ id: 'ok', label: 'OK', cls: 'primary' }]);
     }
@@ -929,9 +994,109 @@ function renderSettings() {
     const v = await ask('<h2 style="margin-top:0">Delete everything?</h2><p class="sub">All logs, settings and your key will be removed from this phone. This cannot be undone. Maybe save a backup first.</p>',
       [{ id: 'no', label: 'Keep it' }, { id: 'ok', label: 'Delete everything', cls: 'danger' }]);
     if (v.id !== 'ok') return;
-    S = freshState(); tipsText = ''; save(); render();
+    S = freshState(); tipsText = ''; tipsNote = ''; save(); render();
   };
 }
+
+// ---------- PIN sheets (Settings) ----------
+const PIN_INPUT = (id, label) => `<label for="${id}">${label}</label><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" id="${id}">`;
+async function askNewPin(title) { // two matching entries of 4 to 8 digits; null if cancelled
+  let err = '';
+  for (;;) {
+    const v = await ask(`<h2 style="margin-top:0">${esc(title)}</h2><p class="sub">4 to 8 digits. Pick something you will remember: it cannot be recovered.</p>
+      ${err ? '<p class="banner">' + esc(err) + '</p>' : ''}${PIN_INPUT('pin1', 'PIN')}${PIN_INPUT('pin2', 'Type it again')}`,
+      [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Save', cls: 'primary' }]);
+    const a = ($('pin1') || {}).value || '', b = ($('pin2') || {}).value || '';
+    $('sheet').innerHTML = '';
+    if (v.id !== 'ok') return null;
+    if (!/^\d{4,8}$/.test(a)) { err = 'Please use 4 to 8 digits, numbers only.'; continue; }
+    if (a !== b) { err = 'The two PINs did not match. Try again.'; continue; }
+    return a;
+  }
+}
+async function askCurrentPin(title) { // true once the right PIN is typed; false if cancelled
+  let err = '';
+  for (;;) {
+    const v = await ask(`<h2 style="margin-top:0">${esc(title)}</h2>${err ? '<p class="banner">' + esc(err) + '</p>' : ''}${PIN_INPUT('pin1', 'Your current PIN')}`,
+      [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'OK', cls: 'primary' }]);
+    const a = ($('pin1') || {}).value || '';
+    $('sheet').innerHTML = '';
+    if (v.id !== 'ok') return false;
+    if (await verifyPin(a, S.settings.lock)) return true;
+    err = 'That PIN did not match. Try again.';
+  }
+}
+
+// ---------- Lock screen ----------
+const LOCKFAIL = 'sharkweek.lockfail'; // wrong-try count and wait time; kept apart from the main data and backups
+let pinBuf = '', hiddenAt = 0, lockTimer = null, lockBusy = false;
+function failInfo() { try { return Object.assign({ n: 0, until: 0 }, JSON.parse(localStorage.getItem(LOCKFAIL))); } catch (e) { return { n: 0, until: 0 }; } }
+function setFail(o) { try { localStorage.setItem(LOCKFAIL, JSON.stringify(o)); } catch (e) {} }
+function lockMsg(t) { if ($('lockMsg')) $('lockMsg').textContent = t; }
+function lockTick() {
+  const left = Math.ceil((failInfo().until - Date.now()) / 1000);
+  if (left > 0) { lockMsg('Too many tries. Please wait ' + left + ' seconds, then try again.'); return; }
+  clearInterval(lockTimer); lockTimer = null; lockMsg('You can try again now.');
+}
+function drawDots() { if ($('lockDots')) $('lockDots').innerHTML = '<i></i>'.repeat(pinBuf.length); }
+function drawLock() {
+  $('lock').innerHTML = `<h1>Tidal Watch</h1><div class="sub">Enter your PIN to open the app.</div>
+    <div class="dots" id="lockDots" aria-hidden="true"></div>
+    <div class="small" id="lockMsg" role="status" style="min-height:22px;margin-top:8px"></div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
+      <button data-k="del" aria-label="Delete">&#9003;</button><button data-k="0">0</button><button data-k="ok" class="primary">OK</button></div>
+    <button class="linkbtn" id="lockForgot">Forgot PIN?</button>`;
+  $('lock').querySelectorAll('[data-k]').forEach(b => b.onclick = () => pinKey(b.dataset.k));
+  $('lockForgot').onclick = forgotPin;
+  if (failInfo().until > Date.now()) { lockTick(); if (!lockTimer) lockTimer = setInterval(lockTick, 1000); }
+}
+function showLock() {
+  locked = true; pinBuf = ''; lockBusy = false;
+  $('modal').classList.add('hidden'); $('sheet').innerHTML = '';
+  $('view').innerHTML = ''; $('view').inert = true; document.querySelector('nav').inert = true;
+  drawLock(); $('lock').classList.remove('hidden');
+}
+function unlock() {
+  locked = false; pinBuf = ''; setFail({ n: 0, until: 0 });
+  $('lock').classList.add('hidden'); $('lock').innerHTML = '';
+  $('view').inert = false; document.querySelector('nav').inert = false;
+  render(); maybeAutoTips();
+}
+async function pinKey(k) {
+  if (!locked || lockBusy || failInfo().until > Date.now()) return;
+  if (k === 'del') pinBuf = pinBuf.slice(0, -1);
+  else if (k === 'ok') {
+    if (pinBuf.length < 4) { lockMsg('The PIN has at least 4 digits.'); return; }
+    lockBusy = true;
+    const good = await verifyPin(pinBuf, S.settings.lock);
+    lockBusy = false;
+    if (good) { unlock(); return; }
+    const f = failInfo(); f.n++; pinBuf = '';
+    if (f.n >= 5) { f.n = 0; f.until = Date.now() + 30000; setFail(f); drawDots(); lockTick(); if (!lockTimer) lockTimer = setInterval(lockTick, 1000); return; }
+    setFail(f); drawDots(); lockMsg('That PIN did not match. Try again.'); return;
+  } else if (/^\d$/.test(k) && pinBuf.length < 8) pinBuf += k;
+  lockMsg(''); drawDots();
+}
+async function forgotPin() {
+  const v = await ask(`<h2 style="margin-top:0">Forgot your PIN?</h2><p class="sub">A PIN cannot be recovered, not even by the app. The only way back in is to delete everything on this phone and start over. After that you can load a backup, if you saved one.</p>`,
+    [{ id: 'no', label: 'Keep trying' }, { id: 'ok', label: 'Delete everything and start over', cls: 'danger' }]);
+  if (v.id !== 'ok') return;
+  const v2 = await ask('<h2 style="margin-top:0">Are you sure?</h2><p class="sub">All logs, settings and your key will be removed from this phone. This cannot be undone.</p>',
+    [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Yes, delete everything', cls: 'danger' }]);
+  if (v2.id !== 'ok') return;
+  S = freshState(); tipsText = ''; tipsNote = ''; save(); setFail({ n: 0, until: 0 });
+  unlock();
+}
+document.addEventListener('keydown', e => {
+  if (!locked || !$('modal').classList.contains('hidden')) return;
+  if (/^\d$/.test(e.key)) pinKey(e.key); else if (e.key === 'Backspace') pinKey('del'); else if (e.key === 'Enter') pinKey('ok');
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!locked && S.settings.lock.on && hiddenAt && Date.now() - hiddenAt > 60000) showLock();
+  hiddenAt = 0;
+  if (!locked) maybeAutoTips();
+});
 
 // ---------- Tips from Claude ----------
 const TIPS_SYSTEM = `You give short, practical, kind comfort tips to a trans person who is tracking their shark week. Always call it "shark week".
@@ -961,8 +1126,12 @@ function buildSummary() {
   return lines.join('\n');
 }
 
-async function getTips() {
-  tipsBusy = true; tipsText = ''; renderHome();
+function shownTips() {
+  if (tipsText) return tipsText;
+  const lt = S.settings.lastTips;
+  return (lt && lt.date === todayStr()) ? lt.text : '';
+}
+async function requestTips() { // -> { ok, text }
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -972,25 +1141,42 @@ async function getTips() {
         system: TIPS_SYSTEM, messages: [{ role: 'user', content: buildSummary() }] })
     });
     if (!res.ok) {
-      tipsText = res.status === 401 ? 'That key is not working. Check it in Settings.'
+      return { ok: false, text: res.status === 401 ? 'That key is not working. Check it in Settings.'
         : res.status === 429 ? 'Claude is busy right now. Try again in a little while.'
-        : 'Something went wrong. Try again later.';
-    } else {
-      const data = await res.json();
-      if (data.stop_reason === 'refusal') tipsText = "Couldn't get tips this time.";
-      else tipsText = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim()
-        || "Couldn't get tips this time.";
+        : 'Something went wrong. Try again later.' };
     }
+    const data = await res.json();
+    if (data.stop_reason === 'refusal') return { ok: false, text: "Couldn't get tips this time." };
+    const t = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+    return t ? { ok: true, text: t } : { ok: false, text: "Couldn't get tips this time." };
   } catch (e) {
-    tipsText = 'Could not reach Claude. Check your connection and try again.';
+    return { ok: false, text: 'Could not reach Claude. Check your connection and try again.' };
   }
+}
+async function getTips() {
+  tipsBusy = true; tipsText = ''; tipsNote = ''; renderHome();
+  tipsText = (await requestTips()).text;
   tipsBusy = false;
-  if (tab === 'home') renderHome();
+  if (tab === 'home' && !locked) renderHome();
+}
+// Once a day, the first time the app is open (only if turned on in Settings and a key is saved).
+async function maybeAutoTips() {
+  const st = S.settings, today = todayStr();
+  if (locked || tipsBusy || !st.autoTips || !st.apiKey || st.autoTipsDate === today) return;
+  if (navigator.onLine === false) { tipsNote = "Today's tips will wait until you are online."; if (tab === 'home') renderHome(); return; }
+  st.autoTipsDate = today; save(); // set first, so a failure does not cause repeated requests today
+  tipsBusy = true; tipsNote = ''; if (tab === 'home') renderHome();
+  const r = await requestTips();
+  tipsBusy = false;
+  if (r.ok) { st.lastTips = { date: today, text: r.text }; save(); }
+  else tipsNote = "Today's tips could not be fetched. You can tap Get tips to try again.";
+  if (tab === 'home' && !locked) renderHome();
 }
 
 // ---------- Navigation ----------
 function go(t) { tab = t; render(); window.scrollTo(0, 0); }
 function render() {
+  if (locked) return; // nothing is drawn until the PIN is entered
   applyTheme();
   applyTide();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -999,10 +1185,10 @@ function render() {
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
 
 if (location.hash === '#log') tab = 'log'; // opened from a check-in reminder
-render();
+if (S.settings.lock.on) showLock(); else { render(); maybeAutoTips(); }
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', e => {
-    if (e.data && e.data.go === 'log') { logDate = todayStr(); go('log'); }
+    if (e.data && e.data.go === 'log') { logDate = todayStr(); if (locked) tab = 'log'; else go('log'); }
   });
   // when a newer version takes over, reload once so it shows straight away
   let reloaded = false;
