@@ -112,7 +112,7 @@ tools run at build time only. None of them ships inside the app.
 | Dependencies | dependency-guard (0.5.0) | A new or changed library in the release app shows up as a diff to a committed list |
 | Unused dependencies | Dependency Analysis plugin (3.21.0) | Libraries declared and not used |
 | Permissions | A test over the merged manifest | Any permission outside the list in `HANDOFF.md` section 9 |
-| Wording | The wording guard test | Any never-show word in strings, notifications or the tips instructions |
+| Wording | The wording guard test | Any never-show word in resources, manifest labels, `core`'s built-in texts, strings in the code or a drawn screen; tips instructions that do not name exactly the agreed words |
 | Screens | Roborazzi verify | A screen that changed without its picture being updated |
 | Secrets | gitleaks (8.30.1) | A key or password in a commit |
 | Workflows | actionlint (1.7.12) | Mistakes in GitHub Actions files |

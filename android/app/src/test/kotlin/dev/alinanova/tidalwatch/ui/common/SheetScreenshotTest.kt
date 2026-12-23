@@ -5,15 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import com.github.takahirom.roborazzi.captureRoboImage
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
-import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_OPTIONS
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
+import dev.alinanova.tidalwatch.ui.theme.captureGuarded
 import dev.alinanova.tidalwatch.ui.theme.fontSizeRule
 import java.time.LocalDate
 import org.junit.Rule
@@ -40,8 +38,7 @@ class SheetScreenshotTest {
     TidalTheme(ThemeName.CLASSIC, dark = false) { Surface(color = sheetColor) { content() } }
   }
 
-  private fun picture(name: String) =
-      compose.onRoot().captureRoboImage("sheet-$name.png", SCREENSHOT_OPTIONS)
+  private fun picture(name: String) = compose.captureGuarded("sheet-$name.png")
 
   @Test
   fun date() {
@@ -55,7 +52,7 @@ class SheetScreenshotTest {
 
     compose.onNodeWithText("Wed, Mar 20").performClick()
 
-    compose.onNode(isDialog()).captureRoboImage("sheet-date-picker.png", SCREENSHOT_OPTIONS)
+    compose.captureGuarded("sheet-date-picker.png", compose.onNode(isDialog()))
   }
 
   @Test
@@ -111,6 +108,6 @@ class SheetLargeFontScreenshotTest {
       }
     }
 
-    compose.onRoot().captureRoboImage("sheet-range-edit-narrow-large-font.png", SCREENSHOT_OPTIONS)
+    compose.captureGuarded("sheet-range-edit-narrow-large-font.png")
   }
 }
