@@ -1,5 +1,5 @@
 // Shark Week service worker: offline cache + gentle heads-up notifications.
-const CACHE = 'shark-app-v9';
+const CACHE = 'shark-app-v10';
 const STATE_CACHE = 'shark-state'; // the page writes the stored prediction here
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 

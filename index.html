@@ -39,7 +39,7 @@ html[data-theme="nonbinary"]{color-scheme:dark; --bg:#121212; --card:#1f1f1f; --
 html[data-theme="agender"]{color-scheme:dark; --bg:#0f0f0f; --card:#1c1c1c; --ink:#f2f2f2; --muted:#b0b0b0; --line:#383838;
   --accent:#B8F483; --accent-ink:#12220a; --soft:#262626; --warn:#26301f; --warn-ink:#d4f5b0}
 html[data-theme]:not([data-theme="classic"]) header svg path:last-child{fill:var(--accent)}
-.flagbar{display:none;height:6px;margin:0 18px 4px;border-radius:3px;outline:1px solid var(--line)}
+.flagbar{position:relative;z-index:1;display:none;height:6px;margin:0 18px 4px;border-radius:3px;outline:1px solid var(--line)}
 html[data-theme="trans"] .flagbar{display:block;background:linear-gradient(90deg,#5BCEFA 0 20%,#F5A9B8 20% 40%,#fff 40% 60%,#F5A9B8 60% 80%,#5BCEFA 80% 100%)}
 html[data-theme="nonbinary"] .flagbar{display:block;background:linear-gradient(90deg,#FCF434 0 25%,#fff 25% 50%,#9C59D1 50% 75%,#2C2C2C 75% 100%)}
 html[data-theme="agender"] .flagbar{display:block;background:linear-gradient(90deg,#000 0 14.28%,#B9B9B9 14.28% 28.57%,#fff 28.57% 42.85%,#B8F483 42.85% 57.14%,#fff 57.14% 71.42%,#B9B9B9 71.42% 85.71%,#000 85.71% 100%)}
@@ -52,10 +52,10 @@ html[data-theme="agender"] .flagbar{display:block;background:linear-gradient(90d
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif;
   padding:0 0 calc(80px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
 header h1{font-size:22px;margin:0}
 header svg{width:44px;height:30px}
-main{padding:8px 14px;max-width:640px;margin:0 auto}
+main{position:relative;z-index:1;padding:8px 14px;max-width:640px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
 .card h2{font-size:18px;margin:0 0 8px}
 .status{font-size:24px;font-weight:650;line-height:1.25}
@@ -76,7 +76,7 @@ label{display:block;margin:10px 0 4px;color:var(--muted);font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:48px;border-radius:24px;padding:8px 16px;background:var(--bg)}
 .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);
+nav{z-index:2;position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;border-radius:0;background:none;min-height:62px;color:var(--muted);font-size:15px}
 nav button.on{color:var(--accent);font-weight:700}
@@ -110,6 +110,14 @@ nav button.on{color:var(--accent);font-weight:700}
 #splash.go{animation:finswim 1.1s ease-in-out}
 @keyframes finswim{0%{opacity:0;transform:translate(0,22px)}15%{opacity:1;transform:translate(14vw,0)}85%{opacity:1}100%{opacity:0;transform:translate(calc(100vw + 70px),4px)}}
 @media (prefers-reduced-motion: reduce){#splash{display:none}}
+.tide{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));height:calc(var(--tide-h,8) * 1vh);
+  pointer-events:none;z-index:0;overflow:hidden}
+.tide svg{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:var(--accent);
+  opacity:calc(var(--tide-o,.1) * var(--m,1));animation:tidedrift calc(var(--tide-d,20) * var(--s,1) * 1s) linear infinite}
+.tide svg:nth-child(2){--m:.7;--s:1.35;animation-direction:reverse}
+.tide svg:nth-child(3){--m:.5;--s:.8}
+@keyframes tidedrift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){.tide svg{animation:none}}
 .fact{color:var(--muted);font-size:14px;margin:14px 6px}
 .qrow{margin-top:8px}
 </style>
@@ -121,6 +129,7 @@ nav button.on{color:var(--accent);font-weight:700}
   <h1>Shark Week</h1>
 </header>
 <div class="flagbar" aria-hidden="true"></div>
+<div class="tide hidden" id="tide" aria-hidden="true"><svg viewBox="0 0 2000 100" preserveAspectRatio="none"><path/></svg><svg viewBox="0 0 2000 100" preserveAspectRatio="none"><path/></svg><svg viewBox="0 0 2000 100" preserveAspectRatio="none"><path/></svg></div>
 <main id="view"></main>
 <nav>
   <button data-tab="home">Home</button>
@@ -255,7 +264,7 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 9; // keep in step with CACHE in sw.js
+const APP_VERSION = 10; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -297,13 +306,14 @@ const SHARK_FACTS = [
 function freshState() {
   return { starts: [], ends: {}, logs: {},
     settings: { headsUp: 3, notify: false, lastNotified: null, gear: [], customGear: [], customSymptoms: [],
-      apiKey: '', model: 'claude-opus-5-5', includeNotes: false, theme: 'classic', checkin: 'off' } };
+      apiKey: '', model: 'claude-opus-5-5', includeNotes: false, theme: 'classic', checkin: 'off', tide: true } };
 }
 function normalise(o) { // fill any missing parts so older/odd backups still work
   const f = freshState();
   const s = Object.assign({}, f, o || {});
   s.settings = Object.assign({}, f.settings, (o && o.settings) || {});
   if (typeof s.settings.theme !== 'string') s.settings.theme = 'classic';
+  if (typeof s.settings.tide !== 'boolean') s.settings.tide = true;
   if (['off', 'shark', 'more'].indexOf(s.settings.checkin) < 0) s.settings.checkin = 'off';
   if (!Array.isArray(s.starts)) s.starts = [];
   s.starts = Array.from(new Set(s.starts.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))).sort();
@@ -328,6 +338,63 @@ function nice(s) { // "Mon 3 Mar"
   return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+
+// ---------- Tide background ----------
+// Intensity 0..1: calm when shark week is far off, stronger as it nears, strongest while it is on.
+// st: {starts, ends, logs}. Pure, so it can be tested on its own.
+function tideLevel(st, today) {
+  const starts = st.starts || [], ends = st.ends || {}, logs = st.logs || {};
+  const last = starts[starts.length - 1];
+  if (last) {
+    const n = diffDays(today, last);
+    if (!ends[last] ? (n >= 0 && n <= 10) : (n >= 0 && diffDays(ends[last], today) >= 0)) return 1;
+  }
+  for (let i = 0; i < starts.length; i++) { // today inside any logged start..end
+    const e = ends[starts[i]];
+    if (e && diffDays(today, starts[i]) >= 0 && diffDays(e, today) >= 0) return 1;
+  }
+  const p = predict(starts);
+  if (p.kind === 'ok') {
+    const days = diffDays(p.next, today);
+    if (days >= 14) return 0.1;
+    if (days < -7) return 0.3;
+    if (days <= 0) return 0.9;
+    const u = (14 - days) / 14;
+    return 0.1 + 0.8 * u * u * (3 - 2 * u);
+  }
+  const flowOn = d => logs[d] && logs[d].flow && logs[d].flow !== 'none';
+  return flowOn(today) || flowOn(addDays(today, -1)) ? 0.6 : 0.15;
+}
+// One closed wave path across 2 periods (so it loops seamlessly). sharp 0..1 = rounder to peakier crests.
+function tidePath(cycles, phase, amp, sharp) {
+  const N = 160 * 2, pts = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N * 2 * cycles * 2 * Math.PI; // 'cycles' waves per half, repeated twice
+    const th = t + phase;
+    const f = (1 - sharp) * Math.sin(th) + sharp * (1 - 2 * Math.abs(Math.sin(th / 2)));
+    pts.push((i / N * 2000).toFixed(1) + ' ' + (55 - amp * f).toFixed(1));
+  }
+  return 'M' + pts.join('L') + 'L2000 100L0 100Z';
+}
+let tideKey = '';
+function applyTide() {
+  const el = document.getElementById('tide');
+  if (!el) return;
+  const on = S.settings.tide !== false;
+  el.classList.toggle('hidden', !on);
+  if (!on) return;
+  const t = tideLevel(S, todayStr());
+  const key = t.toFixed(3);
+  if (key === tideKey) return;
+  tideKey = key;
+  const sharp = Math.max(0, (t - 0.2) / 0.8);
+  const amp = 14 + 16 * t;
+  const paths = el.querySelectorAll('path');
+  [[2, 0, 1], [3, 2, 0.7], [4, 4, 0.5]].forEach((c, i) => paths[i].setAttribute('d', tidePath(c[0], c[1], amp * c[2], sharp)));
+  el.style.setProperty('--tide-h', (6 + 16 * t).toFixed(2));
+  el.style.setProperty('--tide-o', (0.08 + 0.22 * t).toFixed(3));
+  el.style.setProperty('--tide-d', (20 - 14 * t).toFixed(2));
+}
 
 // ---------- Derived info ----------
 // The latest start with no end date, started within the last 10 days, counts as active.
@@ -765,6 +832,10 @@ function renderSettings() {
     <div class="card"><h2>Colour theme</h2>
       <div class="themes">${THEMES.map(x => `<button class="theme ${x[0] === (st.theme || 'classic') ? 'on' : ''}" data-th="${x[0]}" aria-pressed="${x[0] === (st.theme || 'classic')}"><span class="sw">${x[2].map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${x[1]}</span></button>`).join('')}</div>
     </div>
+    <div class="card"><h2>Tide background</h2>
+      <div class="toggle"><span>Gentle waves behind the screen</span><input type="checkbox" id="td" ${st.tide !== false ? 'checked' : ''} aria-label="Tide background"></div>
+      <div class="small">They stay calm when shark week is far off and get taller and faster as it gets closer.</div>
+    </div>
     <div class="card"><h2>Heads-up</h2>
       <label for="hu" style="margin-top:0">Heads-up this many days before</label>
       <select id="hu">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${n === st.headsUp ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -806,6 +877,7 @@ function renderSettings() {
       </div>
     </div>`;
   $('view').querySelectorAll('[data-th]').forEach(b => b.onclick = () => { st.theme = b.dataset.th; save(); applyTheme(); renderSettings(); });
+  $('td').onchange = e => { st.tide = e.target.checked; save(); applyTide(); };
   $('hu').onchange = e => { st.headsUp = +e.target.value; save(); };
   $('view').querySelectorAll('[data-ci]').forEach(b => b.onclick = async () => {
     const msg = await setCheckin(b.dataset.ci);
@@ -917,6 +989,7 @@ async function getTips() {
 function go(t) { tab = t; render(); window.scrollTo(0, 0); }
 function render() {
   applyTheme();
+  applyTide();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ({ home: renderHome, log: renderLog, history: renderHistory, settings: renderSettings })[tab]();
 }
