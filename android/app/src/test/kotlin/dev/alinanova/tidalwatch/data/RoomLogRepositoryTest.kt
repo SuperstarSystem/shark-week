@@ -6,14 +6,21 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -206,6 +213,77 @@ class RoomLogRepositoryTest {
   }
 
   @Test
+  fun `a change kept just as its caller is cancelled still reaches the history`() =
+      runBlocking<Unit> {
+        val driver = CancelAfterCommitDriver(AndroidSQLiteDriver())
+        val database = appDatabase(RuntimeEnvironment.getApplication(), driver)
+        try {
+          val repo = RoomLogRepository(database)
+          val seen = MutableStateFlow<History?>(null)
+          val collector = launch(Dispatchers.Default) { repo.history.collect { seen.value = it } }
+          try {
+            withTimeout(30_000) { seen.first { it == History() } }
+
+            val writer =
+                launch(Dispatchers.Default, CoroutineStart.LAZY) { repo.addStart(LEAP_DAY) }
+            driver.doomed = writer
+            writer.join()
+
+            assertTrue(writer.isCancelled)
+            withTimeout(30_000) { seen.first { it?.starts == listOf(LEAP_DAY) } }
+          } finally {
+            collector.cancelAndJoin()
+          }
+        } finally {
+          database.close()
+        }
+      }
+
+  @Test
+  fun `a deletion still empties the log when its caller is cancelled`() =
+      runBlocking<Unit> {
+        val driver = CancelAfterCommitDriver(AndroidSQLiteDriver())
+        val context = RuntimeEnvironment.getApplication()
+        val database = appDatabase(context, driver)
+        val log = context.getDatabasePath("$DATABASE_NAME-wal")
+        try {
+          val repo = RoomLogRepository(database)
+          repo.replaceAll(EVERYTHING)
+          repo.addStart(NEW_YEAR)
+          assertTrue(log.length() > 0)
+
+          val writer = launch(Dispatchers.Default, CoroutineStart.LAZY) { repo.deleteEverything() }
+          driver.doomed = writer
+          writer.join()
+
+          assertTrue(writer.isCancelled)
+          assertEquals(0L, log.length())
+          assertEquals(History(), repo.history.first())
+        } finally {
+          database.close()
+        }
+      }
+
+  @Test
+  fun `a deletion that cannot empty the log is kept and does not fail`() = test { _, repo ->
+    repo.replaceAll(EVERYTHING)
+    val path = RuntimeEnvironment.getApplication().getDatabasePath(DATABASE_NAME).path
+
+    // A reader of its own, in the middle of reading, is in the way of every try.
+    val reader = AndroidSQLiteDriver().open(path)
+    try {
+      reader.execSQL("BEGIN DEFERRED")
+      reader.prepare("SELECT * FROM day_log").use { it.step() }
+
+      repo.deleteEverything()
+
+      assertEquals(History(), repo.history.first())
+    } finally {
+      reader.close()
+    }
+  }
+
+  @Test
   fun `no statement runs on the main thread, even when the caller is on it`() = runBlocking {
     assertTrue(Looper.getMainLooper().isCurrentThread)
     val driver = ThreadWatchingDriver(AndroidSQLiteDriver())
@@ -216,6 +294,7 @@ class RoomLogRepositoryTest {
       repo.updateDay(NEW_YEAR) { it?.copy(note = "n") }
       repo.addStart(NEW_YEAR)
       repo.history.first()
+      repo.deleteEverything()
     } finally {
       database.close()
     }

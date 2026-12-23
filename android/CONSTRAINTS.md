@@ -108,6 +108,11 @@ They read Kotlin only, so production code must be Kotlin, not Java.
 
 ## Database schema
 
+A damaged database file is replaced by an empty one by Android itself (the framework driver's
+default error handling), without a message. This is open for the maintainer to decide. A driver that
+cannot read a file has it taken for damaged, so never open an encrypted file with the plain default
+driver.
+
 Schema version 1 may be on a phone once a build is handed out. From then on:
 
 - A schema change raises the version of `AppDatabase`, adds a migration and adds a test of that

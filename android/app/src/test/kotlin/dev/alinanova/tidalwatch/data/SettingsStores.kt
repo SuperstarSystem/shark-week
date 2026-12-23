@@ -3,7 +3,6 @@ package dev.alinanova.tidalwatch.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.dataStoreFile
-import dev.alinanova.tidalwatch.core.model.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +18,7 @@ internal fun settingsFile(context: Context) = context.dataStoreFile(SETTINGS_FIL
 internal suspend fun <R> withSettingsStore(
     context: Context,
     transform: ByteTransform = ByteTransform.NONE,
-    block: suspend (DataStore<Settings>) -> R,
+    block: suspend (DataStore<StoredSettings>) -> R,
 ): R {
   val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
   return try {

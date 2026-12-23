@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
-import dev.alinanova.tidalwatch.core.model.Settings
 import kotlinx.coroutines.CoroutineScope
 
 internal const val SETTINGS_FILE_NAME = "settings.json"
@@ -18,7 +17,7 @@ internal fun settingsStore(
     context: Context,
     scope: CoroutineScope,
     transform: ByteTransform = ByteTransform.NONE,
-): DataStore<Settings> =
+): DataStore<StoredSettings> =
     DataStoreFactory.create(serializer = SettingsSerializer(transform), scope = scope) {
       context.applicationContext.dataStoreFile(SETTINGS_FILE_NAME)
     }

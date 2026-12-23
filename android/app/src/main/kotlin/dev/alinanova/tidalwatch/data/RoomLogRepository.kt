@@ -1,15 +1,25 @@
 package dev.alinanova.tidalwatch.data
 
+import androidx.room3.useWriterConnection
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
+import androidx.sqlite.SQLiteException
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.asKept
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+
+private const val CHECKPOINT_TRIES = 3
+private val CHECKPOINT_PAUSE = 50.milliseconds
 
 /**
  * The logs, kept in [database]. Every change is one transaction, so it happens whole or not at all.
@@ -70,15 +80,20 @@ internal class RoomLogRepository(private val database: AppDatabase) : LogReposit
   override suspend fun replaceAll(history: History) {
     val kept = history.asKept()
     val logs = kept.logs.values
-    write {
-      database.sharkWeekDao().deleteAll()
-      database.daySymptomDao().deleteAll()
-      database.dayLogDao().deleteAll()
-      database.notStartDao().deleteAll()
-      database.sharkWeekDao().insert(kept.sharkWeeks.map { SharkWeekEntity(it.start, it.end) })
-      database.dayLogDao().insert(logs.map { it.toEntity() })
-      database.daySymptomDao().insert(logs.flatMap { it.toSymptomEntities() })
-      database.notStartDao().insert(kept.notStart.map(::NotStartEntity))
+    try {
+      write {
+        database.sharkWeekDao().deleteAll()
+        database.daySymptomDao().deleteAll()
+        database.dayLogDao().deleteAll()
+        database.notStartDao().deleteAll()
+        database.sharkWeekDao().insert(kept.sharkWeeks.map { SharkWeekEntity(it.start, it.end) })
+        database.dayLogDao().insert(logs.map { it.toEntity() })
+        database.daySymptomDao().insert(logs.flatMap { it.toSymptomEntities() })
+        database.notStartDao().insert(kept.notStart.map(::NotStartEntity))
+      }
+    } finally {
+      // Also for a caller that is cancelled just after the change was kept.
+      withContext(NonCancellable + Dispatchers.IO) { database.emptyWriteAheadLog() }
     }
   }
 
@@ -97,6 +112,38 @@ internal class RoomLogRepository(private val database: AppDatabase) : LogReposit
     }
   }
 }
+
+/**
+ * Takes what replaced and deleted rows held out of the files. The phone's SQLite wipes it from the
+ * pages it writes (see `appDatabase`), but with a write-ahead log the old pages stay readable in
+ * the database file and in the log until a checkpoint. This one brings the file up to date and
+ * empties the log. Without a write-ahead log it does nothing.
+ *
+ * A read that is under way can stand in the way, so it is tried a few times. If it still cannot be
+ * done, the change is kept all the same and the call does not fail: the old pages stay until a
+ * later checkpoint writes the wiped ones over them, and in the log until later changes reuse it,
+ * the database is closed, or the next replacement empties it.
+ */
+private suspend fun AppDatabase.emptyWriteAheadLog() {
+  repeat(CHECKPOINT_TRIES) {
+    if (checkpointed()) return
+    delay(CHECKPOINT_PAUSE)
+  }
+}
+
+/** False when the checkpoint could not be done now. It must run outside a transaction. */
+// There is no log to write the failure to, and the change before it is already kept.
+private suspend fun AppDatabase.checkpointed(): Boolean =
+    try {
+      useWriterConnection { connection ->
+        connection.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") {
+          // The first column is 1 when something was in the way; that is not an error to SQLite.
+          it.step() && it.getLong(0) == 0L
+        }
+      }
+    } catch (expected: SQLiteException) {
+      false
+    }
 
 /** Everything, as it is at one moment: a read transaction sees no write made after it began. */
 private suspend fun AppDatabase.readHistory(): History = withReadTransaction {

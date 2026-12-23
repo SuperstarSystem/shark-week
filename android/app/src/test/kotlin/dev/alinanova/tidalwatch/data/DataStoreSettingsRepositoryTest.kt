@@ -20,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -128,6 +129,27 @@ class DataStoreSettingsRepositoryTest {
   }
 
   @Test
+  fun `reset writes over a file that already reads as the defaults`() = runBlocking {
+    val word = "my own word"
+    val whole = settingsToJson(Settings(customSymptoms = listOf(word)))
+    val files =
+        mapOf(
+            "truncated" to whole.substring(0, whole.indexOf(word) + word.length),
+            "a key this version does not know" to """{"someday":"$word"}""",
+        )
+    for ((name, text) in files) {
+      put(text.encodeToByteArray())
+
+      withRepository {
+        assertEquals(name, Settings(), it.settings.first())
+        it.reset()
+        assertEquals(name, Settings(), it.settings.first())
+        assertEquals(name, settingsToJson(Settings()), file.readText())
+      }
+    }
+  }
+
+  @Test
   fun `the transform is applied to the file and undone on reading`() = runBlocking {
     withRepository(SCRAMBLE) { it.replaceAll(EVERY) }
 
@@ -177,6 +199,8 @@ class DataStoreSettingsRepositoryTest {
 
     check(file.setReadable(false))
     try {
+      // Root reads it all the same, and then there is nothing to test.
+      assumeFalse(file.canRead())
       withRepository { repository ->
         assertThrows(IOException::class.java) { runBlocking { repository.settings.first() } }
         assertThrows(IOException::class.java) {

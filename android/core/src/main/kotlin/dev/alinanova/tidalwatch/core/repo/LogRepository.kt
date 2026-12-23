@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
  * What the user has logged. A change is kept by the time its function returns, and [history] then
  * emits the new state. A call that changes nothing need not emit.
  *
+ * A call that is cancelled may still have kept its change.
+ *
  * No function checks that its dates make sense: they are kept as given.
  *
  * The symptoms of a day are kept in the order given, so that they do not move about on the screen.

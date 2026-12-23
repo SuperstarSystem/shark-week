@@ -75,10 +75,18 @@ and gear suggestions stay as fixed lists in `core`, same as today.
 A change to one part of a day reads and writes the day in one step (`updateDay`), so two quick
 taps cannot lose one.
 
+"Delete everything" also clears what the deleted rows left in the file: deleted rows are
+overwritten, and the write-ahead log is emptied. Restoring a backup, which replaces everything,
+does the same for what was there before.
+
+A damaged database file is replaced by an empty one by Android itself, without a message. Whether
+that is what the app should do is open for the maintainer to decide.
+
 ### Settings (DataStore)
 
 The settings that go in a backup are one JSON file, in the shape of the backup's `settings`
-object, and each change is one atomic step. A damaged file falls back to the defaults. In it:
+object, and each change is one atomic step. A damaged file falls back to the defaults, and a reset
+writes over it. In it:
 
 - heads-up days (1 to 7, default 3), reminders on/off, the guessed start last reminded about
 - check-in mode and the day of the last check-in
@@ -110,7 +118,7 @@ Version 1 predicts exactly as the web app does, so nothing changes for the user 
 - Symptom pattern: a symptom logged 1 to 4 days before at least half of past starts, at least twice.
 - Flow logged outside any shark week asks "Did shark week start?", offering the first day of
   that run of flow days. "Not yet" is remembered.
-- Hints with equal counts go by name, A to Z, not in logging order as in the web app: the database does not keep that order.
+- Hints with equal counts go by name, A to Z, not in logging order as in the web app: the database does not keep the order in which days were logged.
 
 **How we prove it matches:** run the existing JavaScript on a set of made-up histories, save
 the answers, and make the Kotlin tests check against those same answers.
