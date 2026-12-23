@@ -272,7 +272,7 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 13; // keep in step with CACHE in sw.js
+const APP_VERSION = 14; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -719,7 +719,7 @@ function renderHome() {
     ${quick}
     ${S.settings.apiKey ? `<div class="card"><h2>Tips</h2>
       <label style="display:flex;gap:10px;align-items:center;margin:0 0 10px"><input type="checkbox" id="tipNotes" ${S.settings.includeNotes ? 'checked' : ''} style="width:24px;height:24px"> Include my notes</label>
-      <button id="bTips" class="primary" style="width:100%" ${tipsBusy ? 'disabled' : ''}>${tipsBusy ? 'Thinking...' : 'Get tips'}</button>
+      <button id="bTips" class="primary" style="width:100%" ${tipsBusy ? 'disabled' : ''}>${tipsBusy ? 'Thinking...' : (shownTips() ? 'More tips' : 'Get tips')}</button>
       ${shownTips() ? '<div class="tips" id="tipsOut" style="margin-top:12px"></div>' : ''}
       ${tipsNote ? '<div class="small" style="margin-top:10px">' + esc(tipsNote) + '</div>' : ''}</div>` : ''}
     <div class="fact">🦈 Shark fact: ${esc(factOfDay(today, SHARK_FACTS))}</div>`;
@@ -1131,14 +1131,15 @@ function shownTips() {
   const lt = S.settings.lastTips;
   return (lt && lt.date === todayStr()) ? lt.text : '';
 }
-async function requestTips() { // -> { ok, text }
+async function requestTips(avoid) { // -> { ok, text }; avoid = tips already shown, to get different ones
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': S.settings.apiKey,
         'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model: S.settings.model, max_tokens: 2000, output_config: { effort: 'low' },
-        system: TIPS_SYSTEM, messages: [{ role: 'user', content: buildSummary() }] })
+        system: TIPS_SYSTEM, messages: [{ role: 'user', content: buildSummary() +
+          (avoid ? '\n\nTips already given today. Give different ones and do not repeat these:\n' + avoid : '') }] })
     });
     if (!res.ok) {
       return { ok: false, text: res.status === 401 ? 'That key is not working. Check it in Settings.'
@@ -1154,9 +1155,14 @@ async function requestTips() { // -> { ok, text }
   }
 }
 async function getTips() {
-  tipsBusy = true; tipsText = ''; tipsNote = ''; renderHome();
-  tipsText = (await requestTips()).text;
+  const prev = shownTips(); // if tips are already showing, this is "More tips"
+  tipsBusy = true; tipsNote = ''; renderHome();
+  const r = await requestTips(prev);
   tipsBusy = false;
+  if (r.ok) {
+    tipsText = prev ? prev + '\n\n' + r.text : r.text;
+    S.settings.lastTips = { date: todayStr(), text: tipsText }; save(); // keep them for the rest of today
+  } else tipsNote = r.text; // show the problem; any earlier tips stay visible
   if (tab === 'home' && !locked) renderHome();
 }
 // Once a day, the first time the app is open (only if turned on in Settings and a key is saved).

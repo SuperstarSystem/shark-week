@@ -2,18 +2,42 @@
 
 A small, calm, affirming tracker for "shark week".
 
-- Log when shark week starts and ends, how heavy the flow is, and how you feel.
-- Gentle heads-up a few days before the next one, learned from what you log. No history needed to start.
-- No fertility, pregnancy or anatomy content. No articles. Just tracking.
-- Colour themes, including trans, non-binary and agender flag themes.
-- Everything stays on your device. Optional tips from Claude use your own API key and are only sent when you tap.
+No fertility, pregnancy or anatomy content. No articles. No account and no subscription. Just tracking, with as little dysphoria as possible.
 
-Open the app: https://superstarsystem.github.io/shark-week/ and add it to your home screen.
+Open the app at https://superstarsystem.github.io/shark-week/ and add it to your home screen. On Android in Chrome, use the menu and pick "Add to home screen" or "Install app".
+
+## What it does
+
+**Tracking**
+- Tap "Shark week started" and "Shark week ended". You can also add past ones, with or without an end date.
+- Log flow (spotting, light, medium, heavy), how you feel (cramps, bloating, dysphoria, tiredness and more, plus your own), and a short note.
+- A quick "How's today?" card on Home, so logging only takes a couple of taps.
+- If you log spotting or flow, the app asks whether shark week has started.
+
+**Heads-ups and patterns**
+- A gentle heads-up a few days before the next one, learned from what you log. You don't need any history to start.
+- Patterns from before and after shark week, for example "you've often logged cramps 2 days before".
+- Optional phone reminders: a heads-up, and check-ins during shark week or now and then outside it.
+- No streaks, and nothing that makes a missed day feel like failure.
+
+**Calendar**
+- Shark week days are shaded by flow: the darker the red, the heavier the day.
+
+**Look and feel**
+- Colour themes: Classic, Ocean, Purple, Kelp, and Trans, Non-binary and Agender flag themes.
+- A tide background that is calm when shark week is far away and gets choppier as it gets closer. It can be switched off.
+- Playful heads-ups like "🦈 Sharks are in the water", a little fin splash when you log, and a daily shark fact.
+
+**Optional extras (all off unless you turn them on)**
+- **App lock** with a PIN. No fingerprint or face unlock is used.
+- **Tips from Claude**, using your own Anthropic API key. They are practical and gear-aware (binder, packer and so on) and follow strict wording rules. You can get tips when you tap, ask for more, or get them once a day when you open the app.
+- **Backups** you can save and load yourself.
 
 ## How it works (and why your information is safe)
 
 - **No account, no sign-up, no tracking.** The app has no server or database of its own and collects no analytics. The developer can't see anything you log.
-- **Your logs stay on your phone.** Everything you log is saved in your browser's storage on your own device. Nothing is uploaded anywhere.
+- **Your logs stay on your phone.** Everything you log is saved in your browser's private storage for this app, on your own device. Nothing is uploaded anywhere.
+- **They're tucked away, not lying around.** Your logs don't show up in your photos, files, downloads or anywhere else on the phone. On the home screen, the app is just "Tidal Watch" with a wave icon. Someone casually picking up your phone wouldn't see anything that stands out, and with the app lock on they'd only see a PIN screen. To dig out the raw data, someone would need your unlocked phone and real technical know-how, such as connecting it to a computer with developer tools.
 - **Reminders are made on your phone.** Heads-ups and check-ins are worked out on your device too.
 - **Backups are yours.** "Save a backup" makes a file that you keep wherever you choose. Your API key and lock settings are never put in it.
 - **Optional app lock.** You can set a PIN, and no fingerprint or face unlock is used. Only a scrambled check of the PIN is saved, never the PIN itself. If you forget it, it can't be recovered: you can only start over and load a backup.
