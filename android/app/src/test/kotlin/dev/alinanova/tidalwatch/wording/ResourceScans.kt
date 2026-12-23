@@ -69,8 +69,15 @@ fun plainTexts(roots: List<File>): List<GuardedText> = roots.flatMap { root ->
   files.map { GuardedText(it.path, it.readText()) }
 }
 
+/**
+ * A resource or theme reference and nothing else: `@null`, `@empty`, `@type/name` or `?attr/name`,
+ * with or without a package. Text that only starts with "@" or "?" is shown as it is written.
+ */
+private val REFERENCE =
+    Regex("""@null|@empty|@\+?(?:[\w.]+:)?\w+/[\w.]+|\?(?:[\w.]+:)?(?:attr/)?[\w.]+""")
+
 /** A value that only points at another resource, whose name is never shown. */
-private fun String.isReference() = startsWith("@") || startsWith("?")
+private fun String.isReference() = REFERENCE.matches(trim())
 
 private fun androidText(value: String) = decodeEscapes(value, dropQuotes = true)
 
@@ -102,8 +109,9 @@ private fun xmlTexts(file: String, element: Element, name: String = ""): List<Gu
           children(element).any { it.nodeType != Node.ELEMENT_NODE && it.isText() }
   if (whole) {
     val text = element.textContent
-    return if (text.isReference()) attributes
-    else attributes + GuardedText(place, androidText(text))
+    // A reference has no markup: an element with elements inside it holds text to be shown.
+    val reference = text.isReference() && children(element).none { it is Element }
+    return if (reference) attributes else attributes + GuardedText(place, androidText(text))
   }
   val below =
       children(element).filterIsInstance<Element>().flatMapIndexed { index, child ->

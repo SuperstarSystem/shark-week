@@ -63,7 +63,15 @@ class WordingScansTest {
           <string name="markup">$head<b>$tail</b></string>
           <string name="quoted">$head"$tail"</string>
           <string name="reference">@string/$word</string>
-          <string-array name="array"><item>ok</item><item>$word</item></string-array>
+          <string name="spaced_reference"> @android:string/$word </string>
+          <string name="theme_reference">?attr/$word</string>
+          <string name="at_home">@home $word</string>
+          <string name="at_alone">@ $word</string>
+          <string name="styled">?Why <b>$word</b></string>
+          <string name="styled_one_name">?<b>$word</b></string>
+          <string-array name="array">
+            <item>@string/$word</item><item>$word</item><item>@home $word</item>
+          </string-array>
           <plurals name="count">
             <item quantity="one">ok</item>
             <item quantity="other">$word</item>
@@ -85,7 +93,12 @@ class WordingScansTest {
             "$strings: entity",
             "$strings: markup",
             "$strings: quoted",
+            "$strings: at_home",
+            "$strings: at_alone",
+            "$strings: styled",
+            "$strings: styled_one_name",
             "$strings: array[1]",
+            "$strings: array[2]",
             "$strings: count[other]",
             "app/src/release/res/raw/note.txt",
         ),
@@ -100,10 +113,13 @@ class WordingScansTest {
             """<application android:label="$label"/></manifest>"""
     plant("app/src/main/AndroidManifest.xml", manifest("@string/$word"))
     plant("app/src/debug/AndroidManifest.xml", manifest("My $word"))
+    plant("app/src/release/AndroidManifest.xml", manifest("@home $word"))
     plant("app/src/test/AndroidManifest.xml", manifest(word))
 
     assertEquals(
-        listOf("app/src/debug/AndroidManifest.xml: <application> android:label"),
+        listOf("debug", "release").map {
+          "app/src/$it/AndroidManifest.xml: <application> android:label"
+        },
         places(manifestTexts(folder.root)),
     )
   }

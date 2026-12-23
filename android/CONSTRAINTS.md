@@ -131,6 +131,9 @@ A new text is covered like this:
 - A folder added to `guardedTextRoots`, or a third module, must also be declared as an input of the
   test task, or a change there may not run the guard again.
 
+`CaptureCallsTest` also reads test sources that are not all declared as Gradle inputs of `:app`'s
+test task (those of `:core`), so a change there alone may not rerun it.
+
 What it cannot see in texts and code:
 
 - Text put together at run time from variables, calls, characters or templates. A template counts

@@ -8,6 +8,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Long enough that a text also found in the tips instructions comes from them. */
+private const val LONG_TEXT = 30
+
 /** The wording guard over the app as it is (HANDOFF.md section 2). */
 class WordingGuardTest {
   @Test fun `no resource holds a never-show word`() = assertNoNeverShow(resourceTexts(ANDROID_DIR))
@@ -33,6 +36,23 @@ class WordingGuardTest {
   }
 
   @Test
+  fun `the scan of the resources reads the strings file`() {
+    val places = resourceTexts(ANDROID_DIR).map { it.place }
+
+    assertTrue("$places", places.any { it.startsWith("app/src/main/res/values/strings.xml: ") })
+  }
+
+  @Test
+  fun `the texts of core include its enums and what the summary writes`() {
+    val places = coreTexts().map { it.place }
+
+    for (part in
+        listOf("FlowLevel.", "ThemeName.", "CheckinMode.", "TipsModel.", "buildSummary, ")) {
+      assertTrue("$part in $places", places.any { it.startsWith(":core $part") })
+    }
+  }
+
+  @Test
   fun `the tips instructions say shark week and name exactly the agreed words`() {
     assertTrue(TIPS_SYSTEM.contains("shark week"))
     assertEquals(NEVER_SHOW_IN_TIPS_SYSTEM.toSet(), neverShowHits(TIPS_SYSTEM).toSet())
@@ -44,6 +64,9 @@ class WordingGuardTest {
 
     assertTrue(texts.any { it.place.startsWith("core/src/main/") })
     assertTrue(texts.none { it.text == TIPS_SYSTEM })
+    // Nor is a part of it read on its own, as when the literals are not joined as one.
+    val parts = texts.filter { it.text.length >= LONG_TEXT && it.text in TIPS_SYSTEM }
+    assertEquals(emptyList<GuardedText>(), parts)
   }
 
   @Test

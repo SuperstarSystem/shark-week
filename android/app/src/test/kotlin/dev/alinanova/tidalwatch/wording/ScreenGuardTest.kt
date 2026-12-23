@@ -54,6 +54,11 @@ class ScreenGuardTest {
   private val picture
     get() = File(folder.root, "planted.png").absolutePath
 
+  private fun assertNamesWordAndScreenshot(failure: AssertionError) {
+    val message = failure.message.orEmpty()
+    assertTrue(message, listOf("\"$WORD\"", "screenshot $picture").all { it in message })
+  }
+
   private fun assertCaught(content: @Composable () -> Unit) {
     compose.setContent {
       Column {
@@ -64,8 +69,7 @@ class ScreenGuardTest {
 
     val failure = assertThrows(AssertionError::class.java) { compose.captureGuarded(picture) }
 
-    val message = failure.message.orEmpty()
-    assertTrue(message, listOf("\"$WORD\"", "screenshot $picture").all { it in message })
+    assertNamesWordAndScreenshot(failure)
   }
 
   private val spot = Modifier.size(48.dp)
@@ -129,9 +133,12 @@ class ScreenGuardTest {
       }
     }
 
-    assertThrows(AssertionError::class.java) {
-      compose.captureGuarded(picture, compose.onNodeWithText("shark week"))
-    }
+    val failure =
+        assertThrows(AssertionError::class.java) {
+          compose.captureGuarded(picture, compose.onNodeWithText("shark week"))
+        }
+
+    assertNamesWordAndScreenshot(failure)
   }
 
   @Test
