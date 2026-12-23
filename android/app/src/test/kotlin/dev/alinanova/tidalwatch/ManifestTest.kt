@@ -9,27 +9,51 @@ import org.w3c.dom.Element
 
 class ManifestTest {
   @Test
-  fun mergedManifestAsksOnlyForThePrivateReceiverPermission() {
-    val path = System.getProperty("mergedManifest")
-    assertNotNull("The mergedManifest system property is not set", path)
+  fun debugBuildAsksOnlyForAllowedPermissions() {
+    assertEquals(emptySet<String>(), permissionsOf("debug") - allowed)
+  }
+
+  @Test
+  fun releaseBuildAsksOnlyForAllowedPermissions() {
+    assertEquals(emptySet<String>(), permissionsOf("release") - allowed)
+  }
+
+  @Test
+  fun everyAllowedPermissionIsAskedForBySomeBuild() {
+    assertEquals(emptySet<String>(), allowed - permissionsOf("debug") - permissionsOf("release"))
+  }
+
+  private fun permissionsOf(buildType: String): Set<String> {
+    val path = System.getProperty("mergedManifest.$buildType")
+    assertNotNull("The mergedManifest.$buildType system property is not set", path)
 
     val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
     val document = factory.newDocumentBuilder().parse(File(path!!))
-    val permissions =
-        listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
+    return PERMISSION_TAGS.flatMap { tag ->
           val nodes = document.getElementsByTagName(tag)
           (0 until nodes.length).map { index ->
             (nodes.item(index) as Element).getAttributeNS(ANDROID_NAMESPACE, "name")
           }
         }
-
-    assertEquals(
-        setOf("dev.alinanova.tidalwatch.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"),
-        permissions.toSet(),
-    )
+        .toSet()
   }
+
+  /**
+   * Every permission the app may ask for, in either build. A new one needs the maintainer's say-so
+   * (HANDOFF.md section 9). Each entry says which plan added it and why.
+   */
+  private val allowed =
+      setOf(
+          // Skeleton plan (ALI-6698): androidx.core declares and asks for this private, signature
+          // level permission to keep other apps away from receivers registered at run time. It is
+          // named after the app ID, so the release and the debug build each have their own.
+          "dev.alinanova.tidalwatch.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+          "dev.alinanova.tidalwatch.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+      )
 
   private companion object {
     const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
+    val PERMISSION_TAGS =
+        listOf("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")
   }
 }

@@ -85,19 +85,25 @@ kover {
 // here. This makes it apply the debug floor.
 tasks.named { it == "koverVerify" }.configureEach { dependsOn("koverVerifyDebug") }
 
-/** Hands ManifestTest the merged manifest, and makes the test task depend on it. */
+/** Hands ManifestTest one build type's merged manifest, and makes the test task depend on it. */
 abstract class MergedManifestArgument : CommandLineArgumentProvider {
+  @get:Input abstract val buildType: Property<String>
+
   @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val manifest: RegularFileProperty
 
-  override fun asArguments() = listOf("-DmergedManifest=" + manifest.get().asFile.absolutePath)
+  override fun asArguments() =
+      listOf("-DmergedManifest.${buildType.get()}=" + manifest.get().asFile.absolutePath)
 }
 
+// There is no release unit test task, so the debug one checks the debug and the release manifest.
 androidComponents {
-  onVariants(selector().withName("debug")) { variant ->
+  onVariants { variant ->
+    val variantName = variant.name
     val mergedManifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
     tasks.withType<Test>().configureEach {
       if (name == "testDebugUnitTest") {
         val argument = objects.newInstance<MergedManifestArgument>()
+        argument.buildType.set(variantName)
         argument.manifest.set(mergedManifest)
         jvmArgumentProviders.add(argument)
       }

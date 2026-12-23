@@ -26,7 +26,8 @@ spotless {
   }
 }
 
-// Unused and misdeclared dependencies. The default only warns, so every kind of advice is set to fail.
+// Unused and misdeclared dependencies. The default only warns, so every kind of advice is set to
+// fail.
 dependencyAnalysis {
   issues {
     all {
