@@ -64,14 +64,19 @@ internal fun PastCard(
   }
 }
 
+/** With no-break spaces, so that a line of days breaks at the dash and not inside a date. */
+private fun String.unbroken() = replace(' ', '\u00A0')
+
 /**
  * The days and how long after the one before, with the length beside them; under them when both do
  * not fit on a line, as with a large font.
  */
 @Composable
 private fun PastRow(week: PastSharkWeek, onClick: () -> Unit) {
-  val start = niceDate(week.start)
-  val days = week.end?.let { stringResource(R.string.history_range, start, niceDate(it)) } ?: start
+  val start = niceDate(week.start).unbroken()
+  val days =
+      week.end?.let { stringResource(R.string.history_range, start, niceDate(it).unbroken()) }
+          ?: start
   val gap =
       week.daysAfterPrevious?.let { englishPluralResource(R.plurals.history_after, it, it) }
           ?: stringResource(R.string.history_first)

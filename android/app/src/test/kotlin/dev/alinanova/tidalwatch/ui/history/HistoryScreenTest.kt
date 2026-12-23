@@ -59,6 +59,14 @@ class HistoryScreenTest {
         it.text
       }
 
+  /** A date as a row shows it: its spaces do not break. */
+  private fun date(text: String) = text.replace(' ', '\u00A0')
+
+  private fun range(start: String, end: String) = "${date(start)} – ${date(end)}"
+
+  private fun assertRow(days: String, gap: String, length: String) =
+      assertEquals(listOf(days, gap, length), textsOf(days))
+
   @Test
   fun `a day with every mark says them all, in one go`() {
     show(HistoryMonths.everyMark)
@@ -176,29 +184,17 @@ class HistoryScreenTest {
     show(HistoryMonths.many)
 
     node("Nothing logged yet.").assertDoesNotExist()
-    assertEquals(
-        listOf("Thu, Mar 7 – Mon, Mar 11", "28 days after the one before", "5 days"),
-        textsOf("Thu, Mar 7 – Mon, Mar 11"),
-    )
-    assertEquals(
-        listOf("Thu, Oct 19", "1 day after the one before", "length not logged"),
-        textsOf("Thu, Oct 19"),
-    )
-    assertEquals(
-        listOf("Wed, Nov 15 – Wed, Nov 15", "27 days after the one before", "1 day"),
-        textsOf("Wed, Nov 15 – Wed, Nov 15"),
-    )
-    assertEquals(
-        listOf("Wed, Sep 20 – Sun, Sep 24", "first one logged", "5 days"),
-        textsOf("Wed, Sep 20 – Sun, Sep 24"),
-    )
+    assertRow(range("Thu, Mar 7", "Mon, Mar 11"), "28 days after the one before", "5 days")
+    assertRow(date("Thu, Oct 19"), "1 day after the one before", "length not logged")
+    assertRow(range("Wed, Nov 15", "Wed, Nov 15"), "27 days after the one before", "1 day")
+    assertRow(range("Wed, Sep 20", "Sun, Sep 24"), "first one logged", "5 days")
   }
 
   @Test
   fun `a row is named by its start`() {
     show(HistoryMonths.one)
 
-    tap("Sat, Mar 2")
+    tap(date("Sat, Mar 2"))
 
     assertEquals(
         listOf<HistoryEvent>(HistoryEvent.WeekTapped(LocalDate.of(2024, 3, 2))),
