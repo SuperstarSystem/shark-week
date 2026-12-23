@@ -34,11 +34,14 @@ private const val MIN_SPREAD_DAYS = 2
 /** The web app's `predict`. Takes the starts in any order, with repeats. */
 fun predict(starts: Collection<LocalDate>): Prediction {
     val sorted = starts.distinct().sorted()
-    if (sorted.isEmpty()) return Prediction.None
-    val last = sorted.last()
+    val last = sorted.lastOrNull() ?: return Prediction.None
     val gaps = sorted.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b).toInt() }
         .filter { it in COUNTED_GAP_DAYS }
-    if (gaps.isEmpty()) return Prediction.NeedMore(last)
+    return if (gaps.isEmpty()) Prediction.NeedMore(last) else guess(last, gaps)
+}
+
+/** The guess that follows from the counted [gaps], which are not empty. */
+private fun guess(last: LocalDate, gaps: List<Int>): Prediction.Ok {
     val median = median(gaps).roundToInt() // a half goes up, as Math.round does
     val recent = gaps.takeLast(RANGE_GAPS)
     val low = minOf(recent.min(), median - MIN_SPREAD_DAYS)

@@ -30,6 +30,11 @@ run = [
   'actionlint -shellcheck= -pyflakes= "{{config_root}}"/.github/workflows/*.yml',
 ]
 
+[tasks.format]
+description = "Format the Kotlin sources and Gradle build files (Spotless with ktfmt)"
+dir = "{{config_root}}/android"
+run = "./gradlew spotlessApply"
+
 [tasks.build]
 description = "Build the debug app"
 dir = "{{config_root}}/android"

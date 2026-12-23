@@ -5,17 +5,6 @@ import dev.alinanova.tidalwatch.core.model.SharkWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/**
- * A symptom often logged [offset] days from a shark week: on [hits] of the [seen] times that
- * had anything logged nearby.
- */
-data class SymptomHint(
-    val name: String,
-    val offset: Int,
-    val hits: Int,
-    val seen: Int,
-)
-
 private const val DAYS_BEFORE_START = 4
 private const val DAYS_AFTER_END = 5
 private const val MIN_HITS = 2
