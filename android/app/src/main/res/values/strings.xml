@@ -64,4 +64,36 @@
     <string name="log_note">Note</string>
     <string name="log_note_hint">Anything you want to remember</string>
     <string name="log_saved">Saved on this phone as you go.</string>
+    <string name="history_previous_arrow" translatable="false">‹</string>
+    <string name="history_next_arrow" translatable="false">›</string>
+    <string name="history_previous_month">Previous month</string>
+    <string name="history_next_month">Next month</string>
+    <string-array name="history_weekdays">
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+        <item>S</item>
+    </string-array>
+    <string name="history_key">Filled = shark week. Red shades = flow you logged, darker is heavier. Dot = something logged. Dashed = the guess for the next start. Tap a day to edit it.</string>
+    <string name="history_day_shark_week">shark week</string>
+    <string name="history_day_logged">something logged</string>
+    <string name="history_day_guess">the guess for the next start</string>
+    <string name="history_day_today">today</string>
+    <string name="history_past_title">Past shark weeks</string>
+    <string name="history_nothing">Nothing logged yet.</string>
+    <string name="history_range">%1$s – %2$s</string>
+    <string name="history_first">first one logged</string>
+    <string name="history_no_length">length not logged</string>
+    <string name="history_chevron" translatable="false">›</string>
+    <plurals name="history_length">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="history_after">
+        <item quantity="one">%1$d day after the one before</item>
+        <item quantity="other">%1$d days after the one before</item>
+    </plurals>
 </resources>
