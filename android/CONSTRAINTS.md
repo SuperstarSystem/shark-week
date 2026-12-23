@@ -64,6 +64,21 @@ and is looked at in the merge review.
   `app/build/outputs/roborazzi/`, which GitHub uploads with the reports.
 - A plain `./gradlew test` takes and compares no pictures. `check` does.
 
+## Contrast
+
+`ContrastTest` asks for 4.5 to 1 for text and 3 to 1 for `outline`. Over the web app's own colours
+exactly four pairs are under 4.5 to 1, all in Classic light:
+
+| Pair | Ratio |
+|---|---|
+| `--muted` on `--soft` | 4.29 |
+| `--accent` on `--bg` | 4.20 |
+| `--accent` on `--soft` | 3.89 |
+| `--accent` on `--warn` | 4.29 |
+
+The test keeps them as known exceptions until the maintainer decides; it fails if one gets worse or
+is no longer needed. All dark sets, the generated light sets and the flow shades pass.
+
 ## Architecture rules
 
 `ArchitectureTest` in `:app` reads the production sources of both modules.
