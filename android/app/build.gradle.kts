@@ -182,5 +182,7 @@ dependencies {
   testImplementation(libs.roborazzi)
   testImplementation(libs.roborazzi.core)
   testImplementation(libs.differ)
+  // Regenerates the light colour sets, so that the constants are proved to come from their seeds.
+  testImplementation(libs.material.color.utilities)
   debugRuntimeOnly(libs.compose.ui.test.manifest)
 }
