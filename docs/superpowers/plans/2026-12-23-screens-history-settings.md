@@ -145,7 +145,10 @@ On `tidalwatch-pixel10-api37` (headless, `ANDROID_SERIAL` set), then
 day into Log and come back, edit and remove a past one, change every theme (the wallpaper
 one too), switch the tide off and on, add a thing of your own, force-stop and reopen (all
 kept), delete everything (still on Settings, with the defaults back; Home then shows "Not enough info yet."). TalkBack reads a calendar
-day as the plan says. Screenshots saved under `~/.local/state/swarm/screenshots/<plan ID>/`
+day as the plan says. Also the checks ALI-6741 left for a device: type a note with a rare
+word, delete everything, then with `adb shell run-as` on the debug app look for that word
+in every file under `databases/` and `files/` (it must be gone), and list those files'
+permissions (readable by the app only). Screenshots saved under `~/.local/state/swarm/screenshots/<plan ID>/`
 and posted on the issue.
 
 ### Task 7: Docs, review and merge
