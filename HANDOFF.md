@@ -3,6 +3,12 @@
 Written 22 Dec 2026 for the maintainer setting up the development machine, and for the
 coding agents that will do the build. Nothing is built yet.
 
+The maintainer's existing agent system ("Swarm") runs the development workflow: planning,
+splitting work, branches, reviews and merging. This file does not replace any of that. It
+supplies what is specific to this project: the product rules, the decisions, the shape of
+the code, how to prove it matches the web app, and the traps. Where this file and Swarm's
+own way of working differ on process, Swarm's way wins.
+
 ## Where everything is
 
 - Repository: https://github.com/SuperstarSystem/shark-week
@@ -20,7 +26,7 @@ The repository is still named `shark-week`; the app is now called Tidal Watch.
 | `DESIGN.md` | Every product and technical decision so far | Wins on **what to build** |
 | `index.html`, `sw.js` | The working web app (version 12 at time of writing, 13 on the way) | Wins on **exact behaviour and wording** |
 | `README.md` | Public description | Tone reference |
-| This file | How to set up, split and verify the work | Wins on **how to work** |
+| This file | Project-specific rules, constraints and checks | Process is Swarm's; this adds the project's limits |
 
 If `DESIGN.md` and the web app disagree in a way that matters, stop and ask the maintainer.
 Do not pick one silently.
@@ -80,9 +86,6 @@ Details and reasons are in `DESIGN.md`.
 - [ ] Node, any current version. Only used to produce test data from the web app (section 7).
 - [ ] The Gradle wrapper is committed, so no global Gradle is needed.
 - [ ] `local.properties` and any keystore stay out of git (add to `.gitignore` in the first change).
-- [ ] Decide what the agents may do without asking: suggested is commit and push to feature
-      branches and open pull requests, but never merge to `main`, never touch secrets, never
-      publish a release.
 
 Versions: at setup, look up the current stable versions of the Android Gradle Plugin, Kotlin,
 the Compose BOM, Room, DataStore, WorkManager, Robolectric and Roborazzi, and pin them in
@@ -91,7 +94,10 @@ the Compose BOM, Room, DataStore, WorkManager, Robolectric and Roborazzi, and pi
 Setup is done when, from `android/`, `./gradlew :core:test` and `./gradlew :app:assembleDebug`
 both pass, and the debug app opens on an emulator.
 
-## 5. Repository rules
+## 5. Repository constraints
+
+Branching, reviews and merging follow Swarm's usual workflow. These are the limits that are
+particular to this repository:
 
 - All new work goes under `android/`. The only allowed additions outside it are
   `.github/workflows/` files and a `.gitignore`.
@@ -99,11 +105,11 @@ both pass, and the debug app opens on an emulator.
   `manifest.webmanifest`, icons, `README.md`). Another session maintains them and pushes to
   `main`. GitHub Pages serves the top level of `main` as the live web app.
 - The repository is public. Everything committed is published, including on the Pages site.
-- Work on feature branches and open pull requests into `main`. Keep them small. Rebase on
-  `main` often, because the web app changes there. Never force-push `main`.
+- `main` changes often underneath the Android work, because the web app is pushed there
+  directly. Pick up those changes regularly, and never rewrite `main`'s history.
 - Never commit: keystores, passwords, API keys, `local.properties`, real log data, backup
   files, or anything naming a real person.
-- Update `DESIGN.md` in the same pull request when a decision changes or a new one is made.
+- Update `DESIGN.md` in the same change when a decision changes or a new one is made.
 
 ## 6. Shape of the code
 
@@ -157,10 +163,10 @@ rules listed in `DESIGN.md` section 5.
 The web app is still gaining features. Before starting each workstream, re-read the relevant
 part of `index.html` and section 15 of `DESIGN.md`.
 
-## 8. Workstreams
+## 8. Work breakdown (input for Swarm's planning)
 
-Designed so several agents can work at once. Each has an owner area, so two agents should not
-need to edit the same files.
+A map of the pieces, what each depends on, and what "done" means for it. Use it as raw
+material; split, merge or reorder it however Swarm normally plans work.
 
 | # | Workstream | Depends on | Delivers | Done when |
 |---|---|---|---|---|
@@ -175,22 +181,23 @@ need to edit the same files.
 | I | **Wording guard** | E started | All user-facing text in string resources; a test that fails on any never-show word | Guard runs in CI and covers strings, notification text and the tips instructions |
 | J | **Release** | everything | Release build settings, signed-APK workflow, version numbering, install notes | Maintainer installs a signed build on the Pixel 6 |
 
-Suggested order: A alone first. Then B and D together. Then C, E (against fakes), and I.
-Then F, G and H together. J last.
+Dependencies in short: A comes first. B and D need only A. C, E and I follow B and D (E can
+start against fakes). F, G and H need C. J is last.
 
 Workstream J needs the maintainer for the signing key and for Google's developer
 verification account. Agents prepare everything else and leave clearly named placeholders
 for the secrets.
 
-## 9. What "done" means for any change
+## 9. Project-specific acceptance checks
 
-- Builds, and all tests pass locally and in CI.
+On top of whatever Swarm already requires:
+
 - New logic in `:core` has unit tests. New screens have screenshot tests.
 - No never-show word anywhere. The wording guard passes once it exists.
-- No new permission, dependency or network call without it being named in the pull request
-  description. The permission list should stay at: internet (tips only), notifications,
+- No new permission, dependency or network call without it being called out for the
+  maintainer. The permission list should stay at: internet (tips only), notifications,
   and whatever WorkManager needs. No biometric permission: the app lock is PIN only.
-- Things that cannot be tested without a device are listed in the pull request as "check by hand".
+- Things that cannot be tested without a device are listed as "check by hand".
 - `DESIGN.md` still tells the truth.
 
 Checks by hand before a release: reminders arrive, survive a restart, and do not repeat; the
@@ -215,7 +222,7 @@ backup; behaviour with no network; large font; each theme; "reduce motion" switc
   and do not try to switch thinking off; set a low effort level instead. Always check the stop
   reason before reading the reply, and show a plain message if Claude declined. Prefer
   Anthropic's official Java library; if it does not run cleanly on Android, use a plain HTTP
-  request and say why in the pull request. Check the current API documentation; do not rely on memory.
+  request and say why. Check the current API documentation; do not rely on memory.
 - **App lock is PIN only.** Do not use the biometric prompt or the phone's screen lock as a
   shortcut. Store only a salted, slow hash of the PIN, never the PIN itself, and add a delay
   after wrong tries. What happens when the PIN is forgotten is an open decision in
@@ -228,13 +235,12 @@ backup; behaviour with no network; large font; each theme; "reduce motion" switc
 
 ## 11. What only the maintainer can do
 
-- Accept the repository invitation and set agent permissions.
+- Accept the repository invitation.
 - Create and safeguard the signing key; add it to GitHub secrets.
 - Register for Google's developer verification (expected to apply worldwide from January
   2027; check Google's official page) and authorise the test and user phones.
 - Test on the real Pixel 6, and hand the first build to the user.
 - Approve anything that changes section 2, the wording, or a decision in section 3.
-- Merge to `main`.
 
 ## 12. Not in version 1
 
