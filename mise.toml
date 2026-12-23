@@ -1,0 +1,11 @@
+# Tools for the Android build. Versions are exact and were looked up on 22 Dec 2026:
+# Android Gradle Plugin 9.5.3 (current stable) asks for JDK 17 and Gradle 9.6.0 or newer.
+[tools]
+java = "temurin-17.0.21.1+2"   # the JDK that AGP 9.5 names as its minimum and default
+node = "26.13.0"               # LTS; only for the golden test data script (HANDOFF.md section 7)
+
+[env]
+# The Android SDK is not managed by mise: it is the machine's shared one.
+ANDROID_HOME = "{{env.HOME}}/Android/Sdk"
+
+# Tasks (check, build, emulator) are added with the android/ project skeleton.

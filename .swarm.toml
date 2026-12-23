@@ -1,0 +1,17 @@
+[linear]
+team = "ALI"
+project = "tidalwatch"
+
+[workers]
+limit = 4
+extra_when_parked = 2   # extra workers allowed while that many are parked on the user
+worktree_dir = ".worktrees"
+base = "main"
+kind = "claude"
+# model and effort are left to the coordinator per plan (spawn --model/--effort)
+
+[coordinator]
+name = "coordinator"
+
+[scheduler]
+managed = true   # swarmd spawns submitted plans, reaps on swarm done, shares slots

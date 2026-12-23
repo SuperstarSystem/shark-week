@@ -1,0 +1,9 @@
+# swarm worktrees
+.worktrees/
+
+# never commit (HANDOFF.md section 5)
+local.properties
+*.jks
+*.keystore
+.env
+.env.*
