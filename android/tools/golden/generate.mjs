@@ -303,9 +303,9 @@ function handBuilt() {
 function randomHistory(r, symptoms, name) {
   const count = r.chance(0.06) ? r.int(0, 1) : r.int(2, 11);
   const style = r.pick(['regular', 'regular', 'irregular', 'wild']);
-  const period = r.int(22, 36);
+  const usualGap = r.int(22, 36);
   const gap = () => {
-    if (style === 'regular') return period + r.int(-2, 2);
+    if (style === 'regular') return usualGap + r.int(-2, 2);
     if (style === 'irregular') return r.int(18, 55);
     return r.pick([r.int(1, 14), r.int(91, 150), r.int(15, 90), r.int(24, 34), 14, 15, 90, 91]);
   };
