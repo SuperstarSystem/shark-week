@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.ui.common
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,9 +15,12 @@ import kotlinx.coroutines.sync.withLock
 class Writes(private val scope: CoroutineScope) {
   private val mutex = Mutex()
 
-  fun write(block: suspend () -> Unit) {
-    // Undispatched, so that the place in the queue is taken before this returns. The mutex serves
-    // its queue first come, first served.
-    scope.launch(start = CoroutineStart.UNDISPATCHED) { mutex.withLock { block() } }
-  }
+  /**
+   * Puts [block] at the end of the queue. The job ends when the block has, and also if the queue is
+   * stopped before the block's turn, so that a caller who waits for it is never left hanging.
+   */
+  fun write(block: suspend () -> Unit): Job =
+      // Undispatched, so that the place in the queue is taken before this returns. The mutex serves
+      // its queue first come, first served.
+      scope.launch(start = CoroutineStart.UNDISPATCHED) { mutex.withLock { block() } }
 }
