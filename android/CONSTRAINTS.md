@@ -188,12 +188,13 @@ any address but `https://api.anthropic.com`.
 ## The tips request
 
 One POST for one tap, over `HttpsURLConnection`. These are all the headers it sends, as a server on the
-development machine received them from the platform's own HTTP code on Android 16 and 17:
+development machine received them from the platform's own HTTP code on Android 16 and 17. On 16 the key
+was still in `x-api-key`; nothing else has changed since:
 
 | Header | Value | Set by |
 |---|---|---|
 | `content-type` | `application/json` | the app |
-| `x-api-key` | the user's key | the app |
+| `Authorization` | `Bearer` and the user's key | the app |
 | `anthropic-version` | `2026-10-21` | the app |
 | `User-Agent` | `TidalWatch` | the app; Android's own names the phone's model and build |
 | `Accept` | `application/json` | the app |

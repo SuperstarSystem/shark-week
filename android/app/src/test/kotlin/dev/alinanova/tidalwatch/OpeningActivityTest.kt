@@ -5,11 +5,14 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.alinanova.tidalwatch.data.settingsFile
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
+import java.io.File
 import java.security.Security
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -50,12 +53,16 @@ class OpeningActivityTest {
 
   @Test
   fun `nothing is shown before the app has opened, and Home is after it`() {
-    // Long enough for the files to be read, if anything read them.
+    // Long enough for the files to be opened, if anything read them. No screen may: what it read
+    // could be what a delete that was cut short is about to remove.
     repeat(20) {
       Thread.sleep(50)
       compose.waitForIdle()
       assertEquals(0, homes())
     }
+
+    assertFalse(File(app.dataDir, "databases").exists())
+    assertFalse(settingsFile(app).parentFile!!.exists())
 
     process.handleLifecycleEvent(Lifecycle.Event.ON_START)
 

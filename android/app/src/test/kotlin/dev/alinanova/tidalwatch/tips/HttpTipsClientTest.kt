@@ -77,7 +77,8 @@ class HttpTipsClientTest {
       val wanted =
           mapOf(
               "content-type" to web.getString("content-type"),
-              "x-api-key" to MARKER_KEY,
+              // Not the web app's x-api-key, which the documentation now calls a legacy header.
+              "authorization" to "Bearer $MARKER_KEY",
               "anthropic-version" to web.getString("anthropic-version"),
               "user-agent" to "TidalWatch",
               "accept" to "application/json",

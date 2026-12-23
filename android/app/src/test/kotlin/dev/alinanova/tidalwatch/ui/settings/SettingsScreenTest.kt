@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -94,6 +96,28 @@ class SettingsScreenTest {
 
     node("Typed 0").assertExists()
     assertEquals(SettingsEvent.DeleteConfirmed, events.last())
+  }
+
+  @Test
+  fun `what is typed after a delete is kept through a rotation`() {
+    val typed: @Composable () -> Unit = {
+      var taps by rememberSaveable { mutableIntStateOf(0) }
+      TextButton({ taps++ }) { Text("Typed $taps") }
+    }
+    val tester = StateRestorationTester(compose)
+    state = SettingsStates.typical.copy(askingToDelete = true)
+    tester.setContent {
+      TidalTheme(ThemeName.CLASSIC) {
+        SettingsScreen(state, { events += it }, slots = mapOf(SettingsSlot.TIPS to typed))
+      }
+    }
+    inDialog(DELETE).performClick()
+    state = state.copy(askingToDelete = false)
+    tap("Typed 0")
+
+    tester.emulateSavedInstanceStateRestore()
+
+    node("Typed 1").assertExists()
   }
 
   @Test

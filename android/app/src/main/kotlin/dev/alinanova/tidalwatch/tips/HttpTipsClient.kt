@@ -41,10 +41,10 @@ internal fun anthropicOnly(address: String): URL {
 /**
  * Asks over the platform's own HTTP, with no library.
  *
- * Headers sent on purpose: content-type, x-api-key, anthropic-version, and a constant User-Agent,
- * Accept and Connection, because the platform's own would name the phone or keep the connection.
- * The platform adds Host and Content-Length by itself, and Android also Accept-Encoding (gzip),
- * which says nothing about the phone. No Accept-Language is sent, and not the web app's
+ * Headers sent on purpose: content-type, authorization, anthropic-version, and a constant
+ * User-Agent, Accept and Connection, because the platform's own would name the phone or keep the
+ * connection. The platform adds Host and Content-Length by itself, and Android also Accept-Encoding
+ * (gzip), which says nothing about the phone. No Accept-Language is sent, and not the web app's
  * browser-only header.
  *
  * Exactly one request: redirects are not followed, and a body of fixed length cannot be sent again
@@ -97,7 +97,7 @@ private constructor(
         connection.connectTimeout = limits.connect.inWholeMilliseconds.toInt()
         connection.readTimeout = limits.whole.inWholeMilliseconds.toInt()
         connection.setRequestProperty("content-type", "application/json")
-        connection.setRequestProperty("x-api-key", key)
+        connection.setRequestProperty("Authorization", "Bearer $key")
         connection.setRequestProperty("anthropic-version", "2026-10-21")
         connection.setRequestProperty("User-Agent", "TidalWatch")
         connection.setRequestProperty("Accept", "application/json")

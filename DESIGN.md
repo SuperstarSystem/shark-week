@@ -237,6 +237,10 @@ other.
   phone's system, its version and its processor, and offers no way to leave them out; it also needs a
   shrinker rule that its documentation does not give. The measurements are in
   `android/CONSTRAINTS.md`.
+- The key goes in `Authorization: Bearer`, the header that Anthropic's documentation names. The web app
+  sends `x-api-key`, which the documentation now calls a legacy header. A key for a whole organization,
+  rather than one workspace, would also need the workspace named in a header; the app does not support
+  those, and shows "Something went wrong. Try again later."
 - One tap is one request: no retries, no redirects followed, and a body that cannot be sent again
   unseen. 15 seconds to connect, 90 for the whole answer. The request says "TidalWatch" and nothing
   about the phone.
