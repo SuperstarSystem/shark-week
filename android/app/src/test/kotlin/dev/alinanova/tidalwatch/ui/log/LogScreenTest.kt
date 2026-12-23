@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.ui.log
 
 import android.graphics.Insets
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
@@ -8,7 +9,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
@@ -21,9 +24,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.ThemeName
@@ -42,13 +49,29 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.annotation.RealObject
+import org.robolectric.shadows.ShadowInputEvent
+
+/**
+ * As on a phone, where a key with Ctrl gives no character. Robolectric gives the letter, which the
+ * field would type instead of taking Ctrl+Z for undo.
+ */
+@Implements(KeyEvent::class)
+class NoCharacterWithCtrl : ShadowInputEvent() {
+  @RealObject private lateinit var event: KeyEvent
+
+  @Implementation
+  fun getUnicodeChar(): Int = if (event.isCtrlPressed) 0 else event.getUnicodeChar(event.metaState)
+}
 
 private const val ADD_FIELD = "Add your own"
 private const val NOTE_FIELD = "Note"
 
 /** What Log says to a screen reader, what it sends, and what its fields keep. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "en-rUS-w411dp-h2000dp")
+@Config(qualifiers = "en-rUS-w411dp-h2000dp", shadows = [NoCharacterWithCtrl::class])
 class LogScreenTest {
   @get:Rule val compose = createComposeRule()
 
@@ -147,6 +170,7 @@ class LogScreenTest {
 
     field(NOTE_FIELD).performTextInput("tea")
     field(NOTE_FIELD).performTextReplacement("")
+    compose.waitForIdle()
 
     assertEquals(
         listOf(LogEvent.NoteTyped(LOG_TODAY, "tea"), LogEvent.NoteTyped(LOG_TODAY, "")),
@@ -181,6 +205,65 @@ class LogScreenTest {
     assertEquals(1, events.filterIsInstance<LogEvent.NoteTyped>().size)
   }
 
+  private fun undo() {
+    field(NOTE_FIELD).performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Z) } }
+    compose.waitForIdle()
+  }
+
+  private fun typed() = events.filterIsInstance<LogEvent.NoteTyped>()
+
+  @Test
+  fun `undo is sent like typing`() {
+    show()
+
+    field(NOTE_FIELD).performTextInput("tea")
+    undo()
+
+    assertEquals("", textOf(NOTE_FIELD))
+    assertEquals(LogEvent.NoteTyped(LOG_TODAY, ""), typed().last())
+  }
+
+  @Test
+  fun `undo after the day changes does not bring back the other day's text`() {
+    show()
+    field(NOTE_FIELD).performTextInput("tea")
+
+    state = state.copy(day = LOG_TODAY.minusDays(1), note = "the day before")
+    compose.waitForIdle()
+    undo()
+
+    assertEquals("the day before", textOf(NOTE_FIELD))
+    assertEquals(listOf(LogEvent.NoteTyped(LOG_TODAY, "tea")), typed())
+  }
+
+  @Test
+  fun `a stored note taken over is not typing, and there is nothing to undo`() {
+    show()
+
+    state = state.copy(note = "stored")
+    compose.waitForIdle()
+    field(NOTE_FIELD).performClick()
+    undo()
+
+    assertEquals("stored", textOf(NOTE_FIELD))
+    assertEquals(emptyList<LogEvent.NoteTyped>(), typed())
+  }
+
+  @Test
+  fun `what is typed right before the day changes stays with its day`() {
+    show()
+    val set = field(NOTE_FIELD).fetchSemanticsNode().config[SemanticsActions.SetText]
+
+    // Both before the next frame.
+    compose.runOnUiThread {
+      check(set.action!!.invoke(AnnotatedString("tea")))
+      state = state.copy(day = LOG_TODAY.minusDays(1), note = "the day before")
+    }
+    compose.waitForIdle()
+
+    assertEquals(listOf(LogEvent.NoteTyped(LOG_TODAY, "tea")), typed())
+  }
+
   @Test
   fun `leaving the note field saves it`() {
     show()
@@ -205,15 +288,16 @@ class LogScreenTest {
   }
 
   @Test
-  fun `the app stopping saves the note`() {
-    // An activity of the test's own, which it can stop.
+  fun `the app pausing saves the note`() {
+    // An activity of the test's own, which it can pause.
     val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     activity.get().setContent {
       TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, { events += it }) }
     }
     compose.waitForIdle()
 
-    activity.pause().stop()
+    // Stop comes only after the leave animation, too late if the app is ended then.
+    activity.pause()
     compose.waitForIdle()
 
     assertEquals(listOf<LogEvent>(LogEvent.NoteLeft), events)

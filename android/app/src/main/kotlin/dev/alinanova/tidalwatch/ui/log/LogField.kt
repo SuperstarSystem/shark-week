@@ -50,15 +50,13 @@ internal data class FieldLook(val label: String, val hint: String, val height: D
 /**
  * A field to type in, as the web app draws one. Its label is a part of it, so that a screen reader
  * says it with the field. With [onDone] it is one line, and the keyboard has "Done" to call it;
- * without, it takes as many lines as are typed. [onType] gets the whole text after each change the
- * user makes, not after one made to [state] in code.
+ * without, it takes as many lines as are typed.
  */
 @Composable
 internal fun LogField(
     state: TextFieldState,
     look: FieldLook,
     modifier: Modifier = Modifier,
-    onType: (String) -> Unit = {},
     onDone: (() -> Unit)? = null,
 ) {
   var focused by remember { mutableStateOf(false) }
@@ -68,10 +66,6 @@ internal fun LogField(
   BasicTextField(
       state,
       modifier.onFocusChanged { focused = it.isFocused },
-      inputTransformation = {
-        // A move of the cursor alone is no typing.
-        if (!asCharSequence().contentEquals(originalText)) onType(asCharSequence().toString())
-      },
       textStyle = text.copy(color = colors.onSurface),
       cursorBrush = SolidColor(colors.primary),
       lineLimits =
