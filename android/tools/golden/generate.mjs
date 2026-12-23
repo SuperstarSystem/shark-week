@@ -10,6 +10,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { backup } from './backup.mjs';
 import { checkin } from './checkin.mjs';
 import {
   DAY_MS, ROOT, addDays, fail, generator, lastCommit, plain, predictBlock, readSource, sha256,
@@ -413,6 +414,7 @@ async function makeFiles(web) {
     'tide.json': withHeader(web, false, tide(extracted)),
     'checkin.json': withHeader(web, true, await checkin(extracted)),
     'summary.json': withHeader(web, false, summary(extracted)),
+    'backup-v1.json': withHeader(web, false, backup(extracted)),
   };
 }
 
@@ -430,7 +432,8 @@ function format(data) {
 
 // ---------- Write or check ----------
 
-const count = data => (data.histories ? data.histories.length + ' histories' : data.cases ? data.cases.length + ' cases' : 'lists');
+const count = data => (data.histories ? data.histories.length + ' histories'
+  : data.cases ? data.cases.length + ' cases' : data.backup ? 'a sample file' : 'lists');
 
 // What is wrong with the file on disk, or null. The version and commits are only noted.
 function outOfDate(name, data) {
