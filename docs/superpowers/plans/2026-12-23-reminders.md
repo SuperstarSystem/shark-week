@@ -3,7 +3,7 @@
 **Linear:** ALI-6787
 **Planner:** planner-tidalwatch-1
 **Epic:** ALI-6697
-**Blocked by:** ALI-6776, ALI-6786
+**Blocked by:** ALI-6776
 **Model:** opus/high
 **Files:**
 - android/app/src/main/kotlin/dev/alinanova/tidalwatch/remind/**
@@ -58,7 +58,7 @@ already discreet, `DESIGN.md` section 7).
 | Asking permission | Only when the user switches "Phone reminders" on or picks a check-in choice other than "Off". Never at start. If refused, the setting stays off and the web app's sentence is shown | `setNotify`, `setCheckin`, `DESIGN.md` |
 | The switch tells the truth | A kind "may notify" when the permission is there and its channel is not switched off in Android's settings; this is read again each time Settings comes to the front. If a setting is on in the file but its kind may not notify (permission taken away, channel off, or a backup loaded on a new phone), the switch or the chips show off. The stored value is left alone until the user acts. When the user then switches one on, the other is first stored as it is shown, so allowing one never quietly revives the other. With the permission there and only the channel off, switching on cannot ask: it shows the "not allowed" sentence, and the row below leads to the place to change it | The user must be able to see why nothing arrives |
 | Sentences shown after a change | The web app's, without the two that speak of "this browser" and without the "only when you open the app" ones, which cannot happen here: "Phone reminders are off.", "Notifications were not allowed. The banner on Home still works.", "Reminders are on. Your phone decides when to check, so they may not always arrive.", "Check-ins are off.", "Notifications were not allowed, so check-ins are off.", "Check-ins are on. Your phone decides when to check, so they may not always arrive." | Word for word |
-| The row to Android's settings | Under the check-in text: a row that opens the app's page in Android's notification settings. Its words are new wording and come from the maintainer's answer on ALI-6786: use exactly what is decided there | `DESIGN.md` section 7 asks for the row and gives no words |
+| The row to Android's settings | Under the check-in text: a row that opens the app's page in Android's notification settings. Its label is "Notification settings", with no second line (the maintainer, 23 Dec 2026, ALI-6786) | `DESIGN.md` section 7 asks for the row and gives no words |
 | Where the permission is asked | The launcher lives in the `ui.settings` composable. `ui` uses no notification classes and does not import `remind`: the view model gets plain functions from `di` ("may this kind notify", "open Android's settings"). The choice that is waiting for the permission answer is kept in saved state | Architecture rule 3 |
 | How WorkManager starts | On demand, not at app start: remove only WorkManager's entry from the start-up provider (lifecycle uses the same provider), and make `TidalWatchApp` its configuration provider. The scheduler starts when the app first comes to the front, not in `onCreate` | Starting the app must open no file (`TidalWatchAppTest`), and WorkManager's own start-up touches the `databases/` folder |
 | Delete everything | Registers one step: cancel the job and clear shown notifications | ALI-6759's notes. The step must not wait on the `Writes` queue |
