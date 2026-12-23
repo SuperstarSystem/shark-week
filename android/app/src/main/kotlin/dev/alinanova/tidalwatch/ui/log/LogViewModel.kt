@@ -13,6 +13,7 @@ import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.addSymptom
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
+import dev.alinanova.tidalwatch.ui.common.ownName
 import dev.alinanova.tidalwatch.ui.common.startedQuestion
 import dev.alinanova.tidalwatch.ui.common.toggleFlow
 import dev.alinanova.tidalwatch.ui.common.toggleSymptom
@@ -32,8 +33,6 @@ private const val DAY = "log.day"
 
 /** The day the open "did shark week start?" sheet is about. */
 private const val ASKED = "log.asked"
-
-private const val SYMPTOM_LENGTH = 40
 
 /** All of it is touched on the main thread only; what runs in [writes] takes its values along. */
 class LogViewModel(
@@ -134,7 +133,7 @@ class LogViewModel(
   }
 
   private fun add(added: LogEvent.SymptomAdded) {
-    val name = symptomName(added.text)
+    val name = ownName(added.text)
     if (name.isEmpty()) return
     writes.write {
       settings.update {
@@ -156,10 +155,4 @@ class LogViewModel(
     val gone = startedQuestion(logs.history.first(), day) == null
     if (gone) close(day)
   }
-}
-
-/** The web app's `trim().slice(0, 40)`, but never half of a two-part character. */
-private fun symptomName(text: String): String {
-  val name = text.trim().take(SYMPTOM_LENGTH)
-  return if (name.lastOrNull()?.isHighSurrogate() == true) name.dropLast(1) else name
 }
