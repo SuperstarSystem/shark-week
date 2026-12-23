@@ -3,6 +3,7 @@ package dev.alinanova.tidalwatch.core.model
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 class HistoryTest {
@@ -70,6 +71,16 @@ class HistoryTest {
 
     assertEquals(mapOf(jan to log), history.logs)
     assertEquals(setOf(feb), history.notStart)
+  }
+
+  @Test
+  fun refusesALogKeptUnderAnotherDate() {
+    val log = DayLog(date = jan, flow = FlowLevel.LIGHT, symptoms = emptyList(), note = "")
+
+    val error =
+        assertThrows(IllegalArgumentException::class.java) { History(logs = mapOf(feb to log)) }
+
+    assertEquals("A log's map key must be its own date", error.message)
   }
 
   @Test
