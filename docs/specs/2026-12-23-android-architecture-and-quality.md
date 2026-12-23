@@ -117,13 +117,13 @@ tools run at build time only. None of them ships inside the app.
 | Secrets | gitleaks (8.30.1) | A key or password in a commit |
 | Workflows | actionlint (1.7.12) | Mistakes in GitHub Actions files |
 
-To check with a small experiment before relying on them: that detekt 1.23.8 accepts Kotlin
-2.5.0 (plan 2; if no stable detekt can be made to work, detekt is left out and a follow-up
-adds it later), and that
-Robolectric 4.18.1 runs against API 36 (plan 6, its first user).
+Plan 2 settled by experiment that detekt 1.23.8 works on this Kotlin 2.5.0 build. Still to
+check with a small experiment before relying on it: that Robolectric 4.18.1 runs against
+API 36 (plan 6, its first user).
 
-Android Lint's `GradleDependency` and `AndroidGradlePluginVersion` checks are informational,
-not errors: they fire when a newer version is published, with no change in the code.
+Android Lint's `GradleDependency`, `AndroidGradlePluginVersion` and `NewerVersionAvailable`
+checks are informational, not errors, in both modules: they fire when a newer version is
+published, with no change in the code.
 
 The bar is written down in `android/CONSTRAINTS.md` by plan 2: the gates, the
 floors, and the rule that a worker never lowers one to get to green.

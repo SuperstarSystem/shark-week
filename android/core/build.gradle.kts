@@ -1,17 +1,43 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+  alias(libs.plugins.android.lint)
+  alias(libs.plugins.dependency.analysis)
+  alias(libs.plugins.detekt)
+  alias(libs.plugins.kotlin.jvm)
+  alias(libs.plugins.kover)
 }
 
 kotlin {
-    jvmToolchain(17)
+  jvmToolchain(17)
+}
+
+lint {
+  warningsAsErrors = true
+  abortOnError = true
+  // These fire when a newer version is published, with no change in the code.
+  informational += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+}
+
+kover {
+  reports { verify { rule { minBound(90) } } }
+}
+
+detekt {
+  buildUponDefaultConfig = true
+  config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+  // Every source set: the default leaves out src/debug and src/release.
+  source.setFrom("src")
+  // A detekt-baseline.xml is otherwise picked up by itself and hides findings.
+  baseline = null
 }
 
 dependencies {
-    testImplementation(libs.junit.jupiter)
-    testImplementation(libs.kotlinx.serialization.json)
-    testRuntimeOnly(libs.junit.platform.launcher)
+  detektPlugins(libs.compose.rules.detekt)
+  testImplementation(libs.junit.jupiter.api)
+  testImplementation(libs.kotlinx.serialization.json)
+  testRuntimeOnly(libs.junit.jupiter.engine)
+  testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {
-    useJUnitPlatform()
+  useJUnitPlatform()
 }

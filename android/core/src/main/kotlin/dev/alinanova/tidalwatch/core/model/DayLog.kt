@@ -9,5 +9,6 @@ data class DayLog(
     val symptoms: List<String>,
     val note: String,
 ) {
-    val hasFlow: Boolean get() = flow != null && flow != Flow.NONE
+  val hasFlow: Boolean
+    get() = flow != null && flow != Flow.NONE
 }
