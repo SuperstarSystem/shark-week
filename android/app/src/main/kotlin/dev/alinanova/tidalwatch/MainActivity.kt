@@ -18,22 +18,22 @@ import androidx.compose.ui.Modifier
 import dev.alinanova.tidalwatch.core.AppInfo
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            MaterialTheme(
-                colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
-            ) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier.safeDrawingPadding(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(AppInfo.NAME)
-                    }
-                }
-            }
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    enableEdgeToEdge()
+    setContent {
+      MaterialTheme(
+          colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
+      ) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+          Box(
+              modifier = Modifier.safeDrawingPadding(),
+              contentAlignment = Alignment.Center,
+          ) {
+            Text(AppInfo.NAME)
+          }
         }
+      }
     }
+  }
 }

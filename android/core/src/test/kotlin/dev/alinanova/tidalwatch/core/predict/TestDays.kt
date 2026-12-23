@@ -8,4 +8,6 @@ fun day(text: String): LocalDate = LocalDate.parse(text)
 
 /** A logs map with one entry per pair. A day with no symptom still counts as logged. */
 fun logsOf(vararg days: Pair<LocalDate, List<String>>): Map<LocalDate, DayLog> =
-    days.associate { (date, symptoms) -> date to DayLog(date, flow = null, symptoms = symptoms, note = "") }
+    days.associate { (date, symptoms) ->
+      date to DayLog(date, flow = null, symptoms = symptoms, note = "")
+    }

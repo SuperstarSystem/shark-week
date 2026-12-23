@@ -13,8 +13,8 @@ private const val RECENT_DAYS = 4
 private fun History.hasFlow(day: LocalDate): Boolean = logs[day]?.hasFlow == true
 
 /**
- * The web app's `uncoveredFlowDay`: a day with flow that no logged shark week covers and that
- * was not said to be no start.
+ * The web app's `uncoveredFlowDay`: a day with flow that no logged shark week covers and that was
+ * not said to be no start.
  */
 fun uncoveredFlowDay(history: History, day: LocalDate): Boolean =
     history.hasFlow(day) &&
@@ -23,9 +23,9 @@ fun uncoveredFlowDay(history: History, day: LocalDate): Boolean =
 
 /** The web app's `runStart`: the first day of the run of flow days that ends at `day`. */
 fun runStart(history: History, day: LocalDate): LocalDate {
-    var first = day
-    while (history.hasFlow(first.minusDays(1))) first = first.minusDays(1)
-    return first
+  var first = day
+  while (history.hasFlow(first.minusDays(1))) first = first.minusDays(1)
+  return first
 }
 
 /** The web app's `recentUncovered`: the latest uncovered flow day of the last 4 days. */
