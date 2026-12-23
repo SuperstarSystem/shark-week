@@ -44,7 +44,8 @@ android {
     warningsAsErrors = true
     abortOnError = true
     // These fire when a newer version is published, with no change in the code.
-    informational += setOf("GradleDependency", "AndroidGradlePluginVersion")
+    informational +=
+        setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
   }
 }
 

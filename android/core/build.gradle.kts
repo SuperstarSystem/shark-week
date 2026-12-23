@@ -12,9 +12,7 @@ kotlin {
 lint {
   warningsAsErrors = true
   abortOnError = true
-  // These fire when a newer version is published, with no change in the code. The third one
-  // is off in the Android Lint of :app, but the plugin for a JVM module reports it, for every
-  // library in the version catalog.
+  // These fire when a newer version is published, with no change in the code.
   informational += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
 }
 
