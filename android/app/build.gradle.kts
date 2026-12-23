@@ -3,6 +3,7 @@ import com.android.build.api.artifact.SingleArtifact
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.dependency.analysis)
   alias(libs.plugins.detekt)
   alias(libs.plugins.kover)
 }
@@ -117,12 +118,16 @@ tasks.withType<Test>().configureEach {
 dependencies {
   detektPlugins(libs.compose.rules.detekt)
   implementation(project(":core"))
+  implementation(libs.androidx.activity)
   implementation(libs.androidx.activity.compose)
-  implementation(libs.androidx.core.ktx)
   implementation(platform(libs.compose.bom))
   implementation(libs.compose.foundation)
+  implementation(libs.compose.foundation.layout)
   implementation(libs.compose.material3)
+  implementation(libs.compose.runtime)
   implementation(libs.compose.ui)
+  implementation(libs.compose.ui.graphics)
+  implementation(libs.compose.ui.text)
   testImplementation(libs.junit4)
   testImplementation(libs.konsist)
 }

@@ -1,5 +1,6 @@
 plugins {
   alias(libs.plugins.android.lint)
+  alias(libs.plugins.dependency.analysis)
   alias(libs.plugins.detekt)
   alias(libs.plugins.kotlin.jvm)
   alias(libs.plugins.kover)
@@ -27,8 +28,9 @@ detekt {
 
 dependencies {
   detektPlugins(libs.compose.rules.detekt)
-  testImplementation(libs.junit.jupiter)
+  testImplementation(libs.junit.jupiter.api)
   testImplementation(libs.kotlinx.serialization.json)
+  testRuntimeOnly(libs.junit.jupiter.engine)
   testRuntimeOnly(libs.junit.platform.launcher)
 }
 
