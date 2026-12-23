@@ -5,6 +5,7 @@ import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.tips.TIPS_SYSTEM
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -47,9 +48,9 @@ class ListsGoldenTest {
             "themes",
             "checkins",
             "defaultSettings",
+            "tipsSystem",
         )
-    // The tips instructions are compared with the tips text.
-    assertEquals(header + compared + "tipsSystem", golden.keys)
+    assertEquals(header + compared, golden.keys)
   }
 
   @Test
@@ -65,6 +66,11 @@ class ListsGoldenTest {
     assertEquals(messages("headsUp"), HEADS_UP)
     assertEquals(messages("checkinShark"), CHECKIN_SHARK)
     assertEquals(messages("checkinOther"), CHECKIN_OTHER)
+  }
+
+  @Test
+  fun tipsInstructionsMatchTheWebApp() {
+    assertEquals(golden.getValue("tipsSystem").string(), TIPS_SYSTEM)
   }
 
   @Test
