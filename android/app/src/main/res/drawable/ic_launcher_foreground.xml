@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Paths use the coordinates of icon.svg; its point (256, 262) sits at the centre. -->
+    <group
+        android:scaleX="0.2"
+        android:scaleY="0.2"
+        android:translateX="2.8"
+        android:translateY="1.6">
+        <path
+            android:fillColor="#9FB7C9"
+            android:pathData="M150 330 L250 130 Q262 205 340 330 Z" />
+        <path
+            android:fillColor="#1F8A8A"
+            android:pathData="M-128 330 Q-64 370 0 330 T128 330 T256 330 T384 330 T512 330 T640 330 L640 640 L-128 640 Z" />
+        <path
+            android:fillColor="#176F73"
+            android:pathData="M-128 380 Q-64 420 0 380 T128 380 T256 380 T384 380 T512 380 T640 380 L640 640 L-128 640 Z" />
+    </group>
+</vector>
