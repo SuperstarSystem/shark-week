@@ -13,15 +13,17 @@ plugins {
 }
 
 // One Spotless block for the whole build, so that no module and no build file is missed.
+// The targets are each module's src folder and the named build files, never a pattern over the
+// whole tree: such a tree contains what other tasks write (dependencyGuard writes
+// app/dependencies), and Gradle then fails the build when it happens to run both without an order
+// between them.
 spotless {
   kotlin {
-    target("**/*.kt")
-    targetExclude("**/build/**")
+    target(subprojects.map { module -> module.fileTree("src") { include("**/*.kt") } })
     ktfmt(libs.versions.ktfmt.get())
   }
   kotlinGradle {
-    target("**/*.gradle.kts")
-    targetExclude("**/build/**")
+    target(buildFile, file("settings.gradle.kts"), subprojects.map { it.buildFile })
     ktfmt(libs.versions.ktfmt.get())
   }
 }
