@@ -159,6 +159,7 @@ function symptomHints(starts, logs) {
 
 // ---------- Storage ----------
 const KEY = 'sharkweek.v1';
+const APP_VERSION = 7; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -340,6 +341,24 @@ async function askStarted(d) {
     for (let x = first; diffDays(d, x) >= 0; x = addDays(x, 1)) if (!S.settings.notStart.includes(x)) S.settings.notStart.push(x);
   }
   save();
+}
+
+// ---------- Manual update check ----------
+async function checkUpdates() {
+  const msg = t => { if ($('updMsg')) $('updMsg').textContent = t; };
+  msg('Checking...');
+  try {
+    const txt = await (await fetch('index.html?check=' + Date.now(), { cache: 'no-store' })).text();
+    const m = txt.match(/APP_VERSION = (\d+)/), latest = m ? Number(m[1]) : 0;
+    if (latest > APP_VERSION) {
+      msg('Updating to version ' + latest + '...');
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update().catch(() => {});
+      }
+      location.reload();
+    } else msg("You're up to date (version " + APP_VERSION + ').');
+  } catch (e) { msg("Couldn't check. Are you online?"); }
 }
 
 // ---------- Screens ----------
@@ -563,8 +582,12 @@ function renderSettings() {
         <option value="claude-haiku-5-5" ${st.model === 'claude-haiku-5-5' ? 'selected' : ''}>Cheapest (Claude Haiku 5.5)</option>
       </select>
     </div>
+    <div class="card"><h2>App updates</h2>
+      <div class="small">App version ${APP_VERSION}</div>
+      <button id="bUpd" style="width:100%;margin-top:10px">Check for updates</button>
+      <div class="small" id="updMsg" style="margin-top:8px"></div>
+    </div>
     <div class="card"><h2>Your data</h2>
-      <div class="small">App version 6</div>
       <div class="small">Everything stays on this phone. Nothing is uploaded.</div>
       <div class="stack">
         <button id="bk">Save a backup</button>
@@ -590,6 +613,7 @@ function renderSettings() {
   $('akSave').onclick = () => { const v = $('ak').value.trim(); if (v) { st.apiKey = v; save(); renderSettings(); } };
   $('akDel').onclick = () => { st.apiKey = ''; tipsText = ''; save(); renderSettings(); };
   $('md').onchange = e => { st.model = e.target.value; save(); };
+  $('bUpd').onclick = checkUpdates;
   $('bk').onclick = () => {
     const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
