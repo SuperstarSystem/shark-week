@@ -49,7 +49,8 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
 private fun words(status: HomeStatus): Pair<String, String> =
     when (status) {
       is HomeStatus.Active ->
-          stringResource(R.string.status_active, status.day) to
+          // As text: a number would be written in the phone's own digits.
+          stringResource(R.string.status_active, status.day.toString()) to
               stringResource(R.string.status_active_sub, niceDate(status.started))
       is HomeStatus.Ahead ->
           englishPluralResource(R.plurals.status_ahead, status.days, status.days) to

@@ -54,7 +54,7 @@ class HomeStringsTest {
 
   @Test
   fun `the other lines with something filled in`() {
-    assertEquals("Shark week day 14", words.getString(R.string.status_active, 14))
+    assertEquals("Shark week day 14", words.getString(R.string.status_active, "14"))
     assertEquals(
         "(maybe 0–2 days). Only a guess from what you have logged.",
         words.getString(R.string.status_ahead_sub, "0", "2"),

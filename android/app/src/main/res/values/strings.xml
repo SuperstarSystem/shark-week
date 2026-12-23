@@ -24,7 +24,7 @@
     <string name="ask_edit_intro">Change the days, or remove it if it was a mistake.</string>
     <string name="ask_started_title">Did shark week start? 🦈</string>
     <string name="ask_started_intro">You logged %1$s. Want to count this as the start? You can change the day.</string>
-    <string name="status_active">Shark week day %1$d</string>
+    <string name="status_active">Shark week day %1$s</string>
     <string name="status_active_sub">Started %1$s.</string>
     <string name="status_long_ago">Not sure about the next one yet.</string>
     <string name="status_long_ago_sub">It has been a while since the last logged shark week. Log when the next one starts and the app will adjust.</string>
