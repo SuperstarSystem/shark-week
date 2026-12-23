@@ -16,6 +16,10 @@ lint {
   informational += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
 }
 
+kover {
+  reports { verify { rule { minBound(90) } } }
+}
+
 detekt {
   buildUponDefaultConfig = true
   config.setFrom(rootProject.files("config/detekt/detekt.yml"))
