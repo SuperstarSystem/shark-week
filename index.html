@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12304a">
-<title>Shark Week</title>
+<title>Tidal Watch</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -126,7 +126,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <header>
   <!-- the only decoration: a small fin on a wave -->
   <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M12 22 L21 4 Q23 12 31 22 Z" fill="#6f93ab"/><path d="M0 22 Q6 18 11 22 T22 22 T33 22 T44 22 L44 30 L0 30 Z" fill="#1f8a8a"/></svg>
-  <h1>Shark Week</h1>
+  <h1>Tidal Watch</h1>
 </header>
 <div class="flagbar" aria-hidden="true"></div>
 <div class="tide hidden" id="tide" aria-hidden="true"><svg viewBox="0 0 2000 100" preserveAspectRatio="none"><path/></svg><svg viewBox="0 0 2000 100" preserveAspectRatio="none"><path/></svg><svg viewBox="0 0 2000 100" preserveAspectRatio="none"><path/></svg></div>
@@ -264,7 +264,7 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 10; // keep in step with CACHE in sw.js
+const APP_VERSION = 11; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -903,7 +903,7 @@ function renderSettings() {
   $('bk').onclick = () => {
     const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'shark-week-backup-' + todayStr() + '.json';
+    a.href = URL.createObjectURL(blob); a.download = 'tidal-watch-backup-' + todayStr() + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
@@ -918,7 +918,7 @@ function renderSettings() {
       if (v.id !== 'ok') return;
       S = normalise(data); save(); render();
     } catch (err) {
-      await ask('<h2 style="margin-top:0">That file did not work</h2><p class="sub">It does not look like a Shark Week backup.</p>', [{ id: 'ok', label: 'OK', cls: 'primary' }]);
+      await ask('<h2 style="margin-top:0">That file did not work</h2><p class="sub">It does not look like a Tidal Watch backup.</p>', [{ id: 'ok', label: 'OK', cls: 'primary' }]);
     }
     e.target.value = '';
   };

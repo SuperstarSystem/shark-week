@@ -1,6 +1,6 @@
 {
-  "name": "Shark Week",
-  "short_name": "Shark Week",
+  "name": "Tidal Watch",
+  "short_name": "Tidal Watch",
   "description": "A private, calm shark week tracker. Everything stays on your device.",
   "start_url": "./index.html",
   "scope": "./",
