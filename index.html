@@ -413,12 +413,41 @@ function renderHome() {
   if ($('bTips')) { $('bTips').onclick = getTips; $('tipNotes').onchange = e => { S.settings.includeNotes = e.target.checked; save(); }; }
 }
 
+// Sheet with a start day and an optional end day. Used to add past shark weeks and to edit them.
+// Returns {start, end} (end may be ''), {remove:true}, or null.
+async function askRange(title, intro, start, end, okLabel, canRemove) {
+  const btns = [{ id: 'no', label: 'Cancel' }];
+  if (canRemove) btns.push({ id: 'rm', label: 'Remove', cls: 'danger' });
+  btns.push({ id: 'ok', label: okLabel, cls: 'primary' });
+  const v = await ask(`<h2 style="margin-top:0">${esc(title)}</h2><p class="sub">${esc(intro)}</p>
+    <label for="askdate">Started</label><input type="date" id="askdate" value="${start}" max="${todayStr()}">
+    <label for="askend">Ended (leave empty if you don't know)</label><input type="date" id="askend" value="${end || ''}" max="${todayStr()}">
+    <div class="small" id="askerr" style="margin-top:6px"></div>`, btns);
+  if (v.id === 'rm') return { remove: true };
+  if (v.id !== 'ok' || !/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) return null;
+  let e = ($('askend') || {}).value || '';
+  // ignore an end that is before the start or more than 3 weeks later
+  if (e && (diffDays(e, v.date) < 0 || diffDays(e, v.date) > 20)) e = '';
+  return { start: v.date, end: e };
+}
+function saveRange(oldStart, r) {
+  if (oldStart) { S.starts = S.starts.filter(x => x !== oldStart); delete S.ends[oldStart]; }
+  if (r.remove) return;
+  if (!S.starts.includes(r.start)) S.starts.push(r.start);
+  S.starts.sort();
+  if (r.end) S.ends[r.start] = r.end; else delete S.ends[r.start];
+}
 async function addEarlier() {
-  const d = await askDate('Add an earlier one', 'Roughly is fine. Add as many as you remember, one at a time.', 'Add', addDays(todayStr(), -28));
-  if (!d) return;
-  if (S.starts.indexOf(d) < 0) S.starts.push(d);
-  S.starts.sort(); save(); render();
+  const r = await askRange('Add an earlier one', 'Roughly is fine. Add as many as you remember, one at a time.',
+    addDays(todayStr(), -28), '', 'Add', false);
+  if (!r) return;
+  saveRange(null, r); save(); render();
   addEarlier();
+}
+async function editPast(st) {
+  const r = await askRange('Edit this shark week', 'Change the days, or remove it if it was a mistake.', st, S.ends[st], 'Save', true);
+  if (!r) return;
+  saveRange(st, r); save(); render();
 }
 
 function renderLog() {
@@ -488,7 +517,7 @@ function renderHistory() {
     const len = end ? plural(diffDays(end, st) + 1, 'day') : 'length not logged';
     const prev = arr[i + 1];
     const gap = prev ? plural(diffDays(st, prev), 'day') + ' after the one before' : 'first one logged';
-    return `<div><span>${esc(nice(st))}<br><span class="small">${esc(gap)}</span></span><span>${esc(len)}</span></div>`;
+    return `<div data-st="${st}" role="button" style="cursor:pointer"><span>${esc(nice(st))}${end ? ' – ' + esc(nice(end)) : ''}<br><span class="small">${esc(gap)}</span></span><span>${esc(len)} ›</span></div>`;
   }).join('');
   $('view').innerHTML = `
     <div class="card">
@@ -502,6 +531,7 @@ function renderHistory() {
   $('pm').onclick = () => { calMonth = dayStr(Date.UTC(y, m - 2, 1) / 86400000).slice(0, 7); renderHistory(); };
   $('nm').onclick = () => { calMonth = dayStr(Date.UTC(y, m, 1) / 86400000).slice(0, 7); renderHistory(); };
   $('view').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { logDate = b.dataset.d; go('log'); });
+  $('view').querySelectorAll('[data-st]').forEach(b => b.onclick = () => editPast(b.dataset.st));
   $('hAdd').onclick = addEarlier;
 }
 
