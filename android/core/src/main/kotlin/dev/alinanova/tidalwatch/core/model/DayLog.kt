@@ -5,10 +5,10 @@ import java.time.LocalDate
 /** What was logged for one day. [flow] is null when it was not logged. */
 data class DayLog(
     val date: LocalDate,
-    val flow: Flow?,
+    val flow: FlowLevel?,
     val symptoms: List<String>,
     val note: String,
 ) {
   val hasFlow: Boolean
-    get() = flow != null && flow != Flow.NONE
+    get() = flow != null && flow != FlowLevel.NONE
 }

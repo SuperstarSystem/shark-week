@@ -1,7 +1,7 @@
 package dev.alinanova.tidalwatch.core.model
 
 /** How heavy a day was. [key] is the web app's word for it. */
-enum class Flow(val key: String) {
+enum class FlowLevel(val key: String) {
   NONE("none"),
   SPOTTING("spotting"),
   LIGHT("light"),
@@ -10,6 +10,6 @@ enum class Flow(val key: String) {
   ;
 
   companion object {
-    fun fromKey(key: String): Flow? = entries.firstOrNull { it.key == key }
+    fun fromKey(key: String): FlowLevel? = entries.firstOrNull { it.key == key }
   }
 }

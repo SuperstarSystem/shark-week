@@ -64,7 +64,7 @@ class HistoryTest {
 
   @Test
   fun keepsLogsAndNotStartDays() {
-    val log = DayLog(date = jan, flow = Flow.LIGHT, symptoms = listOf("cramps"), note = "")
+    val log = DayLog(date = jan, flow = FlowLevel.LIGHT, symptoms = listOf("cramps"), note = "")
 
     val history = History(logs = mapOf(jan to log), notStart = setOf(feb))
 
@@ -88,7 +88,7 @@ class HistoryTest {
 
   @Test
   fun equalsByValueAfterNormalising() {
-    val log = DayLog(date = jan, flow = Flow.HEAVY, symptoms = emptyList(), note = "")
+    val log = DayLog(date = jan, flow = FlowLevel.HEAVY, symptoms = emptyList(), note = "")
     val one =
         History(listOf(SharkWeek(feb, null), SharkWeek(jan, null)), mapOf(jan to log), setOf(mar))
     val two =
@@ -104,7 +104,7 @@ class HistoryTest {
 
   @Test
   fun differsWhenAnyPartDiffers() {
-    val log = DayLog(date = jan, flow = Flow.HEAVY, symptoms = emptyList(), note = "")
+    val log = DayLog(date = jan, flow = FlowLevel.HEAVY, symptoms = emptyList(), note = "")
     val history = History(listOf(SharkWeek(jan, null)), mapOf(jan to log), setOf(mar))
 
     assertNotEquals(history, History(listOf(SharkWeek(feb, null)), mapOf(jan to log), setOf(mar)))
