@@ -1,5 +1,5 @@
 // Shark Week service worker: offline cache + gentle heads-up notifications.
-const CACHE = 'shark-app-v2';
+const CACHE = 'shark-app-v3';
 const STATE_CACHE = 'shark-state'; // the page writes the stored prediction here
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
@@ -24,6 +24,15 @@ function localToday() {
 }
 function dayNum(s) { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; }
 
+// Playful heads-up messages; keep in step with the list in index.html.
+const HEADSUP = [
+  ['🦈 Sharks are in the water', 'Shark week might start in the next few days. Pack your supplies.'],
+  ['🦈 Fin spotted on the horizon', 'Shark week could surface in the next few days.'],
+  ['🌊 The tide is turning', 'Shark week may be on its way. Maybe pack a heat pack too.'],
+  ['🦈 Shark sighting likely', 'Keep supplies close for the next few days.'],
+  ['🌊 Choppy waters ahead', 'Shark week might be close. Be gentle with yourself.']
+];
+
 // Show one notification per predicted shark week, if inside the heads-up window.
 async function checkAndNotify() {
   const c = await caches.open(STATE_CACHE);
@@ -33,8 +42,9 @@ async function checkAndNotify() {
   if (!st.notify || !st.next || st.notified === st.next) return;
   const until = dayNum(st.next) - dayNum(localToday());
   if (until > st.headsUp || until < -3) return;
-  await self.registration.showNotification('Shark week heads-up', {
-    body: 'Shark week might start in the next few days. Maybe pack supplies.',
+  const [title, body] = HEADSUP[Math.floor(Math.random() * HEADSUP.length)];
+  await self.registration.showNotification(title, {
+    body,
     icon: 'icon-192.png', badge: 'icon-192.png', tag: 'shark-headsup'
   });
   st.notified = st.next;

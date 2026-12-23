@@ -57,6 +57,13 @@ nav button.on{color:var(--accent);font-weight:700}
 .day.pred{border:2px dashed var(--accent)}
 .day.logged::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:currentColor;opacity:.8}
 .day.empty{visibility:hidden}
+/* flow shading: darker = heavier */
+.day.f-spotting{background:#f4b0a8;color:#3a1210;font-weight:700}
+.day.f-light{background:#ef7f74;color:#2a0d0b;font-weight:700}
+.day.f-medium{background:#d23f35;color:#fff;font-weight:700}
+.day.f-heavy{background:#8e1a1a;color:#fff;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .calhead button{min-width:54px}
 .list div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -238,6 +245,15 @@ async function syncStateToCache() {
 }
 
 // ---------- Notifications ----------
+// Playful heads-up messages; one is picked at random. Keep the same list in sw.js.
+const HEADSUP = [
+  ['🦈 Sharks are in the water', 'Shark week might start in the next few days. Pack your supplies.'],
+  ['🦈 Fin spotted on the horizon', 'Shark week could surface in the next few days.'],
+  ['🌊 The tide is turning', 'Shark week may be on its way. Maybe pack a heat pack too.'],
+  ['🦈 Shark sighting likely', 'Keep supplies close for the next few days.'],
+  ['🌊 Choppy waters ahead', 'Shark week might be close. Be gentle with yourself.']
+];
+function pickHeadsup() { return HEADSUP[Math.floor(Math.random() * HEADSUP.length)]; }
 async function notifyIfNeeded() {
   try {
     const today = todayStr(), p = predict(S.starts);
@@ -248,8 +264,9 @@ async function notifyIfNeeded() {
     const st = r ? await r.json() : {};
     if (st.notified === p.next || S.settings.lastNotified === p.next) return;
     const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('Shark week heads-up', {
-      body: 'Shark week might start in the next few days. Maybe pack supplies.',
+    const [title, body] = pickHeadsup();
+    await reg.showNotification(title, {
+      body,
       icon: 'icon-192.png', tag: 'shark-headsup' });
     S.settings.lastNotified = p.next;
     save();
@@ -323,7 +340,7 @@ function renderHome() {
     sub = 'Log when shark week starts and the app will learn.';
   }
   let banner = '';
-  if (inWindow(p, today)) banner = '<div class="banner">Heads-up: shark week might start in the next few days. Maybe pack supplies.</div>';
+  if (inWindow(p, today)) { const [t, b] = pickHeadsup(); banner = '<div class="banner"><strong>' + esc(t) + '</strong><br>' + esc(b) + '</div>'; }
   let hint = '';
   if (p.kind === 'ok') {
     const h = symptomHints(S.starts, S.logs)[0];
@@ -425,7 +442,8 @@ function renderHistory() {
   for (let d = 1; d <= daysIn; d++) {
     const ds = y + '-' + pad2(m) + '-' + pad2(d);
     const cls = ['day', sw.has(ds) ? 'sw' : '', S.logs[ds] ? 'logged' : '', ds === today ? 'today' : '',
-      (p.kind === 'ok' && ds === p.next && diffDays(ds, today) >= 0) ? 'pred' : ''].join(' ');
+      (p.kind === 'ok' && ds === p.next && diffDays(ds, today) >= 0) ? 'pred' : '',
+      (S.logs[ds] && FLOWS.indexOf(S.logs[ds].flow) > 0) ? 'f-' + S.logs[ds].flow : ''].join(' ');
     cells += `<button class="${cls}" data-d="${ds}">${d}</button>`;
   }
   const label = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -440,7 +458,8 @@ function renderHistory() {
     <div class="card">
       <div class="calhead"><button id="pm" aria-label="Previous month">‹</button><strong>${esc(label)}</strong><button id="nm" aria-label="Next month">›</button></div>
       <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<div class="dow">${x}</div>`).join('')}${cells}</div>
-      <div class="small" style="margin-top:10px">Filled = shark week. Dot = something logged. Dashed = the guess for the next start. Tap a day to edit it.</div>
+      <div class="small" style="margin-top:10px">Filled = shark week. Red shades = flow you logged, darker is heavier. Dot = something logged. Dashed = the guess for the next start. Tap a day to edit it.</div>
+      <div class="legend"><span><i style="background:#f4b0a8"></i>spotting</span><span><i style="background:#ef7f74"></i>light</span><span><i style="background:#d23f35"></i>medium</span><span><i style="background:#8e1a1a"></i>heavy</span></div>
     </div>
     <div class="card"><h2>Past shark weeks</h2><div class="list">${rows || '<span class="sub">Nothing logged yet.</span>'}</div>
       <button id="hAdd" style="width:100%;margin-top:10px">Add an earlier one</button></div>`;
