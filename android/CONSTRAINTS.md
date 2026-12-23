@@ -53,7 +53,8 @@ in both modules. All three fire when a newer version is published, with no chang
 - `:app`: 70% of lines, on the debug variant, the one with unit tests. A rule on Kover's total
   would also count release classes that no test runs.
 - Left out of `:app`: composables (screenshot tests are to prove screens), `MainActivity` (only
-  Android can start it), and generated code (`BuildConfig`, `R`, `ComposableSingletons`, Room's `*_Impl` classes in `data`).
+  Android can start it), and generated code (`BuildConfig`, `R`, `ComposableSingletons`, Room's
+  `*_Impl` classes in `data`).
 
 ## Screenshots
 
