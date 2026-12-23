@@ -5,4 +5,23 @@
     <string name="tab_log">Log</string>
     <string name="tab_history">History</string>
     <string name="tab_settings">Settings</string>
+    <string name="button_cancel">Cancel</string>
+    <string name="button_save">Save</string>
+    <string name="button_add">Add</string>
+    <string name="button_remove">Remove</string>
+    <string name="button_not_yet">Not yet</string>
+    <string name="button_yes_started">Yes, it started</string>
+    <string name="field_started">Started</string>
+    <string name="field_ended">Ended (leave empty if you don\'t know)</string>
+    <string name="field_clear">Clear</string>
+    <string name="ask_start_title">When did it start?</string>
+    <string name="ask_start_intro">Today is fine, or pick an earlier day.</string>
+    <string name="ask_end_title">When did it end?</string>
+    <string name="ask_end_intro">The last day of shark week.</string>
+    <string name="ask_add_title">Add an earlier one</string>
+    <string name="ask_add_intro">Roughly is fine. Add as many as you remember, one at a time.</string>
+    <string name="ask_edit_title">Edit this shark week</string>
+    <string name="ask_edit_intro">Change the days, or remove it if it was a mistake.</string>
+    <string name="ask_started_title">Did shark week start? 🦈</string>
+    <string name="ask_started_intro">You logged %1$s. Want to count this as the start? You can change the day.</string>
 </resources>

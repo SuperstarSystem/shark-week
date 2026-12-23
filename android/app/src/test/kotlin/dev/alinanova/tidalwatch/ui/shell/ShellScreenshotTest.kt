@@ -29,12 +29,18 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = SCREENSHOT_DEVICE)
 class ShellScreenshotTest(private val shot: Shot) {
-  class Shot(val theme: ThemeName, val dark: Boolean, val narrowLargeFont: Boolean = false) {
+  class Shot(
+      val theme: ThemeName,
+      val dark: Boolean,
+      val narrowLargeFont: Boolean = false,
+      val level: Double? = null,
+  ) {
     override fun toString() =
         "shell-" +
             theme.key +
             (if (dark) "-dark" else "-light") +
-            (if (narrowLargeFont) "-narrow-large-font" else "")
+            (if (narrowLargeFont) "-narrow-large-font" else "") +
+            (level?.let { "-tide-${(it * 100).toInt()}" } ?: "")
   }
 
   @get:Rule(order = 0) val fontSize = fontSizeRule { shot.narrowLargeFont }
@@ -55,7 +61,12 @@ class ShellScreenshotTest(private val shot: Shot) {
     lateinit var density: Density
     compose.setContent {
       density = LocalDensity.current
-      AppShell(ShellLook(shot.theme, tide = true, tideLevel = 0.0), Tab.HOME, {}) {}
+      AppShell(
+          ShellLook(shot.theme, tide = true, tideLevel = shot.level ?: 0.0),
+          Tab.HOME,
+          {},
+          splashes = 0,
+      ) {}
     }
 
     compose.onRoot().captureRoboImage("$shot.png", SCREENSHOT_OPTIONS)
@@ -81,6 +92,9 @@ class ShellScreenshotTest(private val shot: Shot) {
   }
 
   companion object {
+    /** The tide low, rising and full. */
+    private val LEVELS = listOf(0.1, 0.6, 1.0)
+
     @JvmStatic
     @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
     fun shots(): List<Shot> =
@@ -89,6 +103,6 @@ class ShellScreenshotTest(private val shot: Shot) {
             Shot(ThemeName.CLASSIC, dark = true),
             Shot(ThemeName.TRANS, dark = true),
             Shot(ThemeName.CLASSIC, dark = false, narrowLargeFont = true),
-        )
+        ) + LEVELS.map { Shot(ThemeName.CLASSIC, dark = false, level = it) }
   }
 }

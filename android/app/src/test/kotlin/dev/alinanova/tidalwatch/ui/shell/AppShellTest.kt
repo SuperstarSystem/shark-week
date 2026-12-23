@@ -29,7 +29,7 @@ class AppShellTest {
 
   private fun show(look: ShellLook?) = compose.setContent {
     back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-    AppShell(look, tab.value, { tab.value = it }) {}
+    AppShell(look, tab.value, { tab.value = it }, splashes = 0) {}
   }
 
   private fun goBack() {

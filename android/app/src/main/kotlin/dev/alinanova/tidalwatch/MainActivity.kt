@@ -20,11 +20,13 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    val splashes = (application as TidalWatchApp).container.splashes
     setContent {
       val look by shellModel.look.collectAsStateWithLifecycle()
       val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
+      val splashCount by splashes.count.collectAsStateWithLifecycle()
       // The screens of the tabs are still empty.
-      AppShell(look, tab, shellModel.shell::select) {}
+      AppShell(look, tab, shellModel.shell::select, splashCount) {}
     }
   }
 }

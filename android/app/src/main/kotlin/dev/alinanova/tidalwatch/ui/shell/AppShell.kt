@@ -25,6 +25,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -38,20 +39,23 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.model.ThemeName
+import dev.alinanova.tidalwatch.ui.common.FinSplash
+import dev.alinanova.tidalwatch.ui.common.TideBackground
 import dev.alinanova.tidalwatch.ui.theme.FlagStripe
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import dev.alinanova.tidalwatch.ui.theme.tidalNavigationBarItemColors
 
 /**
  * What is around every screen: the top bar, the bottom bar and the theme. [content] draws the
- * screen of the selected tab. While [look] is null only a plain background is drawn, in the phone's
- * light or dark colour.
+ * screen of the selected tab, with the tide behind it and a fin past it each time [splashes] goes
+ * up. While [look] is null only a plain background is drawn, in the phone's light or dark colour.
  */
 @Composable
 fun AppShell(
     look: ShellLook?,
     tab: Tab,
     onTab: (Tab) -> Unit,
+    splashes: Int,
     modifier: Modifier = Modifier,
     content: @Composable (Tab) -> Unit,
 ) {
@@ -74,8 +78,10 @@ fun AppShell(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
     ) { padding ->
       // The keyboard covers the bottom bar; only what it covers above the bar moves the screen.
-      Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-        content(tab)
+      Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        TideBackground(look.tideLevel, look.tide, Modifier.align(Alignment.BottomCenter))
+        Box(Modifier.fillMaxSize().imePadding()) { content(tab) }
+        FinSplash(splashes, Modifier.align(AbsoluteAlignment.BottomLeft).padding(bottom = 8.dp))
       }
     }
   }

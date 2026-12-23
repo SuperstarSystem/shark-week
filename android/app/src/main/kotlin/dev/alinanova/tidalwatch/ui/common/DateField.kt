@@ -1,0 +1,127 @@
+package dev.alinanova.tidalwatch.ui.common
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+
+/**
+ * A field that shows a date, or nothing, and opens the date picker on it when tapped. [start] is
+ * where the picker opens when there is no date.
+ */
+@Composable
+internal fun DateField(
+    date: LocalDate?,
+    days: Days,
+    onPick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    start: LocalDate = date ?: days.last,
+) {
+  var picking by rememberSaveable { mutableStateOf(false) }
+  // The label is part of what is tapped, so that a screen reader says it with the date.
+  Column(
+      modifier.fillMaxWidth().clickable(role = Role.Button) { picking = true },
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    if (label != null) {
+      Text(
+          label,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          style = MaterialTheme.typography.bodyMedium,
+      )
+    }
+    Box(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+      Text(date?.let { niceDate(it) }.orEmpty())
+    }
+  }
+  if (picking) {
+    DayPickerDialog(
+        initial = date,
+        month = days.nearest(start),
+        days = days,
+        onPick = {
+          picking = false
+          onPick(it)
+        },
+        onDismiss = { picking = false },
+    )
+  }
+}
+
+/** Material's date picker in a dialog. It opens on [month], with [initial] selected. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayPickerDialog(
+    initial: LocalDate?,
+    month: LocalDate,
+    days: Days,
+    onPick: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+  val years = (days.first?.year ?: DatePickerDefaults.YearRange.first)..days.last.year
+  val state =
+      rememberDatePickerState(
+          initialSelectedDateMillis = initial?.takeIf { it in days }?.let(::pickerMillis),
+          initialDisplayedMonthMillis = pickerMillis(month),
+          yearRange = years,
+          selectableDates =
+              object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) =
+                    pickerDate(utcTimeMillis) in days
+
+                override fun isSelectableYear(year: Int) = year in years
+              },
+      )
+  val picked = state.selectedDateMillis
+  DatePickerDialog(
+      onDismissRequest = onDismiss,
+      confirmButton = {
+        TextButton(
+            onClick = { picked?.let { onPick(pickerDate(it)) } },
+            enabled = picked != null,
+        ) {
+          Text(stringResource(android.R.string.ok))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+      },
+  ) {
+    // With a large font the picker is taller than the dialog.
+    DatePicker(state, Modifier.verticalScroll(rememberScrollState()))
+  }
+}
