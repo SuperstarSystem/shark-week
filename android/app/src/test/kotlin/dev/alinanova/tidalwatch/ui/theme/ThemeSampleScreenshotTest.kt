@@ -15,15 +15,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-/** Android's largest font size. */
-private const val LARGEST_FONT = 2f
 
 /** [ThemeSample] in every named set, and in two of them with the largest font. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -35,14 +30,7 @@ class ThemeSampleScreenshotTest(private val shot: Shot) {
         theme.key + (if (dark) "-dark" else "-light") + (if (largeFont) "-large-font" else "")
   }
 
-  // Ahead of the Compose rule, whose activity takes the font size it starts with.
-  @get:Rule(order = 0)
-  val fontSize =
-      object : ExternalResource() {
-        override fun before() {
-          if (shot.largeFont) RuntimeEnvironment.setFontScale(LARGEST_FONT)
-        }
-      }
+  @get:Rule(order = 0) val fontSize = fontSizeRule { shot.largeFont }
 
   @get:Rule(order = 1) val compose = createComposeRule()
 

@@ -4,32 +4,27 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import dev.alinanova.tidalwatch.core.AppInfo
-import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.ui.theme.TidalTheme
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.alinanova.tidalwatch.di.shellFactory
+import dev.alinanova.tidalwatch.ui.shell.AppShell
+import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
 
 class MainActivity : ComponentActivity() {
+  private val shellModel: ShellViewModel by viewModels {
+    // There is no Log screen yet to tell which day to show.
+    (application as TidalWatchApp).container.shellFactory(showLogDay = {})
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     setContent {
-      TidalTheme(ThemeName.CLASSIC) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-          Box(
-              modifier = Modifier.safeDrawingPadding(),
-              contentAlignment = Alignment.Center,
-          ) {
-            Text(AppInfo.NAME)
-          }
-        }
-      }
+      val look by shellModel.look.collectAsStateWithLifecycle()
+      val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
+      // The screens of the tabs are still empty.
+      AppShell(look, tab, shellModel.shell::select) {}
     }
   }
 }
