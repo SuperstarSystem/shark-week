@@ -310,6 +310,38 @@ function askDate(title, intro, okLabel, def, min) {
     .then(v => (v.id === 'ok' && /^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) ? v.date : null);
 }
 
+// ---------- Spotting -> "did shark week start?" ----------
+function hasFlow(d) { const l = S.logs[d]; return !!(l && l.flow && l.flow !== 'none'); }
+// A flow day not already covered by a logged shark week (start up to 12 days before, or up to 3 days after).
+function uncoveredFlowDay(d) {
+  if (!hasFlow(d)) return false;
+  if (S.starts.some(st => { const n = diffDays(d, st); return n >= -3 && n <= 12; })) return false;
+  return !(S.settings.notStart || []).includes(d);
+}
+// Earliest day of the run of flow days that ends at d (e.g. spotting on the 21st and 22nd -> 21st).
+function runStart(d) { while (hasFlow(addDays(d, -1))) d = addDays(d, -1); return d; }
+// Most recent uncovered flow day in the last 4 days, or null.
+function recentUncovered(today) {
+  for (let i = 0; i < 4; i++) { const d = addDays(today, -i); if (uncoveredFlowDay(d)) return d; }
+  return null;
+}
+async function askStarted(d) {
+  const first = runStart(d), what = S.logs[d].flow;
+  const v = await ask(`<h2 style="margin-top:0">Did shark week start? 🦈</h2>
+    <p class="sub">You logged ${esc(what)}. Want to count this as the start? You can change the day.</p>
+    <input type="date" id="askdate" value="${first}" max="${todayStr()}">`,
+    [{ id: 'no', label: 'Not yet' }, { id: 'ok', label: 'Yes, it started', cls: 'primary' }]);
+  if (v.id === 'ok' && /^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) {
+    if (!S.starts.includes(v.date)) S.starts.push(v.date);
+    S.starts.sort();
+  } else {
+    // remember "not yet" for these flow days so it doesn't keep asking
+    S.settings.notStart = S.settings.notStart || [];
+    for (let x = first; diffDays(d, x) >= 0; x = addDays(x, 1)) if (!S.settings.notStart.includes(x)) S.settings.notStart.push(x);
+  }
+  save();
+}
+
 // ---------- Screens ----------
 function renderHome() {
   const today = todayStr(), p = predict(S.starts), act = activeStart(today);
@@ -346,9 +378,11 @@ function renderHome() {
     const h = symptomHints(S.starts, S.logs)[0];
     if (h) hint = `<div class="sub">You've often logged ${esc(h.name)} ${plural(h.off, 'day')} before. Just a pattern, not a promise.</div>`;
   }
-  const todayLog = S.logs[today];
+  const todayLog = S.logs[today], unc = act ? null : recentUncovered(today);
   $('view').innerHTML = `
     <div class="card"><div class="status">${esc(status)}</div><div class="sub">${esc(sub)}</div>${hint}${banner}</div>
+    ${unc ? `<div class="card"><div>You logged ${esc(S.logs[unc].flow)} recently. Did shark week start?</div>
+      <button id="bUnc" class="primary" style="width:100%;margin-top:10px">Check</button></div>` : ''}
     <div class="row">
       <button class="primary" id="bStart">Shark week started</button>
       <button id="bEnd" ${act ? '' : 'disabled'}>Shark week ended</button>
@@ -375,6 +409,7 @@ function renderHome() {
   };
   $('bLog').onclick = () => { logDate = today; go('log'); };
   $('bPast').onclick = addEarlier;
+  if ($('bUnc')) $('bUnc').onclick = async () => { await askStarted(unc); render(); };
   if ($('bTips')) { $('bTips').onclick = getTips; $('tipNotes').onchange = e => { S.settings.includeNotes = e.target.checked; save(); }; }
 }
 
@@ -412,6 +447,7 @@ function renderLog() {
   $('ld').onchange = e => { if (e.target.value) { logDate = e.target.value; renderLog(); } };
   $('view').querySelectorAll('[data-flow]').forEach(b => b.onclick = () => {
     update(l => { l.flow = l.flow === b.dataset.flow ? '' : b.dataset.flow; }); renderLog();
+    if (uncoveredFlowDay(logDate)) askStarted(logDate).then(renderLog);
   });
   $('view').querySelectorAll('[data-sym]').forEach(b => b.onclick = () => {
     update(l => {
