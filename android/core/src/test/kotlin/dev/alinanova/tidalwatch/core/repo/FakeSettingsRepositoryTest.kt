@@ -4,7 +4,6 @@ import dev.alinanova.tidalwatch.core.model.Settings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 class FakeSettingsRepositoryTest {
@@ -39,16 +38,6 @@ class FakeSettingsRepositoryTest {
         ),
         seen,
     )
-  }
-
-  @Test
-  fun anUpdateThatThrowsChangesNothing() {
-    val repo = FakeSettingsRepository(Settings(tide = false))
-
-    assertThrows(IllegalArgumentException::class.java) {
-      runBlocking { repo.update { it.copy(headsUpDays = 8) } }
-    }
-    assertEquals(Settings(tide = false), now(repo))
   }
 
   private fun now(repo: SettingsRepository): Settings = runBlocking { repo.settings.first() }

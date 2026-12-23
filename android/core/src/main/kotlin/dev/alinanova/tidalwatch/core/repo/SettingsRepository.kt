@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The settings that go in a backup, the user's own symptoms and gear among them. A change is kept
  * by the time its function returns, and [settings] then emits the new state. A call that changes
- * nothing need not emit.
+ * nothing need not emit. A call that is cancelled may still have kept its change.
  */
 interface SettingsRepository {
   /** The settings: the current ones when collection begins, then again after each change. */

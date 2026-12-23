@@ -9,7 +9,13 @@ import kotlinx.coroutines.flow.Flow
  * What the user has logged. A change is kept by the time its function returns, and [history] then
  * emits the new state. A call that changes nothing need not emit.
  *
+ * A call that is cancelled may still have kept its change.
+ *
  * No function checks that its dates make sense: they are kept as given.
+ *
+ * The symptoms of a day are kept in the order given, so that they do not move about on the screen.
+ * A repeat is dropped and the first one kept. A day with nothing logged ([DayLog.isEmpty]) is not
+ * kept. Both hold wherever days come in: [saveDay], [updateDay] and [replaceAll].
  */
 interface LogRepository {
   /** Everything logged: the current state when collection begins, then again after each change. */
@@ -21,6 +27,16 @@ interface LogRepository {
    * check-ins and hints. Shark weeks and not-a-start answers stay as they are.
    */
   suspend fun saveDay(log: DayLog)
+
+  /**
+   * Keeps what [change] makes of the log of [date], with no other change between reading it and
+   * keeping the result, so that two quick taps cannot lose one. Use it to change a part of a day;
+   * [saveDay] writes a whole one. [change] is given null when the day is not logged. It must only
+   * compute: it may be called more than once. A null or empty result removes the day. A result for
+   * another date fails with an [IllegalArgumentException]. If [change] throws, or the call fails,
+   * nothing changes.
+   */
+  suspend fun updateDay(date: LocalDate, change: (DayLog?) -> DayLog?)
 
   /**
    * Removes the log of [date], if there is one. Shark weeks and not-a-start answers stay as they

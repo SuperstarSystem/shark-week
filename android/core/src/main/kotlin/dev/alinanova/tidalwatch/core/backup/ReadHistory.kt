@@ -4,6 +4,7 @@ import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.SharkWeek
+import dev.alinanova.tidalwatch.core.model.asKept
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -94,7 +95,7 @@ private fun readDay(date: LocalDate, day: JsonObject, notes: Notes): DayLog? {
   val flow = readFlow(day[Keys.FLOW], notes)
   val symptoms = (day[Keys.SYMPTOMS] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }
   val note = day[Keys.NOTE].textOrNull().orEmpty()
-  return DayLog(date, flow, symptoms, note).takeUnless { it.isEmpty }
+  return DayLog(date, flow, symptoms, note).asKept()
 }
 
 private fun readFlow(value: JsonElement?, notes: Notes): FlowLevel? {

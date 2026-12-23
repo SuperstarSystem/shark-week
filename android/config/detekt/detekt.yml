@@ -17,6 +17,8 @@ complexity:
   TooManyFunctions:
     # One screen state per preview function adds up, and previews hold no logic.
     ignoreAnnotatedFunctions: ['Preview']
+    # An implementation has as many functions as its interface asks for. The interface is counted.
+    ignoreOverridden: true
 
 style:
   MagicNumber:

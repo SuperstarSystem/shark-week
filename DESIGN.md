@@ -64,17 +64,41 @@ The rule: anything that can be decided without touching the phone goes in `core`
 |---|---|---|
 | `shark_week` | One logged shark week | `start` (date, the key), `end` (date, may be empty) |
 | `day_log` | One logged day | `date` (key), `flow` (none / spotting / light / medium / heavy, may be empty), `note` |
-| `day_symptom` | One symptom on one day | `date`, `symptom` |
-| `custom_symptom` | A symptom the user added | `name` |
-| `gear` | A thing worn or used | `name`, `selected`, `custom` |
-| `not_a_start` | A flow day where the user answered "Not yet" | `date` |
+| `day_symptom` | One symptom on one day | `date` and `symptom` (the key), `position` |
+| `not_a_start` | A flow day where the user answered "Not yet" | `date` (key) |
 
-Built-in symptoms and gear suggestions stay as fixed lists in `core`, same as today.
+Dates are stored as text, `YYYY-MM-DD`, and flow as its word, never as numbers. `position` keeps
+a day's symptoms in the order they were given, so that they do not move about on the screen.
+There is no table for the user's own symptoms or for gear: they are settings. Built-in symptoms
+and gear suggestions stay as fixed lists in `core`, same as today.
+
+A change to one part of a day reads and writes the day in one step (`updateDay`), so two quick
+taps cannot lose one.
+
+"Delete everything" also clears what the deleted rows left in the file: deleted rows are
+overwritten, and the write-ahead log is emptied. Restoring a backup, which replaces everything,
+does the same for what was there before.
+
+A damaged database file is replaced by an empty one by Android itself, without a message. Whether
+that is what the app should do is open for the maintainer to decide.
 
 ### Settings (DataStore)
 
-Heads-up days (1 to 7, default 3), reminders on/off, the date last reminded about, chosen
-Claude model, "include my notes", tips on open, app lock on/off, backup folder, last backup date.
+The settings that go in a backup are one JSON file, in the shape of the backup's `settings`
+object, and each change is one atomic step. A damaged file falls back to the defaults, and a reset
+writes over it. In it:
+
+- heads-up days (1 to 7, default 3), reminders on/off, the guessed start last reminded about
+- check-in mode and the day of the last check-in
+- the gear in use, the user's own gear and the user's own symptoms
+- the chosen Claude model, "include my notes", tips on open
+- the colour theme, and whether the tide background is shown
+
+Values bound to one phone (app lock, backup folder, last backup date, the API key) are not in
+this file. They get a store of their own in the plans that add them.
+
+Neither the database nor this file is encrypted yet. The app lock plan decides that with the
+maintainer; the function that builds each one takes what encryption would need.
 
 ### The API key
 
@@ -94,7 +118,7 @@ Version 1 predicts exactly as the web app does, so nothing changes for the user 
 - Symptom pattern: a symptom logged 1 to 4 days before at least half of past starts, at least twice.
 - Flow logged outside any shark week asks "Did shark week start?", offering the first day of
   that run of flow days. "Not yet" is remembered.
-- Hints with equal counts go by name, A to Z, not in logging order as in the web app: the database does not keep that order.
+- Hints with equal counts go by name, A to Z, not in logging order as in the web app: the database does not keep the order in which days were logged.
 
 **How we prove it matches:** run the existing JavaScript on a set of made-up histories, save
 the answers, and make the Kotlin tests check against those same answers.

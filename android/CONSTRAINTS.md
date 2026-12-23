@@ -39,6 +39,9 @@ detekt's plain task skips the rules that need type information. `detektMain`, wh
 not used: it wrongly reports unreachable code in `Prediction.kt`, and `:app` has no such task.
 A `detekt-baseline.xml` has no effect.
 
+detekt's `TooManyFunctions` does not count overrides (`ignoreOverridden`): an implementation of a
+repository would trip it only by doing its job. The interface itself is still counted.
+
 ### Lint exceptions
 
 `GradleDependency`, `AndroidGradlePluginVersion` and `NewerVersionAvailable` are informational
@@ -50,7 +53,8 @@ in both modules. All three fire when a newer version is published, with no chang
 - `:app`: 70% of lines, on the debug variant, the one with unit tests. A rule on Kover's total
   would also count release classes that no test runs.
 - Left out of `:app`: composables (screenshot tests are to prove screens), `MainActivity` (only
-  Android can start it), and generated code (`BuildConfig`, `R`, `ComposableSingletons`).
+  Android can start it), and generated code (`BuildConfig`, `R`, `ComposableSingletons`, Room's
+  `*_Impl` classes in `data`).
 
 ## Screenshots
 
@@ -101,6 +105,23 @@ too: reword the string. They cannot see everything, for example a `typealias`
 A comment mark in a string inside a string template can hide the code after it, if the template
 also has braces, a line break or a string two levels deep.
 They read Kotlin only, so production code must be Kotlin, not Java.
+
+## Database schema
+
+A damaged database file is replaced by an empty one by Android itself (the framework driver's
+default error handling), without a message. This is open for the maintainer to decide. A driver that
+cannot read a file has it taken for damaged, so never open an encrypted file with the plain default
+driver.
+
+Schema version 1 may be on a phone once a build is handed out. From then on:
+
+- A schema change raises the version of `AppDatabase`, adds a migration and adds a test of that
+  migration with `MigrationTestHelper`, starting from the exported schema.
+- Never use a destructive fallback (`fallbackToDestructiveMigration` and its kin): it deletes what
+  the user logged.
+- A released schema file in `app/schemas` is never edited. The build writes the current version's
+  file again each time, so `SchemaTest` pins its identity hash: a changed entity fails there. Pin
+  each new version's hash beside the old ones and do not replace them.
 
 ## Permissions
 
@@ -156,3 +177,16 @@ manifest asks for fails too.
   edges differently. If it does, loosen the comparator only as far as the measured difference.
 - differ 0.3.0: the comparator that Roborazzi brings, declared to set it to an exact match.
 - Gradle's 2 GB heap was enough; it is unchanged.
+- Room 3.0.3 with KSP 2.3.16 builds with Kotlin 2.5.0 and the Android Gradle Plugin's built-in Kotlin,
+  on the phone's own SQLite (`AndroidSQLiteDriver` from sqlite-framework 2.7.1). No kapt, no fallback.
+- Room under Robolectric at API 36: a database file is written, closed and opened again in one test.
+- Room's generated code is under `app/build`, so detekt, Spotless and the architecture rules, which
+  read `src`, never see it. Kover counts it, so its `*_Impl` classes are left out by name; detekt's
+  ClassNaming rule keeps underscores out of hand-written class names.
+- The schemas in `app/schemas` are debug assets, which is where `MigrationTestHelper` finds them in a
+  Robolectric test. The release APK does not have them. `mergeDebugAssets` is ordered after Room's
+  `copyRoomSchemas`; without that, the first run with no schema file failed to find it.
+- DataStore 1.3.0 (typed, not preferences) brings Okio, and takes `androidx.tracing` in the app from
+  1.2.0 to 2.0.1. It writes only a value that differs from the one it read.
+- The configuration cache stays on: it is stored, and reused by a second run, with KSP and the schema
+  export.

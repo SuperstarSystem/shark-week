@@ -135,9 +135,12 @@ class WriteBackupTest {
   private fun Random.log(date: LocalDate): DayLog {
     val flow = (FlowLevel.entries + null).random(this)
     val note = if (nextBoolean()) WORDS.random(this) else ""
-    // A day with nothing in it is never stored, so a symptom stands in for nothing.
+    // A day with nothing in it is never stored, so a symptom stands in for nothing. Nor is a
+    // symptom stored twice for one day.
     val symptoms =
-        words().ifEmpty { if (flow == null && note == "") listOf("nausea") else emptyList() }
+        words().distinct().ifEmpty {
+          if (flow == null && note == "") listOf("nausea") else emptyList()
+        }
     return DayLog(date, flow, symptoms, note)
   }
 
