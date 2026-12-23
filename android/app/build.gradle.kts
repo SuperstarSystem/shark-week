@@ -3,6 +3,7 @@ import com.android.build.api.artifact.SingleArtifact
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -72,6 +73,7 @@ androidComponents {
 }
 
 dependencies {
+    detektPlugins(libs.compose.rules.detekt)
     implementation(project(":core"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
