@@ -21,7 +21,7 @@ private const val DAYS_AFTER_END = 5
 private const val MIN_HITS = 2
 
 /** An end counts only this many days after its start. */
-private val COUNTED_LENGTH_DAYS = 0L..19L
+internal val COUNTED_LENGTH_DAYS = 0L..19L
 
 /** The web app's `symptomHints`: symptoms often logged 1 to 4 days before past starts. */
 fun symptomHints(starts: Collection<LocalDate>, logs: Map<LocalDate, DayLog>): List<SymptomHint> =

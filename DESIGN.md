@@ -94,6 +94,7 @@ Version 1 predicts exactly as the web app does, so nothing changes for the user 
 - Symptom pattern: a symptom logged 1 to 4 days before at least half of past starts, at least twice.
 - Flow logged outside any shark week asks "Did shark week start?", offering the first day of
   that run of flow days. "Not yet" is remembered.
+- Hints with equal counts go by name, A to Z, not in logging order as in the web app: the database does not keep that order.
 
 **How we prove it matches:** run the existing JavaScript on a set of made-up histories, save
 the answers, and make the Kotlin tests check against those same answers.
