@@ -1,4 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tidal Watch</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_log">Log</string>
+    <string name="tab_history">History</string>
+    <string name="tab_settings">Settings</string>
+    <string name="button_cancel">Cancel</string>
+    <string name="button_save">Save</string>
+    <string name="button_add">Add</string>
+    <string name="button_remove">Remove</string>
+    <string name="button_not_yet">Not yet</string>
+    <string name="button_yes_started">Yes, it started</string>
+    <string name="field_started">Started</string>
+    <string name="field_ended">Ended (leave empty if you don\'t know)</string>
+    <string name="field_clear">Clear</string>
+    <string name="ask_start_title">When did it start?</string>
+    <string name="ask_start_intro">Today is fine, or pick an earlier day.</string>
+    <string name="ask_end_title">When did it end?</string>
+    <string name="ask_end_intro">The last day of shark week.</string>
+    <string name="ask_add_title">Add an earlier one</string>
+    <string name="ask_add_intro">Roughly is fine. Add as many as you remember, one at a time.</string>
+    <string name="ask_edit_title">Edit this shark week</string>
+    <string name="ask_edit_intro">Change the days, or remove it if it was a mistake.</string>
+    <string name="ask_started_title">Did shark week start? 🦈</string>
+    <string name="ask_started_intro">You logged %1$s. Want to count this as the start? You can change the day.</string>
+    <string name="status_active">Shark week day %1$s</string>
+    <string name="status_active_sub">Started %1$s.</string>
+    <string name="status_long_ago">Not sure about the next one yet.</string>
+    <string name="status_long_ago_sub">It has been a while since the last logged shark week. Log when the next one starts and the app will adjust.</string>
+    <plurals name="status_ahead">
+        <item quantity="one">About %1$d day until the next shark week</item>
+        <item quantity="other">About %1$d days until the next shark week</item>
+    </plurals>
+    <string name="status_ahead_sub">(maybe %1$s–%2$s days). Only a guess from what you have logged.</string>
+    <string name="status_today">Shark week might start today</string>
+    <string name="status_today_sub">Only a guess. Log it when it really starts.</string>
+    <string name="status_late">A little later than the guess</string>
+    <string name="status_late_sub">It could start any day. Only a guess from what you have logged.</string>
+    <string name="status_not_enough">Not enough info yet.</string>
+    <string name="status_need_more_sub">Log when the next shark week starts and the app will start to learn.</string>
+    <string name="status_no_start_sub">Log when shark week starts and the app will learn.</string>
+    <plurals name="hint_before">
+        <item quantity="one">You\'ve often logged %1$s %2$d day before. Just a pattern, not a promise.</item>
+        <item quantity="other">You\'ve often logged %1$s %2$d days before. Just a pattern, not a promise.</item>
+    </plurals>
+    <string name="hint_after">After shark week you\'ve often logged %1$s. Just a pattern, not a promise.</string>
+    <string name="start_card">You logged %1$s recently. Did shark week start?</string>
+    <string name="button_check">Check</string>
+    <string name="button_started">Shark week started</string>
+    <string name="button_ended">Shark week ended</string>
+    <string name="button_log_today">Log today</string>
+    <string name="button_log_today_edit">Log today (edit)</string>
+    <string name="button_add_earlier">Add an earlier one</string>
+    <string name="quick_title">How\'s today?</string>
+    <string name="quick_title_active">How\'s the water today? 🌊</string>
+    <string name="chip_more">More…</string>
+    <string name="shark_fact">🦈 Shark fact: %1$s</string>
+    <string name="log_day">Day</string>
+    <string name="log_flow">Flow</string>
+    <string name="log_feels">How it feels</string>
+    <string name="log_add_own">Add your own</string>
+    <string name="log_add_hint">e.g. sore knees</string>
+    <string name="log_note">Note</string>
+    <string name="log_note_hint">Anything you want to remember</string>
+    <string name="log_saved">Saved on this phone as you go.</string>
 </resources>

@@ -4,32 +4,58 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import dev.alinanova.tidalwatch.core.AppInfo
-import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.ui.theme.TidalTheme
+import androidx.activity.viewModels
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.alinanova.tidalwatch.di.homeFactory
+import dev.alinanova.tidalwatch.di.logFactory
+import dev.alinanova.tidalwatch.di.shellFactory
+import dev.alinanova.tidalwatch.ui.home.HomeEvent
+import dev.alinanova.tidalwatch.ui.home.HomeScreen
+import dev.alinanova.tidalwatch.ui.home.HomeViewModel
+import dev.alinanova.tidalwatch.ui.log.LogScreen
+import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.shell.AppShell
+import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
+import dev.alinanova.tidalwatch.ui.shell.Tab
 
 class MainActivity : ComponentActivity() {
+  private val shellModel: ShellViewModel by viewModels {
+    // In braces, so that Log's view model is made when it is first needed.
+    (application as TidalWatchApp).container.shellFactory(showLogDay = { logModel.show(it) })
+  }
+  private val logModel: LogViewModel by viewModels {
+    (application as TidalWatchApp).container.logFactory()
+  }
+  private val homeModel: HomeViewModel by viewModels {
+    (application as TidalWatchApp).container.homeFactory()
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    val splashes = (application as TidalWatchApp).container.splashes
     setContent {
-      TidalTheme(ThemeName.CLASSIC) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-          Box(
-              modifier = Modifier.safeDrawingPadding(),
-              contentAlignment = Alignment.Center,
-          ) {
-            Text(AppInfo.NAME)
-          }
-        }
+      val look by shellModel.look.collectAsStateWithLifecycle()
+      // Both screens' states, so that no tab is ever shown empty, or as it last was.
+      val home = homeModel.state.collectAsStateWithLifecycle()
+      val log = logModel.state.collectAsStateWithLifecycle()
+      val ready by remember { derivedStateOf { home.value != null && log.value != null } }
+      val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
+      val splashCount by splashes.count.collectAsStateWithLifecycle()
+      AppShell(look.takeIf { ready }, tab, shellModel.shell::select, splashCount) { shown ->
+        // The screens of the other tabs are still empty.
+        if (shown == Tab.HOME) home.value?.let { HomeScreen(it, ::onHomeEvent) }
+        else if (shown == Tab.LOG) log.value?.let { LogScreen(it, logModel::onEvent) }
       }
     }
+  }
+
+  private fun onHomeEvent(event: HomeEvent) {
+    // Opening Log is the shell's to do.
+    if (event is HomeEvent.LogTapped) shellModel.shell.openLog(event.day)
+    else homeModel.onEvent(event)
   }
 }

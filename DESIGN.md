@@ -177,6 +177,10 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
   is heavier) so they always mean the same thing. Each shade is checked for readable contrast.
 - Standard Material text sizes, which also respect the phone's font-size setting.
 - Draws edge to edge and supports the back gesture preview, as current Android expects.
+- No navigation library: the app's shell remembers the selected tab, and Log its day. Back goes to
+  Home from another tab, and leaves the app from Home. Four tabs do not need more.
+- The heads-up banner keeps one message for the whole day, chosen from the date. The web app picks a
+  new one each time the screen is drawn.
 - Touch targets stay large (at least 48dp), matching the web app's big buttons.
 
 ### Wording guard

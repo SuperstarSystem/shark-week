@@ -40,6 +40,10 @@ android {
     compose = true
   }
 
+  // The words are English on every phone, and some are looked up as such, so a bundle must not
+  // leave a language out.
+  bundle { language { enableSplit = false } }
+
   // A unit test reads the debug app's assets, which is where the migration tests look for the
   // exported schemas. The release app does not get them.
   sourceSets { getByName("debug") { assets.directories.add("schemas") } }
@@ -182,20 +186,28 @@ dependencies {
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.datastore)
   implementation(libs.androidx.datastore.core)
+  implementation(libs.androidx.lifecycle.common)
+  implementation(libs.androidx.lifecycle.process)
+  implementation(libs.androidx.lifecycle.runtime.compose)
+  implementation(libs.androidx.lifecycle.viewmodel)
+  implementation(libs.androidx.lifecycle.viewmodel.savedstate)
   implementation(libs.androidx.room3.common)
   implementation(libs.androidx.room3.runtime)
   implementation(libs.androidx.sqlite)
   implementation(libs.androidx.sqlite.framework)
   implementation(platform(libs.compose.bom))
+  implementation(libs.compose.animation.core)
   implementation(libs.compose.foundation)
   implementation(libs.compose.foundation.layout)
   implementation(libs.compose.material3)
   implementation(libs.compose.runtime)
+  implementation(libs.compose.runtime.saveable)
   implementation(libs.compose.ui)
   implementation(libs.compose.ui.geometry)
   implementation(libs.compose.ui.graphics)
   implementation(libs.compose.ui.text)
   implementation(libs.compose.ui.unit)
+  implementation(libs.compose.ui.util)
   implementation(libs.kotlinx.coroutines.core)
   testImplementation(testFixtures(project(":core")))
   testImplementation(libs.junit4)
@@ -210,6 +222,8 @@ dependencies {
   testImplementation(libs.roborazzi)
   testImplementation(libs.roborazzi.core)
   testImplementation(libs.differ)
+  testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.turbine)
   // Regenerates the light colour sets, so that the constants are proved to come from their seeds.
   testImplementation(libs.material.color.utilities)
   debugRuntimeOnly(libs.compose.ui.test.manifest)

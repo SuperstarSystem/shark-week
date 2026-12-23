@@ -28,12 +28,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.ThemeName
+import dev.alinanova.tidalwatch.ui.common.Tick
 
 /**
  * One screen with the parts the real screens use, to look a theme over. Every word is one the web
@@ -157,18 +156,6 @@ private fun SampleNavigationBar() {
 }
 
 // No icon library: the web app's bar has no icons, and these are drawn for the sample alone.
-
-/** The mark of a selected chip. */
-@Composable
-private fun Tick() {
-  val color = LocalContentColor.current
-  Canvas(Modifier.size(FilterChipDefaults.IconSize)) {
-    val corner = Offset(size.width * 0.4f, size.height * 0.72f)
-    val width = 2.dp.toPx()
-    drawLine(color, Offset(size.width * 0.15f, size.height * 0.48f), corner, width, StrokeCap.Round)
-    drawLine(color, corner, Offset(size.width * 0.85f, size.height * 0.28f), width, StrokeCap.Round)
-  }
-}
 
 /** Stands where an icon would, so that the navigation bar shows its selected indicator. */
 @Composable

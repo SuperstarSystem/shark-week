@@ -1,0 +1,173 @@
+package dev.alinanova.tidalwatch.ui.shell
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.core.model.ThemeName
+import dev.alinanova.tidalwatch.ui.common.FinSplash
+import dev.alinanova.tidalwatch.ui.common.TideBackground
+import dev.alinanova.tidalwatch.ui.theme.FlagStripe
+import dev.alinanova.tidalwatch.ui.theme.TidalTheme
+import dev.alinanova.tidalwatch.ui.theme.tidalNavigationBarItemColors
+
+/**
+ * What is around every screen: the top bar, the bottom bar and the theme. [content] draws the
+ * screen of the selected tab, with the tide behind it and a fin past it each time [splashes] goes
+ * up. While [look] is null only a plain background is drawn, in the phone's light or dark colour.
+ */
+@Composable
+fun AppShell(
+    look: ShellLook?,
+    tab: Tab,
+    onTab: (Tab) -> Unit,
+    splashes: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable (Tab) -> Unit,
+) {
+  if (look == null) {
+    // The window's own background (themes.xml), so that the start does not change colour.
+    val background =
+        if (isSystemInDarkTheme()) android.R.color.system_background_dark
+        else android.R.color.system_background_light
+    Spacer(modifier.fillMaxSize().background(colorResource(background)))
+    return
+  }
+  // Back goes home from another tab. On Home the system has it, with its back preview.
+  BackHandler(enabled = tab != Tab.HOME) { onTab(Tab.HOME) }
+  TidalTheme(look.theme) {
+    Scaffold(
+        modifier = modifier,
+        topBar = { TopBar(look.theme) },
+        bottomBar = { BottomBar(tab, onTab) },
+        // The bars take care of the top and the bottom.
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+    ) { padding ->
+      // The keyboard covers the bottom bar; only what it covers above the bar moves the screen.
+      val between =
+          Modifier.padding(
+              top = padding.calculateTopPadding(),
+              bottom = padding.calculateBottomPadding(),
+          )
+      val direction = LocalLayoutDirection.current
+      val beside =
+          Modifier.padding(
+              start = padding.calculateStartPadding(direction),
+              end = padding.calculateEndPadding(direction),
+          )
+      Box(Modifier.fillMaxSize().then(between).consumeWindowInsets(padding)) {
+        // The tide and the fin take the whole width; only the content stays clear of the sides.
+        TideBackground(look.tideLevel, look.tide, Modifier.align(Alignment.BottomCenter))
+        Box(Modifier.fillMaxSize().then(beside).imePadding()) { content(tab) }
+        FinSplash(splashes, Modifier.align(AbsoluteAlignment.BottomLeft).padding(bottom = 8.dp))
+      }
+    }
+  }
+}
+
+@Composable
+private fun TopBar(theme: ThemeName) {
+  val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+  Column(Modifier.windowInsetsPadding(insets)) {
+    Row(
+        Modifier.padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      FinMark(theme)
+      Text(
+          stringResource(R.string.app_name),
+          Modifier.semantics { heading() },
+          style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.Bold,
+      )
+    }
+    FlagStripe(theme, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 4.dp))
+  }
+}
+
+/**
+ * The labels go when one of them would not fit on its line with a little room at its sides, as with
+ * the largest font: the icons then stay alone, and carry the names for screen readers.
+ */
+@Composable
+private fun BottomBar(selected: Tab, onTab: (Tab) -> Unit) {
+  val labels = Tab.entries.associateWith { stringResource(it.label) }
+  val measurer = rememberTextMeasurer()
+  val style = MaterialTheme.typography.labelMedium
+  BoxWithConstraints {
+    // The bar leaves 8dp between its items, and none at the screen's edges: a label keeps 4dp clear
+    // on each side.
+    val room = (maxWidth - 8.dp * (Tab.entries.size - 1)) / Tab.entries.size - 8.dp
+    val widest = labels.values.maxOf { measurer.measure(it, style, softWrap = false).size.width }
+    val fit = with(LocalDensity.current) { widest <= room.toPx() }
+    NavigationBar {
+      for ((tab, name) in labels) {
+        NavigationBarItem(
+            selected = tab == selected,
+            onClick = { onTab(tab) },
+            icon = {
+              Icon(painterResource(tab.icon), contentDescription = name.takeUnless { fit })
+            },
+            label = if (fit) ({ Text(name) }) else null,
+            colors = tidalNavigationBarItemColors(),
+        )
+      }
+    }
+  }
+}
+
+private val Tab.label: Int
+  get() =
+      when (this) {
+        Tab.HOME -> R.string.tab_home
+        Tab.LOG -> R.string.tab_log
+        Tab.HISTORY -> R.string.tab_history
+        Tab.SETTINGS -> R.string.tab_settings
+      }
+
+private val Tab.icon: Int
+  get() =
+      when (this) {
+        Tab.HOME -> R.drawable.ic_tab_home
+        Tab.LOG -> R.drawable.ic_tab_log
+        Tab.HISTORY -> R.drawable.ic_calendar
+        Tab.SETTINGS -> R.drawable.ic_tab_settings
+      }
