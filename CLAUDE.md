@@ -62,8 +62,11 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
   the platforms, build-tools and system images for API 36 and 37.
 - Emulators: `tidalwatch-pixel6-api36`, `tidalwatch-pixel6-api37`, `tidalwatch-pixel10-api36`
   and `tidalwatch-pixel10-api37`. Start one with `emulator -avd <name>`.
-- Until the skeleton plan adds `mise run check`, the checks are, from `android/`:
-  `./gradlew :core:test` and `./gradlew :app:assembleDebug`.
+- `mise run check` runs every check: the unit tests of both modules, Android Lint and
+  actionlint. It must pass before a merge.
+- `mise run build` builds the debug app. `mise run emulator` starts the emulator named by
+  `AVD` (default `tidalwatch-pixel10-api37`). `mise run install` installs the debug app on
+  the device named by `ANDROID_SERIAL`, and refuses to run without it.
 - Acceptance checks particular to this project are in `HANDOFF.md` section 9.
 
 ## Parallel work

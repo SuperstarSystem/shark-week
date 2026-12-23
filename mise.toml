@@ -3,9 +3,43 @@
 [tools]
 java = "temurin-17.0.21.1+2"   # the JDK that AGP 9.5 names as its minimum and default
 node = "26.13.0"               # LTS; only for the golden test data script (HANDOFF.md section 7)
+actionlint = "1.7.12"          # checks the GitHub workflows
 
 [env]
 # The Android SDK is not managed by mise: it is the machine's shared one.
-ANDROID_HOME = "{{env.HOME}}/Android/Sdk"
+# A value that is already set (as on GitHub's runner) is kept.
+ANDROID_HOME = "{% if env.ANDROID_HOME %}{{ env.ANDROID_HOME }}{% else %}{{ env.HOME }}/Android/Sdk{% endif %}"
 
-# Tasks (check, build, emulator) are added with the android/ project skeleton.
+# Gradle must start on the JDK above, even where another JAVA_HOME is set.
+JAVA_HOME = { value = "{{ tools.java.path }}", tools = true }
+
+[tasks.check]
+description = "Run all checks: Gradle check (tests and Lint), then actionlint"
+dir = "{{config_root}}/android"
+run = [
+  "./gradlew check",
+  # shellcheck and pyflakes are off so that results do not depend on what is installed.
+  'actionlint -shellcheck= -pyflakes= "{{config_root}}"/.github/workflows/*.yml',
+]
+
+[tasks.build]
+description = "Build the debug app"
+dir = "{{config_root}}/android"
+run = "./gradlew :app:assembleDebug"
+
+[tasks.emulator]
+description = "Start an emulator (AVD, default tidalwatch-pixel10-api37)"
+run = '"$ANDROID_HOME/emulator/emulator" -avd "${AVD:-tidalwatch-pixel10-api37}"'
+
+[tasks.install]
+description = "Install the debug app on the device named by ANDROID_SERIAL"
+dir = "{{config_root}}/android"
+run = [
+  '''
+  if [ -z "${ANDROID_SERIAL:-}" ]; then
+    echo "install: set ANDROID_SERIAL to one device from 'adb devices'." >&2
+    exit 1
+  fi
+  ''',
+  "./gradlew :app:installDebug",
+]
