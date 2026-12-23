@@ -3,7 +3,7 @@
 **Linear:** ALI-6818
 **Planner:** planner-tidalwatch-1
 **Epic:** ALI-6697
-**Blocked by:** ALI-6787
+**Blocked by:** ALI-6787, ALI-6826
 **Model:** opus/high
 **Files:**
 - android/core/src/main/kotlin/dev/alinanova/tidalwatch/core/model/**
