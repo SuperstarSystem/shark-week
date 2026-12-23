@@ -264,7 +264,7 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 11; // keep in step with CACHE in sw.js
+const APP_VERSION = 12; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -901,7 +901,9 @@ function renderSettings() {
   $('md').onchange = e => { st.model = e.target.value; save(); };
   $('bUpd').onclick = checkUpdates;
   $('bk').onclick = () => {
-    const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    // the API key is never put in backup files
+    const copy = JSON.parse(JSON.stringify(S)); copy.settings.apiKey = '';
+    const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'tidal-watch-backup-' + todayStr() + '.json';
     document.body.appendChild(a); a.click(); a.remove();
@@ -916,7 +918,8 @@ function renderSettings() {
       const v = await ask('<h2 style="margin-top:0">Load this backup?</h2><p class="sub">It replaces what is on this phone now.</p>',
         [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Load it', cls: 'primary' }]);
       if (v.id !== 'ok') return;
-      S = normalise(data); save(); render();
+      const keepKey = S.settings.apiKey; // keep the key already on this phone
+      S = normalise(data); if (!S.settings.apiKey) S.settings.apiKey = keepKey; save(); render();
     } catch (err) {
       await ask('<h2 style="margin-top:0">That file did not work</h2><p class="sub">It does not look like a Tidal Watch backup.</p>', [{ id: 'ok', label: 'OK', cls: 'primary' }]);
     }
