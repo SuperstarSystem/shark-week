@@ -2,8 +2,9 @@ package dev.alinanova.tidalwatch.arch
 
 /*
  * What the architecture rules read. A rule is a list of dotted names that a file must not use.
- * The names are looked for in the code with comments and string contents blanked out, so an
- * import, a name written out in full and an import alias are all found, and prose is not.
+ * The names are looked for in the source with its comments blanked out, so an import, a name
+ * written out in full and an import alias are all found. A name inside a string is found too; that
+ * is rare, and cheaper than telling strings and code apart.
  */
 
 const val ROOT_PACKAGE = "dev.alinanova.tidalwatch"
@@ -22,7 +23,7 @@ class SourceFile(
 
   /** Every use of a banned name, as "file:line uses name". */
   fun uses(banned: List<BannedName>): List<String> {
-    val code = withoutAliases(codeOnly(text))
+    val code = withoutAliases(withoutComments(text))
     val lines = text.lines()
     val hits = banned.flatMap { ban ->
       (ban.pattern.findAll(code) + ban.wildcardImport.findAll(code)).map {
@@ -82,131 +83,37 @@ private fun String.isClassName() = first().isUpperCase()
 
 fun banned(vararg names: String) = names.map(::bannedName)
 
-/** Kotlin's console functions, which need no import. */
-val CONSOLE_CALLS =
-    BannedName(Regex("""(?<![\w.])(?<!fun )(?:print|println|readLine|readln|readlnOrNull)\s*\("""))
+/** Kotlin's printing functions, which need no import. On Android they write to Logcat. */
+val PRINT_CALLS = consoleCalls("print|println")
 
-/** The text with comments, string contents and backticks blanked. Line breaks stay. */
-fun codeOnly(text: String): String = CodeOnly(text).read()
+/** Printing, and the functions that read from the console. */
+val CONSOLE_CALLS = consoleCalls("print|println|readLine|readln|readlnOrNull")
 
-private class CodeOnly(private val text: String) {
-  private val code = StringBuilder(text)
-  private var at = 0
+private fun consoleCalls(names: String) =
+    BannedName(Regex("""(?<![\w.])(?<!fun )(?:$names)\s*\("""))
 
-  fun read(): String {
-    readCode(inTemplate = false)
-    return code.toString()
-  }
+private const val QUOTED = """"(?:\\.|[^"\\\n])*""""
 
-  /** Reads code up to the end of the text, or to the brace that closes a string template. */
-  private fun readCode(inTemplate: Boolean) {
-    var depth = 0
-    while (at < text.length && !(closesTemplate(depth) && inTemplate)) {
-      when {
-        text.startsWith("//", at) -> blankTo(endOf("\n", at, keep = true))
-        text.startsWith("/*", at) -> blankComment()
-        text.startsWith(RAW_QUOTE, at) -> readString(RAW_QUOTE, raw = true)
-        text[at] == '"' -> readString("\"", raw = false)
-        text[at] == '\'' -> blankCharacter()
-        text[at] == '`' -> skipBackticks()
-        else -> {
-          if (text[at] == '{') depth++
-          if (text[at] == '}') depth--
-          at++
+/**
+ * A comment, or something that may hold the start of a comment and is not one: a raw string, a
+ * string (with strings in its templates, one level deep), a character or a name in backticks.
+ */
+private val COMMENT_OR_LITERAL =
+    Regex(
+        listOf(
+                """(?<comment>//[^\n]*|/\*[\s\S]*?\*/)""",
+                "\"\"\"[\\s\\S]*?\"\"\"+",
+                """"(?:\\.|\$\{(?:$QUOTED|[^{}"\n])*\}|[^"\\\n])*\"""",
+                """'(?:\\[^\n][^'\n]*|[^'\\\n])'""",
+                """`[^`\n]*`""",
+            )
+            .joinToString("|")
+    )
+
+/** The text with comments blanked and backticks dropped. Line breaks stay. */
+private fun withoutComments(text: String): String =
+    COMMENT_OR_LITERAL.replace(text) { match ->
+          if (match.groups["comment"] == null) match.value
+          else match.value.replace(Regex("""[^\n]"""), " ")
         }
-      }
-    }
-  }
-
-  private fun closesTemplate(depth: Int) = depth == 0 && text[at] == '}'
-
-  /**
-   * Blanks a string and reads the code in its templates. An ordinary string also ends at a line
-   * break, so that one misread cannot hide the rest of the file.
-   */
-  private fun readString(quote: String, raw: Boolean) {
-    val dollars = templateDollars()
-    at += quote.length
-    while (isInString(quote, raw)) {
-      when {
-        !raw && text[at] == '\\' -> blankTo(at + 2)
-        text[at] == '$' -> readDollars(dollars)
-        else -> blankTo(at + 1)
-      }
-    }
-    // Of a longer run of quotes, the last three close a raw string; the others belong to it.
-    while (raw && text.startsWith(quote + '"', at)) blankTo(at + 1)
-    if (text.startsWith(quote, at)) at += quote.length
-  }
-
-  private fun isInString(quote: String, raw: Boolean) =
-      at < text.length && !text.startsWith(quote, at) && (raw || text[at] != '\n')
-
-  /** How many "$" open a template in the string that starts here: one, unless it says more. */
-  private fun templateDollars(): Int {
-    var first = at
-    while (first > 0 && text[first - 1] == '$') first--
-    return maxOf(1, at - first)
-  }
-
-  /** With "$$" strings, a single "${" is text. Dollars beyond the needed ones are text too. */
-  private fun readDollars(needed: Int) {
-    var end = at
-    while (end < text.length && text[end] == '$') end++
-    val opensTemplate = end - at >= needed && text.getOrNull(end) == '{'
-    blankTo(end)
-    if (opensTemplate) {
-      at++
-      readCode(inTemplate = true)
-      at++
-    }
-  }
-
-  /** Kotlin block comments nest. */
-  private fun blankComment() {
-    var depth = 0
-    do {
-      val step =
-          when {
-            text.startsWith("/*", at) -> 2.also { depth++ }
-            text.startsWith("*/", at) -> 2.also { depth-- }
-            else -> 1
-          }
-      blankTo(at + step)
-    } while (depth > 0 && at < text.length)
-  }
-
-  private fun blankCharacter() {
-    val first = at + 1
-    val afterFirst = if (text.getOrNull(first) == '\\') first + 2 else first + 1
-    blankTo(endOf("'", afterFirst, keep = false))
-  }
-
-  /** A name in backticks is code: only the backticks go. */
-  private fun skipBackticks() {
-    val end = endOf("`", at + 1, keep = false)
-    blankTo(at + 1)
-    at = end - 1
-    blankTo(end)
-  }
-
-  private fun endOf(mark: String, from: Int, keep: Boolean): Int {
-    val found = text.indexOf(mark, from)
-    return when {
-      found < 0 -> text.length
-      keep -> found
-      else -> found + mark.length
-    }
-  }
-
-  private fun blankTo(end: Int) {
-    while (at < minOf(end, text.length)) {
-      if (text[at] != '\n') code[at] = ' '
-      at++
-    }
-  }
-
-  private companion object {
-    const val RAW_QUOTE = "\"\"\""
-  }
-}
+        .replace("`", "")

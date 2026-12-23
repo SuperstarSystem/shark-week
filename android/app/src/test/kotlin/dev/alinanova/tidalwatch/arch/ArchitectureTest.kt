@@ -99,7 +99,15 @@ class ArchitectureTest {
   fun onlyTipsUsesTheNetwork() {
     check(
         rule = "only $ROOT_PACKAGE.tips may use a network class",
-        names = banned("java.net", "javax.net", "okhttp3", "com.anthropic", "io.ktor"),
+        names =
+            banned(
+                "java.net",
+                "javax.net",
+                "android.net.http",
+                "okhttp3",
+                "com.anthropic",
+                "io.ktor",
+            ),
     ) {
       !it.isUnder("$ROOT_PACKAGE.tips")
     }
@@ -116,10 +124,20 @@ class ArchitectureTest {
   }
 
   @Test
-  fun onlySafeLogUsesAndroidLog() {
+  fun onlySafeLogWritesToLogcat() {
+    // Android sends System.out and System.err to Logcat too.
+    val toLogcat =
+        banned(
+            "android.util.Log",
+            "System.out",
+            "System.err",
+            "kotlin.io.print*",
+            "printStackTrace",
+        )
     check(
-        rule = "no android.util.Log outside $ROOT_PACKAGE.SafeLog, which takes fixed strings only",
-        names = banned("android.util.Log"),
+        rule =
+            "nothing writes to Logcat except $ROOT_PACKAGE.SafeLog, which takes fixed strings only",
+        names = toLogcat + PRINT_CALLS,
     ) {
       !(it.packageName == ROOT_PACKAGE && it.name == "SafeLog.kt")
     }
@@ -151,6 +169,7 @@ class ArchitectureTest {
   }
 
   private fun report(rule: String, found: List<String>) {
-    assertTrue("Broken rule: $rule\n${found.joinToString("\n")}", found.isEmpty())
+    val hint = "A name inside a string counts too: if that is all it is, reword the string."
+    assertTrue("Broken rule: $rule\n${found.joinToString("\n")}\n$hint", found.isEmpty())
   }
 }

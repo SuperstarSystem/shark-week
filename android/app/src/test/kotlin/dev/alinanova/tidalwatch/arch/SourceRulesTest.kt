@@ -29,27 +29,41 @@ class SourceRulesTest {
   }
 
   @Test
-  fun skipsProseAndSimilarNames() {
+  fun skipsCommentsAndSimilarNames() {
     assertHits(
         0,
         "// java.util.Date",
-        "/* outer /* LocalDate.now() */ java.util.Date */",
-        "val a = \"java.util.Date\"",
-        "val a = \"\"\"LocalDate.now()\"\"\"",
+        "/* java.util.Date\n * LocalDate.now() */",
+        "val a = 1 // LocalDate.now()",
+        "val a = '\"' // LocalDate.now()",
+        "val a = \"\${f(\"x\")}\" // LocalDate.now()",
         "import java.util.DateFormat",
         "val a = LocalDate.nowhere()",
     )
   }
 
   @Test
-  fun anOddStringHidesNoCodeAfterIt() {
-    val quotes = "\"".repeat(4)
+  fun aCommentMarkInAStringHidesNoCodeAfterIt() {
+    val raw = "\"\"\""
     assertHits(
         1,
-        "val a = ${quotes}text$quotes\nval b = LocalDate.now()",
-        "val a = ${quotes}text$quotes; val b = LocalDate.now()",
+        "val a = \"https://example.org\"; val b = LocalDate.now()",
+        "val a = \"/*\"\nval b = LocalDate.now() /* */",
+        "val a = \"\${f(\"//\")}\"; val b = LocalDate.now()",
+        "val a = $raw/*$raw\nval b = LocalDate.now() /* */",
+        "val a = '\"'; val c = \"//\"; val b = LocalDate.now()",
+        "fun `a // b`() = LocalDate.now()",
         "val a = \"never closed\nval b = LocalDate.now()",
-        "val a = \$\$\"\${\"; val b = LocalDate.now()",
+    )
+  }
+
+  /** False alarms that are accepted: the alternative is a lexer. */
+  @Test
+  fun aNameInAStringOrAfterANestedCommentCounts() {
+    assertHits(
+        1,
+        "val a = \"java.util.Date\"",
+        "/* outer /* inner */ java.util.Date */",
     )
   }
 }
