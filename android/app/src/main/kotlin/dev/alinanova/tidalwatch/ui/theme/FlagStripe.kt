@@ -10,8 +10,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.ThemeName
@@ -22,15 +23,14 @@ fun FlagStripe(theme: ThemeName, modifier: Modifier = Modifier) {
   val colors = flagColors(theme)
   if (colors.isEmpty()) return
   val outline = MaterialTheme.colorScheme.outlineVariant
-  // Two stops for each colour give hard edges, as the web app's gradient does.
-  val stripes = colors.flatMapIndexed { index, color ->
-    listOf(index, index + 1).map { it.toFloat() / colors.size to color }
-  }
+  // Each colour twice, at both its ends, gives hard edges, as the web app's gradient does.
+  val doubled = colors.flatMap { listOf(it, it) }
+  val stops = List(doubled.size) { ((it + 1) / 2).toFloat() / colors.size }
   Spacer(
       modifier.fillMaxWidth().height(6.dp).drawBehind {
         val radius = 3.dp.toPx()
         drawRoundRect(
-            Brush.horizontalGradient(*stripes.toTypedArray()),
+            ShaderBrush(LinearGradientShader(Offset.Zero, Offset(size.width, 0f), doubled, stops)),
             cornerRadius = CornerRadius(radius),
         )
         // As a CSS outline: outside the stripe, taking no space.

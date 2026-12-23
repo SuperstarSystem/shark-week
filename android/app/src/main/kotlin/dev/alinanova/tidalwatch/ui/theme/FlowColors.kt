@@ -38,4 +38,6 @@ internal val FixedFlowColors =
 /**
  * Provided by [TidalTheme]. It has no default, so that a screen outside the theme fails at once.
  */
+// The theme plan names this: screens read the shades as they read MaterialTheme's colours.
+@Suppress("CompositionLocalAllowlist")
 val LocalFlowColors = staticCompositionLocalOf<FlowColors> { error("No TidalTheme around this") }
