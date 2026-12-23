@@ -9,14 +9,20 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.alinanova.tidalwatch.di.historyFactory
 import dev.alinanova.tidalwatch.di.homeFactory
 import dev.alinanova.tidalwatch.di.logFactory
+import dev.alinanova.tidalwatch.di.settingsFactory
 import dev.alinanova.tidalwatch.di.shellFactory
+import dev.alinanova.tidalwatch.ui.history.HistoryEvent
+import dev.alinanova.tidalwatch.ui.history.HistoryScreen
+import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
 import dev.alinanova.tidalwatch.ui.home.HomeEvent
 import dev.alinanova.tidalwatch.ui.home.HomeScreen
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
 import dev.alinanova.tidalwatch.ui.log.LogScreen
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.AppShell
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
 import dev.alinanova.tidalwatch.ui.shell.Tab
@@ -32,6 +38,12 @@ class MainActivity : ComponentActivity() {
   private val homeModel: HomeViewModel by viewModels {
     (application as TidalWatchApp).container.homeFactory()
   }
+  private val historyModel: HistoryViewModel by viewModels {
+    (application as TidalWatchApp).container.historyFactory()
+  }
+  private val settingsModel: SettingsViewModel by viewModels {
+    (application as TidalWatchApp).container.settingsFactory()
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -39,16 +51,26 @@ class MainActivity : ComponentActivity() {
     val splashes = (application as TidalWatchApp).container.splashes
     setContent {
       val look by shellModel.look.collectAsStateWithLifecycle()
-      // Both screens' states, so that no tab is ever shown empty, or as it last was.
+      // Every screen's state, so that no tab is ever shown empty, or as it last was.
       val home = homeModel.state.collectAsStateWithLifecycle()
       val log = logModel.state.collectAsStateWithLifecycle()
-      val ready by remember { derivedStateOf { home.value != null && log.value != null } }
+      val history = historyModel.state.collectAsStateWithLifecycle()
+      val settings = settingsModel.state.collectAsStateWithLifecycle()
+      val ready by remember {
+        derivedStateOf {
+          listOf(home, log, history, settings).all { it.value != null }
+        }
+      }
       val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
       val splashCount by splashes.count.collectAsStateWithLifecycle()
       AppShell(look.takeIf { ready }, tab, shellModel.shell::select, splashCount) { shown ->
-        // The screens of the other tabs are still empty.
-        if (shown == Tab.HOME) home.value?.let { HomeScreen(it, ::onHomeEvent) }
-        else if (shown == Tab.LOG) log.value?.let { LogScreen(it, logModel::onEvent) }
+        when (shown) {
+          Tab.HOME -> home.value?.let { HomeScreen(it, ::onHomeEvent) }
+          Tab.LOG -> log.value?.let { LogScreen(it, logModel::onEvent) }
+          Tab.HISTORY -> history.value?.let { HistoryScreen(it, ::onHistoryEvent) }
+          // The screen of this tab is still empty.
+          Tab.SETTINGS -> Unit
+        }
       }
     }
   }
@@ -57,5 +79,10 @@ class MainActivity : ComponentActivity() {
     // Opening Log is the shell's to do.
     if (event is HomeEvent.LogTapped) shellModel.shell.openLog(event.day)
     else homeModel.onEvent(event)
+  }
+
+  private fun onHistoryEvent(event: HistoryEvent) {
+    if (event is HistoryEvent.DayTapped) shellModel.shell.openLog(event.day)
+    else historyModel.onEvent(event)
   }
 }

@@ -1,0 +1,134 @@
+package dev.alinanova.tidalwatch
+
+import android.os.Looper
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import dev.alinanova.tidalwatch.core.model.FlowLevel
+import dev.alinanova.tidalwatch.core.model.History
+import dev.alinanova.tidalwatch.ui.history.fullDate
+import java.time.Duration
+import java.time.LocalDate
+import java.util.Locale
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+
+private const val TIMEOUT_MILLIS = 10_000L
+
+/** The app as it is put together: what the activity does with the screens. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en-rUS-w411dp-h2000dp")
+class MainActivityTest {
+  @get:Rule val compose = createEmptyComposeRule()
+
+  private lateinit var activity: ActivityController<MainActivity>
+
+  private val container
+    get() = (RuntimeEnvironment.getApplication() as TidalWatchApp).container
+
+  @Before
+  fun start() {
+    activity = Robolectric.buildActivity(MainActivity::class.java).setup()
+  }
+
+  /** The activity goes first, as it reads both files while it is up. */
+  @After
+  fun close() {
+    activity.close()
+    runBlocking { container.close() }
+  }
+
+  private fun tab(name: String) =
+      compose.onNode(
+          hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+      )
+
+  private fun openTab(name: String) {
+    // Nothing is there until the data has been read.
+    compose.waitUntil(TIMEOUT_MILLIS) {
+      compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isNotEmpty()
+    }
+    tab(name).performClick()
+  }
+
+  private fun history(): History = runBlocking { container.logs.history.first() }
+
+  /** The day of the calendar with this date. */
+  private fun calendarDay(date: LocalDate) =
+      compose.onNode(hasContentDescription(fullDate(date, Locale.US), substring = true))
+
+  @Test
+  fun `a day tapped on History opens Log on that day`() {
+    val day = LocalDate.now().minusMonths(1).withDayOfMonth(15)
+    openTab("History")
+    compose.onNodeWithContentDescription("Previous month").performClick()
+
+    calendarDay(day).performScrollTo().performClick()
+
+    tab("Log").assertIsSelected()
+    compose.onNodeWithText(FlowLevel.LIGHT.key).performClick()
+    compose.waitUntil(TIMEOUT_MILLIS) { history().logs.isNotEmpty() }
+    assertEquals(setOf(day), history().logs.keys)
+  }
+
+  @Test
+  fun `History's other events reach its view model, and its sheets show`() {
+    openTab("History")
+
+    compose.onNodeWithText("Add an earlier one").performScrollTo().performClick()
+    compose.onNodeWithText("Cancel").performClick()
+    compose.onNodeWithText("Cancel").assertDoesNotExist()
+    compose.onNodeWithContentDescription("Previous month").performClick()
+
+    calendarDay(LocalDate.now().minusMonths(1).withDayOfMonth(1)).assertExists()
+  }
+
+  @Test
+  fun `a note typed just before deleting everything does not come back`() {
+    openTab("Log")
+    compose.onNode(hasSetTextAction() and hasText("Note")).performTextInput("heliotrope")
+
+    // Within the wait before a note is saved: leaving Log hands it over.
+    openTab("Settings")
+    compose.waitForIdle()
+    assertTrue(runBlocking { container.deleteEverything() })
+    // Past that wait, so that a save that was still waiting would now be made.
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    compose.waitForIdle()
+
+    tab("Settings").assertIsSelected()
+    // Behind any save that is still on its way.
+    runBlocking {
+      val landed = CompletableDeferred<Unit>()
+      container.writes.write { landed.complete(Unit) }
+      landed.await()
+    }
+    assertEquals(History(), history())
+    openTab("Log")
+    compose.onNode(hasText("heliotrope", substring = true)).assertDoesNotExist()
+  }
+}
