@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -29,6 +31,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -78,9 +81,21 @@ fun AppShell(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
     ) { padding ->
       // The keyboard covers the bottom bar; only what it covers above the bar moves the screen.
-      Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+      val between =
+          Modifier.padding(
+              top = padding.calculateTopPadding(),
+              bottom = padding.calculateBottomPadding(),
+          )
+      val direction = LocalLayoutDirection.current
+      val beside =
+          Modifier.padding(
+              start = padding.calculateStartPadding(direction),
+              end = padding.calculateEndPadding(direction),
+          )
+      Box(Modifier.fillMaxSize().then(between).consumeWindowInsets(padding)) {
+        // The tide and the fin take the whole width; only the content stays clear of the sides.
         TideBackground(look.tideLevel, look.tide, Modifier.align(Alignment.BottomCenter))
-        Box(Modifier.fillMaxSize().imePadding()) { content(tab) }
+        Box(Modifier.fillMaxSize().then(beside).imePadding()) { content(tab) }
         FinSplash(splashes, Modifier.align(AbsoluteAlignment.BottomLeft).padding(bottom = 8.dp))
       }
     }

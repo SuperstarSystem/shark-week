@@ -20,4 +20,4 @@ data class LogState(
 )
 
 /** Today, and the day Log is on. */
-internal data class Days(val today: LocalDate, val shown: LocalDate)
+internal data class ShownDays(val today: LocalDate, val shown: LocalDate)

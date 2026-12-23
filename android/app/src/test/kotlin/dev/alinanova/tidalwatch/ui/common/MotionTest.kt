@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,9 +49,15 @@ class MotionTest {
   private val count = mutableIntStateOf(3)
   private val tester = StateRestorationTester(compose)
 
+  /** Set to have animations come back as the fin takes in a new count. */
+  private var backAfterNextSplash = false
+
   private fun showSplash() {
     tester.setContent {
       Box(Modifier.fillMaxSize().background(Color.White)) {
+        // Effects start in the order they are composed in, so this one runs ahead of the fin's:
+        // after the fin has read the setting for the screen, and before its animation would start.
+        LaunchedEffect(count.intValue) { if (backAfterNextSplash) scale.factor = 1f }
         FinSplash(count.intValue, Modifier.align(AbsoluteAlignment.BottomLeft))
       }
     }
@@ -122,10 +129,13 @@ class MotionTest {
   fun `with animations removed the fin does not swim, until they are back`() {
     scale.factor = 0f
     showSplash()
+    // Back before any frame of the splash: one that came while they were removed is not played.
+    // Compose alone would not show this, as it ends an animation at once while they are removed.
+    backAfterNextSplash = true
     nextSplash()
     assertFalse(swimming())
-
-    scale.factor = 1f
+    assertEquals(1f, scale.factor)
+    backAfterNextSplash = false
     compose.mainClock.advanceTimeByFrame()
     nextSplash()
     assertTrue(swimming())
@@ -144,9 +154,8 @@ class MotionTest {
     }
   }
 
-  // Compose's test rule cancels endless animations, so the drift itself does not run here.
   @Test
-  fun `a still tide is not shifted, and the middle wave drifts the other way`() {
+  fun `a wave with no drift is not shifted, and the middle one drifts the other way`() {
     assertEquals(0f, driftShift(null, reversed = false))
     assertEquals(0f, driftShift(null, reversed = true))
     assertEquals(0.25f, driftShift(0.25f, reversed = false))

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.alinanova.tidalwatch.core.predict.uncoveredFlowDay
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
+import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.afterTap
@@ -26,9 +27,6 @@ import kotlinx.coroutines.launch
 
 private const val SHEET = "home.sheet"
 
-/** How long the data is still watched with no screen: long enough to last through a rotation. */
-private const val KEEP_MILLIS = 5_000L
-
 class HomeViewModel(
     private val logs: LogRepository,
     settings: SettingsRepository,
@@ -42,7 +40,7 @@ class HomeViewModel(
   /** Null until both repositories have answered. */
   val state: StateFlow<HomeState?> =
       combine(logs.history, settings.settings, today, sheetKey, ::homeState)
-          .onEach { if (it.sheet == null) closeQuestionWithoutFlow() }
+          .onEach { if (it.sheet == null) closeStaleQuestion() }
           .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
 
   fun onEvent(event: HomeEvent) {
@@ -108,10 +106,10 @@ class HomeViewModel(
   }
 
   /**
-   * Forgets a "did shark week start?" whose day has lost its flow, so that it does not come back.
-   * The history is read afresh: the state may be a step behind the save that opened the sheet.
+   * Forgets a "did shark week start?" with nothing left to ask, so that it does not come back. The
+   * history is read afresh: the state may be a step behind the save that opened the sheet.
    */
-  private suspend fun closeQuestionWithoutFlow() {
+  private suspend fun closeStaleQuestion() {
     val key = sheetKey.value ?: return
     val day = askedDay(key) ?: return
     val gone = startedQuestion(logs.history.first(), day) == null

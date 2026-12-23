@@ -7,6 +7,7 @@ import dev.alinanova.tidalwatch.core.lists.DEFAULT_SYMPTOMS
 import dev.alinanova.tidalwatch.core.predict.uncoveredFlowDay
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
+import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.addSymptom
@@ -32,9 +33,6 @@ private const val DAY = "log.day"
 /** The day the open "did shark week start?" sheet is about. */
 private const val ASKED = "log.asked"
 
-/** How long the data is still watched with no screen: long enough to last through a rotation. */
-private const val KEEP_MILLIS = 5_000L
-
 private const val SYMPTOM_LENGTH = 40
 
 /** All of it is touched on the main thread only; what runs in [writes] takes its values along. */
@@ -56,7 +54,7 @@ class LogViewModel(
         val picked = kept?.let(LocalDate::parse)
         // Today, or later than it, is not a picked day: it moves on when the day turns.
         if (picked != null && picked >= now) saved[DAY] = null
-        Days(now, picked?.takeIf { it < now } ?: now)
+        ShownDays(now, picked?.takeIf { it < now } ?: now)
       }
 
   /** Null until both repositories have answered. */
@@ -78,7 +76,7 @@ class LogViewModel(
             // Also when the day turns by itself at midnight.
             if (shown != null && shown != it.day) note.saveNow()
             shown = it.day
-            if (it.question == null) closeQuestionWithoutFlow()
+            if (it.question == null) closeStaleQuestion()
           }
           .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
 
@@ -149,10 +147,10 @@ class LogViewModel(
   }
 
   /**
-   * Forgets a "did shark week start?" whose day has lost its flow, so that it does not come back.
-   * The history is read afresh: the state may be a step behind the save that opened the sheet.
+   * Forgets a "did shark week start?" with nothing left to ask, so that it does not come back. The
+   * history is read afresh: the state may be a step behind the save that opened the sheet.
    */
-  private suspend fun closeQuestionWithoutFlow() {
+  private suspend fun closeStaleQuestion() {
     val asked = saved.get<String>(ASKED) ?: return
     val day = LocalDate.parse(asked)
     val gone = startedQuestion(logs.history.first(), day) == null

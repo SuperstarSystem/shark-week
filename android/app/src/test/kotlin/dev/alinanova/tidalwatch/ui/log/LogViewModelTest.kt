@@ -16,6 +16,7 @@ import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.data.RoomLogRepository
 import dev.alinanova.tidalwatch.data.withDatabase
+import dev.alinanova.tidalwatch.ui.common.SlowLogs
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.StartedQuestion
 import dev.alinanova.tidalwatch.ui.common.Writes
@@ -25,7 +26,6 @@ import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -63,14 +63,6 @@ private fun dayLog(
 ) = DayLog(date, flow, symptoms, note)
 
 private fun historyOf(vararg logs: DayLog) = History(logs = logs.associateBy { it.date })
-
-/** Saves that take a second each. */
-private class SlowLogs(private val inner: LogRepository) : LogRepository by inner {
-  override suspend fun updateDay(date: LocalDate, change: (DayLog?) -> DayLog?) {
-    delay(1.seconds)
-    inner.updateDay(date, change)
-  }
-}
 
 /** Counts the saves of days. */
 private class CountingLogs(private val inner: LogRepository) : LogRepository by inner {
@@ -578,6 +570,19 @@ class LogViewModelTest {
     model.flow(FlowLevel.NONE)
 
     assertNull(model.now.question)
+  }
+
+  @Test
+  fun `a question whose day a start has covered since does not come up`() = runTest {
+    val logs = flowYesterday()
+    val saved = SavedStateHandle()
+    val model = model(logs, saved)
+
+    model.flow(FlowLevel.LIGHT)
+    logs.addStart(YESTERDAY)
+
+    assertNull(model.now.question)
+    assertNull(saved.get<String>("log.asked"))
   }
 
   @Test

@@ -30,7 +30,7 @@ internal fun askedDay(key: String): LocalDate? =
     key.takeIf { it.substringBefore(':') == STARTED }
         ?.let { LocalDate.parse(it.substringAfter(':')) }
 
-/** The sheet of [key]; null also when its day has no flow left to ask about. */
+/** The sheet of [key]; null also when there is nothing left to ask about its day. */
 internal fun sheetOf(key: String?, history: History): HomeSheet? {
   val about = key?.substringAfter(':').orEmpty()
   return when (key?.substringBefore(':')) {

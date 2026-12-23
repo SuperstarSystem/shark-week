@@ -5,8 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.alinanova.tidalwatch.di.homeFactory
 import dev.alinanova.tidalwatch.di.logFactory
@@ -38,25 +39,18 @@ class MainActivity : ComponentActivity() {
     val splashes = (application as TidalWatchApp).container.splashes
     setContent {
       val look by shellModel.look.collectAsStateWithLifecycle()
+      // Both screens' states, so that no tab is ever shown empty, or as it last was.
+      val home = homeModel.state.collectAsStateWithLifecycle()
+      val log = logModel.state.collectAsStateWithLifecycle()
+      val ready by remember { derivedStateOf { home.value != null && log.value != null } }
       val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
       val splashCount by splashes.count.collectAsStateWithLifecycle()
-      AppShell(look, tab, shellModel.shell::select, splashCount) { shown ->
+      AppShell(look.takeIf { ready }, tab, shellModel.shell::select, splashCount) { shown ->
         // The screens of the other tabs are still empty.
-        if (shown == Tab.HOME) Home() else if (shown == Tab.LOG) Log()
+        if (shown == Tab.HOME) home.value?.let { HomeScreen(it, ::onHomeEvent) }
+        else if (shown == Tab.LOG) log.value?.let { LogScreen(it, logModel::onEvent) }
       }
     }
-  }
-
-  @Composable
-  private fun Home() {
-    val state by homeModel.state.collectAsStateWithLifecycle()
-    state?.let { HomeScreen(it, ::onHomeEvent) }
-  }
-
-  @Composable
-  private fun Log() {
-    val state by logModel.state.collectAsStateWithLifecycle()
-    state?.let { LogScreen(it, logModel::onEvent) }
   }
 
   private fun onHomeEvent(event: HomeEvent) {

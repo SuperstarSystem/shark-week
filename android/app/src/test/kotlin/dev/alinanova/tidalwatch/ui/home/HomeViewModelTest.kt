@@ -17,6 +17,7 @@ import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.ui.common.RangeAnswer
 import dev.alinanova.tidalwatch.ui.common.RangeDays
+import dev.alinanova.tidalwatch.ui.common.SlowLogs
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.StartedQuestion
 import dev.alinanova.tidalwatch.ui.common.Writes
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -282,6 +284,20 @@ class HomeViewModelTest {
     logs.saveDay(log(0, FlowLevel.LIGHT).second)
 
     assertNull(model.now.sheet)
+  }
+
+  @Test
+  fun `the started sheet is gone once a start covers its day`() = runTest {
+    val logs = FakeLogRepository()
+    val saved = SavedStateHandle()
+    val model = model(logs, saved = saved)
+    model.onEvent(HomeEvent.FlowTapped(TODAY, FlowLevel.LIGHT))
+    assertTrue(model.now.sheet is HomeSheet.Started)
+
+    logs.addStart(day(-1))
+
+    assertNull(model.now.sheet)
+    assertNull(saved.get<String>("home.sheet"))
   }
 
   // Buttons
@@ -607,10 +623,11 @@ class HomeViewModelTest {
   @Test
   fun `twenty quick taps on different chips all land`() = runTest {
     val logs = FakeLogRepository()
-    val model = model(logs)
+    val model = model(SlowLogs(logs))
     val names = (1..20).map { "symptom $it" }
 
     for (name in names) model.onEvent(HomeEvent.SymptomTapped(TODAY, name))
+    advanceUntilIdle()
 
     assertEquals(names, logs.now().logs.getValue(TODAY).symptoms)
   }

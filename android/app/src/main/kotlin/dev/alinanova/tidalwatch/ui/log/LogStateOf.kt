@@ -13,7 +13,7 @@ import java.time.LocalDate
 internal fun logState(
     history: History,
     chosen: Settings,
-    days: Days,
+    days: ShownDays,
     typed: Note?,
     asked: String?,
 ): LogState {
