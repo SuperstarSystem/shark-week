@@ -30,6 +30,7 @@ The rest run in `./gradlew check`:
 | detekt, both modules | `detekt` | Any finding in any source set. Rules: detekt's defaults, the Compose rules and `config/detekt/detekt.yml`, without the rules that need type information |
 | Android Lint, both modules | `lint`, and `lintRelease` in `:app` | Any warning or error, except the three below |
 | Unit tests, both modules | `test` | A failing test, including the architecture rules and the permissions |
+| Screenshots | `verifyRoborazziDebug` | A screenshot test draws a picture that differs from the committed one in any pixel, or there is no committed one |
 | Coverage | `koverVerify` | A module is under its floor |
 | Dependency list | `dependencyGuard` | The release classpath differs from `app/dependencies/releaseRuntimeClasspath.txt`, or that file is missing |
 | Unused dependencies | `buildHealth` | Any advice from the Dependency Analysis plugin |
@@ -50,6 +51,18 @@ in both modules. All three fire when a newer version is published, with no chang
   would also count release classes that no test runs.
 - Left out of `:app`: composables (screenshot tests are to prove screens), `MainActivity` (only
   Android can start it), and generated code (`BuildConfig`, `R`, `ComposableSingletons`).
+
+## Screenshots
+
+The pictures are under `app/src/test/screenshots/`. `mise run screenshots` records them again, only
+for a change that means to alter one. A changed picture is committed with the change that caused it
+and is looked at in the merge review.
+
+- The comparison is exact, set in `ScreenshotSettings.kt` for every screenshot test: comparator
+  distance 0, no pixel shift, 0 changed pixels allowed. The pictures are not resized.
+- A failed comparison leaves the drawn picture and a side-by-side one in
+  `app/build/outputs/roborazzi/`, which GitHub uploads with the reports.
+- A plain `./gradlew test` takes and compares no pictures. `check` does.
 
 ## Architecture rules
 
@@ -107,3 +120,22 @@ manifest asks for fails too.
 - gitleaks 8.30.1: the repository is public.
 - actionlint 1.7.12: catches workflow mistakes before a push.
 - Compile SDK 37.1 with Compose BOM 2026.12.00: the Android Gradle Plugin takes it, and the debug build and Lint pass. targetSdk stays 37.
+- Robolectric 4.18.1 runs the screenshot tests at API 36 (`robolectric.properties`). On JDK 17 it
+  stops with "Android SDK 36 requires Java 21 (have Java 17)", so `:app`'s unit tests, and nothing
+  else, run on a JDK 21 toolchain. `mise.toml` installs it under the name `jdk21` and passes its
+  folder in `TIDALWATCH_JDK21`, which Gradle reads; Gradle never downloads a JDK. `JAVA_HOME` and
+  Gradle itself stay on 17. A second version under `java` was not used: it turns `tools.java` into a
+  list, and mise then cannot read the `[env]` block of a `mise.toml` in a parent folder, as for a
+  git worktree inside the main checkout. Gradle also looks for JDKs on its own, so on a machine with
+  another JDK 21 it may run the tests on that one.
+- Roborazzi 1.83.0 with Android Gradle Plugin 9.5.3: record and verify both work with the
+  configuration cache on, and a second run reuses it. `check` depends on `verifyRoborazziDebug`.
+  A test result from Gradle's cache records nothing anew, so `mise run screenshots` reruns the tests.
+- The same pixels: the device is pinned (Pixel 10 size, 420 dpi, US English) and Robolectric's
+  native graphics mode is set on each screenshot test. Fonts and drawing code come with
+  Robolectric's Android jar, not from the machine. A picture recorded in one worktree matched
+  exactly in a second, clean one on the same machine, with the build cache off. GitHub's runner has
+  not been compared: another processor could round soft edges differently. If it does, loosen the
+  comparator only as far as the measured difference.
+- differ 0.3.0: the comparator that Roborazzi brings, declared to set it to an exact match.
+- Gradle's 2 GB heap was enough; it is unchanged.

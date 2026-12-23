@@ -7,6 +7,7 @@ plugins {
   alias(libs.plugins.dependency.guard)
   alias(libs.plugins.detekt)
   alias(libs.plugins.kover)
+  alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -36,6 +37,9 @@ android {
   buildFeatures {
     compose = true
   }
+
+  // Robolectric reads the app's merged resources and manifest.
+  testOptions { unitTests { isIncludeAndroidResources = true } }
 
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -88,6 +92,15 @@ kover {
 // Plain koverVerify, which check runs, reports on the "total" variant and has no rule of its own
 // here. This makes it apply the debug floor.
 tasks.named { it == "koverVerify" }.configureEach { dependsOn("koverVerifyDebug") }
+
+// Robolectric needs JDK 21 to run Android 36. Only the tests use it: the build and the compile
+// target stay on 17.
+val testLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+
+tasks.withType<Test>().configureEach { javaLauncher = testLauncher }
+
+// The committed pictures of the screenshot tests. "mise run screenshots" records them again.
+roborazzi { outputDir = layout.projectDirectory.dir("src/test/screenshots") }
 
 /** Hands ManifestTest one build type's merged manifest, and makes the test task depend on it. */
 abstract class MergedManifestArgument : CommandLineArgumentProvider {
@@ -142,6 +155,9 @@ tasks.named { it == "dependencyGuard" }.configureEach { dependsOn(requireDepende
 // The default "lint" reads the debug variant only, so a release-only resource would go unchecked.
 tasks.named { it == "check" }.configureEach { dependsOn("dependencyGuard", "lintRelease") }
 
+// Without this the unit tests of "check" take no pictures and compare nothing.
+tasks.named { it == "check" }.configureEach { dependsOn("verifyRoborazziDebug") }
+
 dependencies {
   detektPlugins(libs.compose.rules.detekt)
   implementation(project(":core"))
@@ -159,4 +175,12 @@ dependencies {
   testImplementation(libs.junit4)
   testImplementation(libs.kotlinx.coroutines.core)
   testImplementation(libs.konsist)
+  testImplementation(libs.compose.ui.test)
+  testImplementation(libs.compose.ui.test.junit4)
+  testImplementation(libs.robolectric)
+  testImplementation(libs.robolectric.annotations)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.core)
+  testImplementation(libs.differ)
+  debugRuntimeOnly(libs.compose.ui.test.manifest)
 }
