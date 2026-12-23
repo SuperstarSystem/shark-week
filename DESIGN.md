@@ -18,7 +18,8 @@ The purpose and the rules do not change. They come from `CLAUDE.md` and are the 
 - Works from the first day with no history, and learns quietly from what is logged.
 - Never shown, anywhere, including Claude tips: fertility, ovulation, "fertile window",
   pregnancy, anatomy, "female/women's health", articles or content tabs.
-- Data stays on the phone. The only thing that ever leaves is a tips request, and only on a tap.
+- Data stays on the phone. The only thing that ever leaves is a tips request: on a tap, or,
+  if the user switches on an optional setting, at most once a day when the app is opened.
 - The same four screens and the same wording as today. The styling follows Material Design.
 
 ## 2. What gets better
@@ -30,7 +31,7 @@ The purpose and the rules do not change. They come from `CLAUDE.md` and are the 
 | API key stored as plain text, and included in backup files | Key protected by the phone's key store, never in backups |
 | Backups only when remembered | Automatic backups to a folder of the user's choosing |
 | One 720-line file, no tests | Separate parts, with tests for the logic and the screens |
-| No lock | Optional fingerprint / PIN lock |
+| No lock | Optional PIN lock (no biometrics, by the user's choice) |
 
 ## 3. Building blocks
 
@@ -73,7 +74,7 @@ Built-in symptoms and gear suggestions stay as fixed lists in `core`, same as to
 ### Settings (DataStore)
 
 Heads-up days (1 to 7, default 3), reminders on/off, the date last reminded about, chosen
-Claude model, "include my notes", app lock on/off, backup folder, last backup date.
+Claude model, "include my notes", tips on open, app lock on/off, backup folder, last backup date.
 
 ### The API key
 
@@ -126,7 +127,7 @@ Also carried over from the web app (added there in versions 9 to 11, details in 
 
 New, small additions:
 
-- **App lock** (optional): fingerprint or phone PIN when opening.
+- **App lock** (optional, off by default): the app's own PIN when opening. No fingerprint or face unlock: the user chose this for safety.
 - **Hide in recent apps** (optional): the app shows blank in the app switcher and blocks screenshots.
 - **Home-screen widget:** later, not in version 1.
 
@@ -173,7 +174,9 @@ if any word from the never-show list appears. The tips instructions carry the sa
 
 ## 8. Claude tips
 
-- Unchanged in behaviour: off unless a key is saved; sends only when "Get tips" is tapped.
+- Off unless a key is saved. Sends when "Get tips" is tapped.
+- **Tips on open** (optional, off by default): fetch tips automatically when the app is
+  opened, at most once a day. Never from the background check.
 - Sent: today's date, active or not, the guess and how sure, the last 8 days of flow and
   symptoms, the gear list, and notes only if "Include my notes" is ticked.
 - The instructions to Claude are carried over word for word (never-say list, binder safety,
@@ -248,9 +251,12 @@ Most checking needs no phone, so work can be verified wherever it happens.
 ## 14. Open decisions, in one place
 
 1. Anything the user wants added or dropped while everything is being rebuilt anyway.
+2. App lock: what happens when the PIN is forgotten (start again with empty data, or restore
+   from a backup). Match what the web app does from version 13.
 
 Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project;
-minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, controlled through Android's own notification settings; the name is "Tidal Watch"
+minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, controlled through Android's own notification settings;
+app lock optional, PIN only, no biometrics; optional tips on open, once a day; the name is "Tidal Watch"
 (before any public launch, check app stores for another tracker using the name).
 
 ## 15. Look and feel preferences from the app's user (from the web-app chat, 22 Dec 2026)
@@ -277,3 +283,7 @@ wallpaper-colour proposal in section 6.
 - Renamed (web app v11): the name people see is "Tidal Watch", and the project/GitHub name is "Tidalwatch".
   Days are still called "shark week". The repo address is still SuperstarSystem/shark-week.
   They may want to launch it publicly someday. Check the name against TIDAL (the music app) first.
+- App lock: wants it optional (off by default), PIN only, **no biometric unlock**, for safety.
+  The web app has it from v13.
+- Tips on open: wants an optional (off by default) setting to fetch Claude tips automatically when
+  the app opens, at most once a day. The web app has it from v13. Everything else is still sent only on a tap.

@@ -18,7 +18,7 @@ The repository is still named `shark-week`; the app is now called Tidal Watch.
 | File | What it is | Authority |
 |---|---|---|
 | `DESIGN.md` | Every product and technical decision so far | Wins on **what to build** |
-| `index.html`, `sw.js` | The working web app (version 12 at time of writing) | Wins on **exact behaviour and wording** |
+| `index.html`, `sw.js` | The working web app (version 12 at time of writing, 13 on the way) | Wins on **exact behaviour and wording** |
 | `README.md` | Public description | Tone reference |
 | This file | How to set up, split and verify the work | Wins on **how to work** |
 
@@ -37,7 +37,9 @@ These come from private project notes that are not in this repository, so they a
    articles or content tabs. These cause real distress to the people this is for.
 4. **Private by default.** Data stays on the phone. No analytics, no crash reporting, no ads,
    no accounts, no third-party services. The only network call in the whole app is a Claude
-   tips request, made only when the user taps the button.
+   tips request. It is made when the user taps the button, or, only if the user has switched
+   on the optional "get tips when I open the app" setting (off by default), at most once a
+   day when the app is opened. Never in the background.
 5. **No streaks, no guilt.** Missing days must never look or feel like failure. Predictions
    are always worded as guesses.
 6. **Small and simple.** Do not add features that are not in `DESIGN.md` or the web app.
@@ -58,6 +60,8 @@ A change that touches any of these needs the maintainer's say-so first.
 | Storage | Room for logs, DataStore for settings, Android Keystore for the API key |
 | Background | WorkManager, one daily check. No exact alarms. |
 | Phone backup | On (Android's own backup), with the stored API key excluded |
+| App lock | Optional, off by default, the app's own PIN. No fingerprint or face unlock, by the user's choice, for safety. |
+| Tips | On a tap; plus an optional once-a-day fetch when the app opens, off by default |
 | Lock screen | Reminder text visible by default; controlled in Android's notification settings |
 | Distribution | Signed APK on GitHub releases, installed directly (for example with Obtainium). No Play Store. |
 | Code location | This repository, everything under `android/` |
@@ -164,9 +168,9 @@ need to edit the same files.
 | B | **Core logic** | A | Everything listed for `:core` in section 6, golden test data, repository interfaces | All golden tests pass; no Android imports in `:core` |
 | C | **Data layer** | B's data shapes and interfaces | Room tables from `DESIGN.md` section 4, DataStore settings, repository implementations, migrations folder | Robolectric tests cover each table and a restart |
 | D | **Theme** | A | The seven themes as Material 3 colour sets (light and dark), a "match my wallpaper" choice, fixed flow shades, type and shape | Screenshot of a sample screen in every theme, light and dark; contrast checked |
-| E | **Screens** | B interfaces, D; real data from C | Home (with quick log, shark fact, tide background, fin splash), Log, History, Settings, bottom sheets | Screenshot tests for each screen: empty, typical and busy data; large font; dark |
+| E | **Screens** | B interfaces, D; real data from C | Home (with quick log, shark fact, tide background, fin splash), Log, History, Settings (including the PIN app lock), bottom sheets | Screenshot tests for each screen: empty, typical and busy data; large font; dark |
 | F | **Reminders** | C | Daily WorkManager check, "Heads-up" and "Check-ins" channels, permission request, link to Android's notification settings | Unit tests for "should we notify today"; manual check on emulator |
-| G | **Tips and key** | B, C | Keystore-backed key storage, the tips request, error and refusal messages | Tests with a fake server; key never appears in logs, backups or screenshots |
+| G | **Tips and key** | B, C | Keystore-backed key storage, the tips request (on a tap, and the optional once-a-day on open), error and refusal messages | Tests with a fake server; key never appears in logs, backups or screenshots |
 | H | **Backups** | B, C | Manual save and load, automatic backup to a chosen folder, import of web-app backups, Android backup rules that exclude the key | Round-trip tests; a real web-app backup file loads correctly |
 | I | **Wording guard** | E started | All user-facing text in string resources; a test that fails on any never-show word | Guard runs in CI and covers strings, notification text and the tips instructions |
 | J | **Release** | everything | Release build settings, signed-APK workflow, version numbering, install notes | Maintainer installs a signed build on the Pixel 6 |
@@ -185,7 +189,7 @@ for the secrets.
 - No never-show word anywhere. The wording guard passes once it exists.
 - No new permission, dependency or network call without it being named in the pull request
   description. The permission list should stay at: internet (tips only), notifications,
-  biometric, and whatever WorkManager needs.
+  and whatever WorkManager needs. No biometric permission: the app lock is PIN only.
 - Things that cannot be tested without a device are listed in the pull request as "check by hand".
 - `DESIGN.md` still tells the truth.
 
@@ -212,6 +216,12 @@ backup; behaviour with no network; large font; each theme; "reduce motion" switc
   reason before reading the reply, and show a plain message if Claude declined. Prefer
   Anthropic's official Java library; if it does not run cleanly on Android, use a plain HTTP
   request and say why in the pull request. Check the current API documentation; do not rely on memory.
+- **App lock is PIN only.** Do not use the biometric prompt or the phone's screen lock as a
+  shortcut. Store only a salted, slow hash of the PIN, never the PIN itself, and add a delay
+  after wrong tries. What happens when the PIN is forgotten is an open decision in
+  `DESIGN.md`: follow the web app's behaviour (version 13 on) and ask the maintainer.
+- **Tips on open** must be off by default, run at most once a day, and only while the app is
+  in front of the user. It must never run from the daily background check.
 - **Never log user data**, in debug builds either: no dates, symptoms, notes or keys in Logcat.
 - **Motion.** The tide background and fin splash respect the system "remove animations" setting.
 - **Screens draw edge to edge** and support the back-gesture preview.
