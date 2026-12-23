@@ -3,9 +3,11 @@ package dev.alinanova.tidalwatch.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val TEXT = 4.5
@@ -105,6 +107,15 @@ class ContrastTest {
     }
     assertEquals("Below the minimum", emptyList<String>(), failing)
     assertEquals("No longer needed", emptyList<Known>(), unused)
+  }
+
+  @Test
+  fun every_flow_shade_can_be_read() {
+    for (level in FlowLevel.entries - FlowLevel.NONE) {
+      val shade = checkNotNull(FixedFlowColors[level])
+      val ratio = ratio(shade.content, shade.container)
+      assertTrue("$level: $ratio", ratio >= TEXT)
+    }
   }
 
   /** The pairs of one set that are below their minimum, their ratios to two places. */
