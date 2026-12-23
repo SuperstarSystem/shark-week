@@ -9,9 +9,9 @@ plugins {
 android {
     namespace = "dev.alinanova.tidalwatch"
     compileSdk {
-        // The installed platform is android-37.0, so the minor level is named.
+        // The minor level is named: it picks platform android-37.1.
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 1
         }
     }
 
