@@ -96,9 +96,10 @@ private const val QUOTED = """"(?:\\.|[^"\\\n])*""""
 
 /**
  * A comment, or something that may hold the start of a comment and is not one: a raw string, a
- * string (with strings in its templates, one level deep), a character or a name in backticks.
+ * string (with strings in its templates, one level deep), a character or a name in backticks. The
+ * wording guard reads string literals with it too.
  */
-private val COMMENT_OR_LITERAL =
+internal val COMMENT_OR_LITERAL =
     Regex(
         listOf(
                 """(?<comment>//[^\n]*|/\*[\s\S]*?\*/)""",
