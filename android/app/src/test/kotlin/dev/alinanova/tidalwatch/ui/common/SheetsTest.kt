@@ -3,6 +3,8 @@ package dev.alinanova.tidalwatch.ui.common
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -164,6 +166,22 @@ class SheetsTest {
     tap("Save")
 
     assertEquals(listOf<Any?>(LocalDate.of(2024, 3, 4)), answers)
+  }
+
+  @Test
+  fun `the end picker refuses days before the start and after today`() {
+    val start = LocalDate.of(2024, 3, 10)
+    compose.setContent {
+      DateSheet(endDateQuestion(TODAY, start), {}, {})
+    }
+
+    tap("Wed, Mar 20")
+
+    fun day(text: String) = compose.onNodeWithText(text, substring = true)
+    day("Saturday, March 9, 2024").assertIsNotEnabled()
+    day("Sunday, March 10, 2024").assertIsEnabled()
+    day("Wednesday, March 20, 2024").assertIsEnabled()
+    day("Thursday, March 21, 2024").assertIsNotEnabled()
   }
 
   @Test
