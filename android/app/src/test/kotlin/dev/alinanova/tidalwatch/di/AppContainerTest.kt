@@ -1,6 +1,8 @@
 package dev.alinanova.tidalwatch.di
 
 import android.util.Log
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import dev.alinanova.tidalwatch.TidalWatchApp
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
@@ -15,6 +17,7 @@ import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.MARKER_KEY
 import dev.alinanova.tidalwatch.tips.TIPS_FILE_NAME
 import dev.alinanova.tidalwatch.tips.TipsAnswer
+import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -191,6 +194,22 @@ class AppContainerTest {
           assertFalse(tipsFile.readText().contains("Rest a little."))
         }
       }
+
+  @Test
+  fun `leaving Home does not stop a request`() = runBlocking {
+    withKey()
+    val screen = ViewModelStore()
+    val card =
+        ViewModelProvider.create(screen, container.tipsCardFactory())[TipsCardViewModel::class]
+    card.onGet()
+    asked(1)
+
+    screen.clear()
+    answer(TipsAnswer.Tips("Rest a little."))
+
+    until { !tips().busy }
+    assertEquals("Rest a little.", tips().tips)
+  }
 
   @Test
   fun `the key is in no file, state or log line, after an answer and after a failure`() =
