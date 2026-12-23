@@ -40,6 +40,10 @@ android {
     compose = true
   }
 
+  // The words are English on every phone, and some are looked up as such, so a bundle must not
+  // leave a language out.
+  bundle { language { enableSplit = false } }
+
   // A unit test reads the debug app's assets, which is where the migration tests look for the
   // exported schemas. The release app does not get them.
   sourceSets { getByName("debug") { assets.directories.add("schemas") } }
