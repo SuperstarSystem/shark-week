@@ -87,7 +87,8 @@ private val OWN_PAIRS =
 
 /**
  * Each pair of roles used for text, as front to back. "primary" to "surfaceContainer" is the
- * selected tab's label on the navigation bar (see [tidalNavigationBarItemColors]).
+ * selected tab's label on the navigation bar (see [tidalNavigationBarItemColors]). "errorContainer"
+ * is left out for "primary": the error colours are Material's baseline, not the theme's.
  */
 private val TEXT_PAIRS =
     (OWN_PAIRS +

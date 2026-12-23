@@ -77,7 +77,9 @@ exactly four pairs are under 4.5 to 1, all in Classic light:
 | `--accent` on `--warn` | 4.29 |
 
 The test keeps them as known exceptions until the maintainer decides; it fails if one gets worse or
-is no longer needed. All dark sets, the generated light sets and the flow shades pass.
+is no longer needed. The `--accent` on `--bg` pair also shows up in Classic dark, as a snackbar's
+action (`inversePrimary` on `inverseSurface`). Every other pair in the dark sets, the generated
+light sets and the flow shades passes.
 
 ## Architecture rules
 
@@ -147,8 +149,8 @@ manifest asks for fails too.
   configuration cache on, and a second run reuses it. `check` depends on `verifyRoborazziDebug`.
   A test result from Gradle's cache records nothing anew, so `mise run screenshots` reruns the tests.
 - The same pixels: the device is pinned (Pixel 10 size, 420 dpi, US English) and Robolectric's
-  native graphics mode is set on each screenshot test. Fonts and drawing code come with
-  Robolectric's Android jar, not from the machine. A picture recorded in one worktree matched
+  native graphics mode is set on each screenshot test. The drawing code comes with Robolectric's
+  Android jar and the fonts with its `nativeruntime-dist-compat` library, not from the machine. A picture recorded in one worktree matched
   exactly in a second, clean one on the same machine, with the build cache off. GitHub's runner has
   not been compared: another processor could round soft edges differently. If it does, loosen the
   comparator only as far as the measured difference.

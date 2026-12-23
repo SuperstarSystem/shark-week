@@ -138,7 +138,9 @@ The app uses Android's own design system, Material 3, with its standard parts, n
 of the web app's look. The layout and wording stay; the styling becomes Android's.
 
 - Standard parts throughout: bottom navigation bar, cards, filter chips for flow and
-  symptoms, the standard bottom sheet, the standard date picker, switches, snackbars.
+  symptoms, the standard bottom sheet, the standard date picker, switches, snackbars. Two touches
+  follow the web app: the selected tab is in the accent colour, and cards have a thin line around
+  them.
 - **Colours:** The user chooses a theme in Settings, as in the web app (see section 15): the
   pride-flag themes and the base ones, each built as a proper Material colour set. "Match my
   wallpaper" (Material You) can be one more choice in the list, not the default. Light and
