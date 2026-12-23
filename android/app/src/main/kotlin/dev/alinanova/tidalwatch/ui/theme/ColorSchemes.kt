@@ -143,18 +143,23 @@ private val NonbinaryDark =
 
 private val AgenderDark = webColorScheme(AgenderDarkWeb, AgenderLight.asOpposite, darkColorScheme())
 
+private class Sets(val light: ColorScheme, val dark: ColorScheme)
+
 /**
  * The colour set of a named theme. Not for [ThemeName.WALLPAPER], whose colours come from the
  * phone: they need a Context.
  */
-fun colorSchemeFor(theme: ThemeName, dark: Boolean): ColorScheme =
-    when (theme) {
-      ThemeName.CLASSIC -> if (dark) ClassicDark else ClassicLight
-      ThemeName.OCEAN -> if (dark) OceanDark else OceanLight
-      ThemeName.PURPLE -> if (dark) PurpleDark else PurpleLight
-      ThemeName.KELP -> if (dark) KelpDark else KelpLight
-      ThemeName.TRANS -> if (dark) TransDark else TransLight
-      ThemeName.NONBINARY -> if (dark) NonbinaryDark else NonbinaryLight
-      ThemeName.AGENDER -> if (dark) AgenderDark else AgenderLight
-      ThemeName.WALLPAPER -> throw IllegalArgumentException("Wallpaper colours need a Context")
-    }
+fun colorSchemeFor(theme: ThemeName, dark: Boolean): ColorScheme {
+  val sets =
+      when (theme) {
+        ThemeName.CLASSIC -> Sets(ClassicLight, ClassicDark)
+        ThemeName.OCEAN -> Sets(OceanLight, OceanDark)
+        ThemeName.PURPLE -> Sets(PurpleLight, PurpleDark)
+        ThemeName.KELP -> Sets(KelpLight, KelpDark)
+        ThemeName.TRANS -> Sets(TransLight, TransDark)
+        ThemeName.NONBINARY -> Sets(NonbinaryLight, NonbinaryDark)
+        ThemeName.AGENDER -> Sets(AgenderLight, AgenderDark)
+        ThemeName.WALLPAPER -> throw IllegalArgumentException("Wallpaper colours need a Context")
+      }
+  return if (dark) sets.dark else sets.light
+}
