@@ -1,0 +1,272 @@
+# Tidal Watch for Android: design draft
+
+Status: draft, 22 Dec 2026. Nothing is built yet. Items marked **OPEN** need a decision.
+
+The app is called "Tidal Watch" (it was "Shark Week"). The days themselves are still called "shark week".
+
+This replaces the single-file web app (`index.html` + `sw.js`) with a native Android app,
+installed as an APK outside the Play Store. The web app stays in use until the new one is ready.
+
+## 1. What stays the same
+
+The purpose and the rules do not change. They come from `CLAUDE.md` and are the heart of the app.
+
+- Built for one person, on one Pixel phone. Small and simple. A public launch may come someday,
+  so nothing should be tied to one person's details.
+- It is called "shark week" everywhere. Never "period".
+- Log start and end, log flow and symptoms, get a heads-up a few days before the next one.
+- Works from the first day with no history, and learns quietly from what is logged.
+- Never shown, anywhere, including Claude tips: fertility, ovulation, "fertile window",
+  pregnancy, anatomy, "female/women's health", articles or content tabs.
+- Data stays on the phone. The only thing that ever leaves is a tips request, and only on a tap.
+- The same four screens and the same wording as today. The styling follows Material Design.
+
+## 2. What gets better
+
+| Today (web app) | New app |
+|---|---|
+| Data lives in Chrome's storage and can be cleared with Chrome | Data lives in the app's own private storage |
+| Reminders depend on Chrome choosing to wake the app | A daily check run by Android itself |
+| API key stored as plain text, and included in backup files | Key protected by the phone's key store, never in backups |
+| Backups only when remembered | Automatic backups to a folder of the user's choosing |
+| One 720-line file, no tests | Separate parts, with tests for the logic and the screens |
+| No lock | Optional fingerprint / PIN lock |
+
+## 3. Building blocks
+
+- **Language:** Kotlin.
+- **Screens:** Jetpack Compose with Material 3 (Android's current standard way to build screens).
+- **Storage:** Room (Android's database layer over SQLite) for logs, DataStore for settings.
+- **Background work:** WorkManager (Android's scheduler for jobs that must survive restarts).
+- **Dates:** `java.time.LocalDate`. A date is a calendar day with no time zone, the same idea
+  as the `YYYY-MM-DD` strings in the web app.
+- **Minimum Android version:** Android 16 (API 36). The Pixel 6 test phone stops at Android 17,
+  so this sits one version below it. A high minimum means less code for old phones.
+  To confirm once we know which Pixel the user has.
+- **No** analytics, crash reporting, ads, accounts or third-party services of any kind.
+
+### Two parts ("modules")
+
+1. **`core`**: plain Kotlin with no Android in it. Holds the prediction maths, the symptom
+   pattern finder, the data shapes, the backup file format, and the text that is sent for tips.
+   Because it has no Android in it, it can be built and tested on any computer with Java,
+   including this one, with no emulator.
+2. **`app`**: the Android part. Screens, database, reminders, key storage, backup files.
+
+The rule: anything that can be decided without touching the phone goes in `core`.
+
+## 4. The data
+
+### Tables (Room)
+
+| Table | What one row is | Columns |
+|---|---|---|
+| `shark_week` | One logged shark week | `start` (date, the key), `end` (date, may be empty) |
+| `day_log` | One logged day | `date` (key), `flow` (none / spotting / light / medium / heavy, may be empty), `note` |
+| `day_symptom` | One symptom on one day | `date`, `symptom` |
+| `custom_symptom` | A symptom the user added | `name` |
+| `gear` | A thing worn or used | `name`, `selected`, `custom` |
+| `not_a_start` | A flow day where the user answered "Not yet" | `date` |
+
+Built-in symptoms and gear suggestions stay as fixed lists in `core`, same as today.
+
+### Settings (DataStore)
+
+Heads-up days (1 to 7, default 3), reminders on/off, the date last reminded about, chosen
+Claude model, "include my notes", app lock on/off, backup folder, last backup date.
+
+### The API key
+
+Stored encrypted with a key held in the Android Keystore (the phone's protected key store).
+It is never written to a backup file and never shown again after saving. On a new phone the user
+pastes it in again.
+
+## 5. Prediction (carried over exactly)
+
+Version 1 predicts exactly as the web app does, so nothing changes for the user on switching.
+
+- Gaps between starts shorter than 15 days or longer than 90 days are ignored as likely mistakes.
+- The guess is the last start plus the median gap.
+- The range comes from the last 6 gaps, and is always at least 2 days either side.
+- Needs two starts before it guesses. Before that: "Not enough info yet."
+- A start with no end counts as "active" for up to 10 days.
+- Symptom pattern: a symptom logged 1 to 4 days before at least half of past starts, at least twice.
+- Flow logged outside any shark week asks "Did shark week start?", offering the first day of
+  that run of flow days. "Not yet" is remembered.
+
+**How we prove it matches:** run the existing JavaScript on a set of made-up histories, save
+the answers, and make the Kotlin tests check against those same answers.
+
+Improvements to the maths (for example, trusting recent gaps more) are a later, separate step.
+
+## 6. Screens
+
+Same four tabs along the bottom: **Home, Log, History, Settings**. Questions appear as a
+sheet sliding up from the bottom, as now.
+
+- **Home:** status line, heads-up banner, "Shark week started / ended", "Log today",
+  "Add an earlier one", and the Tips card if a key is saved.
+- **Log:** pick a day, flow chips, symptom chips, add your own, a note. Saves as you go.
+- **History:** month calendar shaded by flow, with the dashed guess day, and the list of past
+  shark weeks. Tap to edit.
+- **Settings:** heads-up, things I wear or use, Claude tips, app lock, backups, delete everything, version.
+
+Also carried over from the web app (added there in versions 9 to 11, details in section 15):
+
+- **Quick log on Home:** log flow and how it feels without leaving the first screen.
+- **Fin splash:** a small animation when something is logged. Respects the phone's
+  "reduce motion" setting.
+- **Daily shark fact** on Home.
+- **Tide background:** faint, calm waves far from shark week, taller and choppier as it gets
+  closer, strongest during it. Can be switched off in Settings.
+- **Colour themes** chosen in Settings (see Look and feel below).
+- **Check-in reminders** (see section 7).
+- **No streaks, ever.** Missing days must never feel like failure.
+
+New, small additions:
+
+- **App lock** (optional): fingerprint or phone PIN when opening.
+- **Hide in recent apps** (optional): the app shows blank in the app switcher and blocks screenshots.
+- **Home-screen widget:** later, not in version 1.
+
+### Look and feel (decided: follow Material Design)
+
+The app uses Android's own design system, Material 3, with its standard parts, not a copy
+of the web app's look. The layout and wording stay; the styling becomes Android's.
+
+- Standard parts throughout: bottom navigation bar, cards, filter chips for flow and
+  symptoms, the standard bottom sheet, the standard date picker, switches, snackbars.
+- **Colours:** The user chooses a theme in Settings, as in the web app (see section 15): the
+  pride-flag themes and the base ones, each built as a proper Material colour set. "Match my
+  wallpaper" (Material You) can be one more choice in the list, not the default. Light and
+  dark follow the phone.
+- **Calendar flow shades** are the one exception: they stay fixed (pale to deep red, darker
+  is heavier) so they always mean the same thing. Each shade is checked for readable contrast.
+- Standard Material text sizes, which also respect the phone's font-size setting.
+- Draws edge to edge and supports the back gesture preview, as current Android expects.
+- Touch targets stay large (at least 48dp), matching the web app's big buttons.
+
+### Wording guard
+
+All text shown to the user lives in one file. A test reads every line of it and fails the build
+if any word from the never-show list appears. The tips instructions carry the same list.
+
+## 7. Reminders
+
+- A check runs about once a day (Android picks the exact moment). It also runs when the app opens.
+- If the guessed start is within the heads-up days, and no reminder was sent for that guess
+  yet, it shows one of the playful messages ("🦈 Fin spotted on the horizon").
+- One reminder per guessed date. None while a shark week is active.
+- The messages live in one place (today they are copied in two files).
+- Asks for notification permission the first time reminders are switched on.
+- **Check-in reminders:** a gentle nudge to log during shark week, and optionally now and
+  then outside it, to catch aches and moods before and after. Separate on/off switch, run by
+  the same daily check.
+- **OPEN:** hide the reminder text on the lock screen? The messages are already discreet.
+
+## 8. Claude tips
+
+- Unchanged in behaviour: off unless a key is saved; sends only when "Get tips" is tapped.
+- Sent: today's date, active or not, the guess and how sure, the last 8 days of flow and
+  symptoms, the gear list, and notes only if "Include my notes" is ticked.
+- The instructions to Claude are carried over word for word (never-say list, binder safety,
+  when to suggest a doctor).
+- Model choice stays: Opus 5.5 (default), Sonnet 5.5, Haiku 5.5.
+- Uses Anthropic's official Java library if it runs well on Android; otherwise a plain web
+  request as today. To be checked at build time.
+- Handles: wrong key, busy, offline, and Claude declining to answer, each with a plain message.
+- This is the app's only use of the internet. It talks to `api.anthropic.com` and nothing else.
+
+## 9. Backups and moving over
+
+- **Backup file:** one JSON file with a version number. Contains logs and settings. Never the API key.
+- **Automatic:** The user picks a folder once. The app writes a fresh backup there after changes,
+  at most once a day, keeping the last few.
+- **Manual:** "Save a backup" and "Load a backup" as today.
+- **Moving from the web app:** the new app reads the web app's backup file directly, and
+  ignores the key inside it. The user taps "Save a backup" in the old app and "Load a backup" in the new one.
+- **OPEN:** Android can also include app data in the phone's Google backup. On: data survives
+  a lost phone with no effort. Off: nothing ever leaves the phone. This is the user's call.
+
+## 10. Building and installing
+
+- **Where the code lives (decided):** this same GitHub project, SuperstarSystem/shark-week,
+  in its own `android/` folder. The web app's files stay at the top level, where GitHub Pages
+  serves them, until the web app is retired. The project is public, so the code is public too;
+  no data, keys or personal notes ever go in it.
+- **OPEN:** the app's permanent ID (looks like `dev.example.tidalwatch`). It can never change
+  after the first install without losing data.
+- Each release: GitHub builds the app, runs every test, signs it, and attaches the APK to a release.
+- The user's phone gets it through Obtainium (an app that installs and updates straight from
+  GitHub releases), or by downloading the APK.
+- **Signing key:** made once, stored as a GitHub secret, with a second copy kept somewhere
+  safe offline. Losing it means uninstalling to update, which is another reason for automatic backups.
+- **Google's developer verification:** reported to apply worldwide from January 2027. Plan:
+  register a free "limited distribution" account and authorise the user's phone. Check Google's
+  own page before the first release.
+
+## 11. Testing
+
+| What | How | Needs a phone or emulator? |
+|---|---|---|
+| Prediction, patterns, backup format, tips text | Ordinary tests in `core` | No |
+| Never-show wording | The wording guard test | No |
+| Database | Tests against a pretend Android (Robolectric) | No |
+| Screens | Screenshot tests that draw each screen to a picture (Roborazzi) | No |
+| Reminders, lock, real feel | By hand on the emulator on the development desktop, then on the Pixel | Yes |
+
+Most checking needs no phone, so work can be verified wherever it happens.
+
+## 12. Where the work happens
+
+- **This machine:** has Java, but no Android tools. Good for the design and for `core`.
+- **The development desktop:** has the Android tools and emulators. The `app` part is built there.
+
+## 13. Order of work
+
+1. Fix the web app's backup so it stops including the API key. (Small, independent.)
+2. `core`: data shapes, prediction, patterns, backup format, with tests matched to the web app.
+3. Project skeleton, database, settings.
+4. The four screens, with screenshot tests and the wording guard. Includes themes, quick
+   log, the tide background, the fin splash and the daily shark fact.
+5. Reminders: heads-up and check-in.
+6. Tips and key storage.
+7. Backups: manual, automatic, and loading the web app's file.
+8. Release pipeline, signing, Obtainium.
+9. The user moves over. The web app is retired once the new one has been trusted for a while.
+
+## 14. Open decisions, in one place
+
+1. The app's permanent ID.
+2. Google phone backup: on or off.
+3. Lock-screen reminders: show or hide the text.
+4. Anything the user wants added or dropped while everything is being rebuilt anyway.
+5. The name: check "Tidal Watch" against TIDAL (the music app) before any public launch.
+
+Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project; minimum Android 16 (to confirm
+against the user's phone).
+
+## 15. Look and feel preferences from the app's user (from the web-app chat, 22 Dec 2026)
+
+Things the user has said or chosen. These should shape the Android look, and may override the
+wallpaper-colour proposal in section 6.
+
+- Wants it a bit fancy and fun, to encourage using it. Asked for colour theme choices.
+- Themes asked for: pride-flag themes (transgender, non-binary, agender, each with a thin flag
+  stripe under the title) plus base ones (blue/ocean, purple, and a couple of others: classic
+  navy-teal and kelp green were added). Web app values are in index.html `html[data-theme=...]`.
+- Flow shading: likes Clue's "darker red = heavier flow" calendar at a glance. Keep fixed
+  pale-to-deep reds in every theme.
+- Likes playful shark/sea wording: heads-up messages like "🦈 Sharks are in the water",
+  "🌊 The tide is turning".
+- Being added (web app v9): quick log on Home, a small fin-splash animation when logging,
+  a daily shark fact, and check-in reminders (during shark week, and optionally now and then
+  outside it, to catch aches and moods before/after). No streaks: missing days must never feel
+  like failure.
+- Not yet seen on a real screen: the themes. Ask the user which one they actually use.
+- Asked for a "tidal wave" background: calm, faint waves far from shark week, taller and
+  choppier as it gets closer, strongest during it (web app v10, `tideLevel` in index.html).
+  Can be switched off in Settings.
+- Renamed (web app v11): the name people see is "Tidal Watch", and the project/GitHub name is "Tidalwatch".
+  Days are still called "shark week". The repo address is still SuperstarSystem/shark-week.
+  They may want to launch it publicly someday. Check the name against TIDAL (the music app) first.
