@@ -191,6 +191,18 @@ if any word from the never-show list appears. The tips instructions carry the sa
 ## 9. Backups and moving over
 
 - **Backup file:** one JSON file with a version number. Contains logs and settings. Never the API key.
+- **Shape of the file (version 2):** `"format": "tidal-watch-backup"` and `"version": 2`, then
+  `savedOn`, `sharkWeeks` (each `start`, `end`), `days` (each `date`, `flow`, `symptoms`, `note`, in
+  date order), `notStart` (dates) and `settings`. Dates are `YYYY-MM-DD`; a missing end or flow is
+  `null`. The settings are every one the app has, under the web app's names (`headsUp`, `notify`,
+  `lastNotified`, `checkin`, `gear`, `customGear`, `customSymptoms`, `model`, `includeNotes`,
+  `autoTips`, `theme`, `tide`) and `lastCheckin`.
+- **Telling files apart:** a file with that `format` and a higher version is from a newer app and is
+  refused as such. A file with a `starts` list and no `format` is the web app's (version 1). Anything
+  else is not a backup: loading replaces everything, so a stray file must not read as an empty one.
+- **Reading is forgiving, and says so:** what cannot be read (a date that is not on the calendar, an
+  unknown flow word, a setting of the wrong kind) is dropped or set to its default, the rest is
+  loaded, and the app is told what and how many. A date is never guessed.
 - **Automatic:** The user picks a folder once. The app writes a fresh backup there after changes,
   at most once a day, keeping the last few.
 - **Manual:** "Save a backup" and "Load a backup" as today.

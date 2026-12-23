@@ -32,8 +32,9 @@ detekt {
 
 dependencies {
   detektPlugins(libs.compose.rules.detekt)
+  implementation(libs.kotlinx.serialization.core)
+  implementation(libs.kotlinx.serialization.json)
   testImplementation(libs.junit.jupiter.api)
-  testImplementation(libs.kotlinx.serialization.json)
   testRuntimeOnly(libs.junit.jupiter.engine)
   testRuntimeOnly(libs.junit.platform.launcher)
 }
