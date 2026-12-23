@@ -58,6 +58,10 @@ kotlin {
 detekt {
   buildUponDefaultConfig = true
   config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+  // Every source set: the default leaves out src/debug and src/release.
+  source.setFrom("src")
+  // A detekt-baseline.xml is otherwise picked up by itself and hides findings.
+  baseline = null
 }
 
 kover {
@@ -125,7 +129,18 @@ tasks.withType<Test>().configureEach {
 // What ships in the release app, as a committed list: app/dependencies/releaseRuntimeClasspath.txt.
 dependencyGuard { configuration("releaseRuntimeClasspath") }
 
-tasks.named { it == "check" }.configureEach { dependsOn("dependencyGuard") }
+// dependencyGuard passes, and writes a new list, when there is none. Not so here: only
+// dependencyGuardBaseline ("mise run deps") may create it.
+val requireDependencyList =
+    tasks.register("requireDependencyList") {
+      val list = layout.projectDirectory.file("dependencies/releaseRuntimeClasspath.txt").asFile
+      doLast { check(list.isFile) { "Missing $list. Restore it, or run \"mise run deps\"." } }
+    }
+
+tasks.named { it == "dependencyGuard" }.configureEach { dependsOn(requireDependencyList) }
+
+// The default "lint" reads the debug variant only, so a release-only resource would go unchecked.
+tasks.named { it == "check" }.configureEach { dependsOn("dependencyGuard", "lintRelease") }
 
 dependencies {
   detektPlugins(libs.compose.rules.detekt)

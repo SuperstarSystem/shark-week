@@ -24,6 +24,10 @@ kover {
 detekt {
   buildUponDefaultConfig = true
   config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+  // Every source set: the default leaves out src/debug and src/release.
+  source.setFrom("src")
+  // A detekt-baseline.xml is otherwise picked up by itself and hides findings.
+  baseline = null
 }
 
 dependencies {

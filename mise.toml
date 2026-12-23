@@ -36,7 +36,9 @@ run = [
   git log -p -U0 $log_opts > /dev/null
   set --
   if [ -f android/.gitleaks.toml ]; then set -- --config android/.gitleaks.toml; fi
-  gitleaks git "$@" --redact --no-banner --log-opts="$log_opts" .
+  # --verbose names the file and commit of a finding, with the secret itself redacted. An inline
+  # "gitleaks:allow" comment is ignored: an exception goes in android/.gitleaks.toml.
+  gitleaks git "$@" --redact --verbose --ignore-gitleaks-allow --no-banner --log-opts="$log_opts" .
   ''',
   # shellcheck and pyflakes are off so that results do not depend on what is installed.
   'actionlint -shellcheck= -pyflakes= "{{config_root}}"/.github/workflows/*.yml',
