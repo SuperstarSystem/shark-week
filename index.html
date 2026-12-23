@@ -564,6 +564,7 @@ function renderSettings() {
       </select>
     </div>
     <div class="card"><h2>Your data</h2>
+      <div class="small">App version 6</div>
       <div class="small">Everything stays on this phone. Nothing is uploaded.</div>
       <div class="stack">
         <button id="bk">Save a backup</button>
@@ -684,7 +685,12 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.data
 
 render();
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(() => { syncStateToCache().then(notifyIfNeeded); }).catch(() => {});
+  // when a newer version takes over, reload once so it shows straight away
+  let reloaded = false;
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!reloaded) { reloaded = true; location.reload(); }
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { reg.update().catch(() => {}); return reg; }).then(() => { syncStateToCache().then(notifyIfNeeded); }).catch(() => {});
 }
 </script>
 </body>
