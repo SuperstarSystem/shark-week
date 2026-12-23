@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.di
 
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.lifecycle.ProcessLifecycleOwner
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
@@ -25,6 +26,8 @@ import kotlinx.coroutines.job
  * when they are first used, so that the app can start without waiting for the disk.
  */
 class AppContainer(context: Context) {
+  private val app = context.applicationContext
+
   /** The settings store and the saves work in this. It lasts as long as the process. */
   private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
   private val database = appDatabase(context)
@@ -38,6 +41,25 @@ class AppContainer(context: Context) {
 
   val writes = Writes(scope)
   val splashes = Splashes()
+
+  /** The installed app's version name. */
+  val versionName: String by lazy {
+    app.packageManager
+        .getPackageInfo(app.packageName, PackageManager.PackageInfoFlags.of(0))
+        .versionName
+        .orEmpty()
+  }
+
+  private val deletion = Deletion(writes, listOf(logs::deleteEverything, settings::reset))
+
+  /**
+   * Adds [step] to what "Delete everything" does, after the logs and the settings. Whatever else is
+   * kept on the phone is added here. A step that fails throws.
+   */
+  fun onDeleteEverything(step: suspend () -> Unit) = deletion.add(step)
+
+  /** See [Deletion]. True when everything was deleted. */
+  suspend fun deleteEverything(): Boolean = deletion.run()
 
   /**
    * Frees both files. The app never calls it, as the end of the process does that. It is for tests,

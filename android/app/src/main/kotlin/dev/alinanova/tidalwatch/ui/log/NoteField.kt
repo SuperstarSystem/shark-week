@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.ui.common.EntryField
+import dev.alinanova.tidalwatch.ui.common.FieldLook
 import java.time.LocalDate
 
 /** The web app's text area. */
@@ -83,7 +85,7 @@ internal fun NoteField(
   DisposableEffect(note) { onDispose { leave(note) } }
   // Not at stop, which comes after the leave animation: too late if the app is ended then.
   LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { leave(note) }
-  LogField(
+  EntryField(
       note.field,
       FieldLook(
           stringResource(R.string.log_note),
