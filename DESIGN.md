@@ -134,9 +134,11 @@ sheet sliding up from the bottom, as now.
   "Add an earlier one", and the Tips card if a key is saved.
 - **Log:** pick a day, flow chips, symptom chips, add your own, a note. Saves as you go.
 - **History:** month calendar shaded by flow, with the dashed guess day, and the list of past
-  shark weeks. Tap to edit.
+  shark weeks. Tap to edit. A day after today is shown but cannot be tapped, because Log cannot
+  hold one; the web app lets the tap through.
 - **Settings:** heads-up, a link to Android's notification settings, things I wear or use, Claude tips,
-  app lock, backups, delete everything, version.
+  app lock, backups, delete everything, version. There is no "App updates" card: the app makes no
+  network call to look for one (section 10).
 
 Also carried over from the web app (added there in versions 9 to 11, details in section 15):
 
