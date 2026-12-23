@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class TidalThemeTest {
@@ -70,6 +71,28 @@ class TidalThemeTest {
         expected.associateWith { colorSchemeFor(it.first, it.second).roles() },
         seen,
     )
+  }
+
+  @Test
+  @Config(qualifiers = "night")
+  fun a_phone_in_dark_mode_gets_the_dark_set() {
+    assertEquals(colorSchemeFor(ThemeName.CLASSIC, dark = true).roles(), followingThePhone())
+  }
+
+  @Test
+  @Config(qualifiers = "notnight")
+  fun a_phone_in_light_mode_gets_the_light_set() {
+    assertEquals(colorSchemeFor(ThemeName.CLASSIC, dark = false).roles(), followingThePhone())
+  }
+
+  /** The set that Classic gets when it is not told light or dark. */
+  private fun followingThePhone(): Map<String, String> {
+    lateinit var seen: Map<String, String>
+    compose.setContent {
+      TidalTheme(ThemeName.CLASSIC) { seen = MaterialTheme.colorScheme.roles() }
+    }
+    compose.waitForIdle()
+    return seen
   }
 
   @Test
