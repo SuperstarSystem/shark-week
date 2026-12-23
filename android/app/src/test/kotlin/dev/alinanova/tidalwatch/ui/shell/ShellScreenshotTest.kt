@@ -5,13 +5,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.github.takahirom.roborazzi.captureRoboImage
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
-import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_OPTIONS
+import dev.alinanova.tidalwatch.ui.theme.captureGuarded
 import dev.alinanova.tidalwatch.ui.theme.fontSizeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -69,7 +67,7 @@ class ShellScreenshotTest(private val shot: Shot) {
       ) {}
     }
 
-    compose.onRoot().captureRoboImage("$shot.png", SCREENSHOT_OPTIONS)
+    compose.captureGuarded("$shot.png")
 
     val tabs = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
     assertEquals(Tab.entries.size, tabs.size)

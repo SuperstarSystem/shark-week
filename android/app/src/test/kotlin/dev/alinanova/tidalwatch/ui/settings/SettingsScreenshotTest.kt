@@ -14,19 +14,17 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.github.takahirom.roborazzi.captureRoboImage
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.common.sheetColor
 import dev.alinanova.tidalwatch.ui.shell.AppShell
 import dev.alinanova.tidalwatch.ui.shell.ShellLook
 import dev.alinanova.tidalwatch.ui.shell.Tab
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
-import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_OPTIONS
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
+import dev.alinanova.tidalwatch.ui.theme.captureGuarded
 import dev.alinanova.tidalwatch.ui.theme.fontSizeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -93,7 +91,7 @@ class SettingsScreenshotTest(private val shot: Shot) {
       assertEquals(scroll().maxValue(), scroll().value())
     }
 
-    compose.onRoot().captureRoboImage("$shot.png", SCREENSHOT_OPTIONS)
+    compose.captureGuarded("$shot.png")
 
     if (shot.height == null) return
     // Nothing is left to scroll to: all of the screen is in the picture.
@@ -165,7 +163,7 @@ class SettingsCardScreenshotTest(private val shot: Shot) {
       }
     }
 
-    compose.onNodeWithTag(TAG).captureRoboImage("$shot.png", SCREENSHOT_OPTIONS)
+    compose.captureGuarded("$shot.png", compose.onNodeWithTag(TAG))
   }
 
   companion object {
