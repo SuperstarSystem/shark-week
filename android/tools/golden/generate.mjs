@@ -1,41 +1,38 @@
 // Makes the golden test data for :core by running the web app's own code (HANDOFF.md section 7).
 //
-//   mise run golden         write android/core/src/test/resources/golden/predict.json
-//   mise run golden-check   write nothing; fail if the file no longer matches the web app
+//   mise run golden         write the files in android/core/src/test/resources/golden/
+//   mise run golden-check   write nothing; fail if a file no longer matches the web app
 //
-// Every date here is made up and every symptom is one of the app's built-in words. The output
-// depends only on index.html and this script: no clock, no Math.random.
+// Every date here is made up, every symptom is one of the app's built-in words and every note is
+// invented. The output depends only on index.html, sw.js and these scripts: no clock, no
+// Math.random, and the time zone is UTC.
 
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 
-const ROOT = resolve(import.meta.dirname, '../../..');
-const OUT_NAME = 'android/core/src/test/resources/golden/predict.json';
-const OUT = join(ROOT, OUT_NAME);
+import { backup } from './backup.mjs';
+import { checkin } from './checkin.mjs';
+import {
+  DAY_MS, ROOT, addDays, fail, generator, lastCommit, plain, predictBlock, readSource, sha256,
+} from './common.mjs';
+import { extract } from './extract.mjs';
+import { lists } from './lists.mjs';
+import { summary } from './summary.mjs';
+import { tide } from './tide.mjs';
+
+process.env.TZ = 'UTC'; // before any date is made
+
+const OUT_DIR = 'android/core/src/test/resources/golden';
 const SEED = 6705;
 const HISTORY_COUNT = 320; // the plan asks for at least 300
 const FUNCTIONS = ['predict', 'symptomHints', 'symptomHintsAfter', 'mostUsedSymptoms', 'factOfDay'];
 
-function fail(message) {
-  console.error('golden: ' + message);
-  process.exit(1);
-}
-
 // ---------- The web app ----------
 
 function loadWebApp() {
-  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-
-  const open = '// <predict>';
-  const close = '// </predict>';
-  const from = html.indexOf(open);
-  const to = html.indexOf(close);
-  if (from < 0) fail('index.html has no "' + open + '" marker');
-  if (to < 0) fail('index.html has no "' + close + '" marker');
-  if (to < from) fail('index.html has the predict markers in the wrong order');
-  const block = html.slice(from + open.length, to);
+  const html = readSource('index.html');
+  const sw = readSource('sw.js');
+  const block = predictBlock(html);
 
   const found = FUNCTIONS.map(f => f + ': typeof ' + f + " === 'function' ? " + f + ' : undefined');
   const web = new Function(block + '\nreturn { ' + found.join(', ') + ' };')();
@@ -45,41 +42,17 @@ function loadWebApp() {
 
   const version = html.match(/\bconst APP_VERSION = (\d+)\s*;/);
   if (!version) fail('index.html has no APP_VERSION');
-  const symptoms = html.match(/\bconst DEFAULT_SYMPTOMS = (\[[^\]]*\])\s*;/);
-  if (!symptoms) fail('index.html has no DEFAULT_SYMPTOMS');
+  const fromIndex = name => extract(html, 'index.html', name);
 
   return {
     ...web,
     appVersion: Number(version[1]),
-    defaultSymptoms: new Function('return ' + symptoms[1] + ';')(),
-    sha256: createHash('sha256').update(block, 'utf8').digest('hex'),
+    defaultSymptoms: new Function(fromIndex('DEFAULT_SYMPTOMS') + '\nreturn DEFAULT_SYMPTOMS;')(),
+    sha256: sha256(block),
+    predictSource: block,
+    fromIndex,
+    fromSw: name => extract(sw, 'sw.js', name),
   };
-}
-
-function indexCommit() {
-  return execFileSync('git', ['log', '-1', '--format=%H', '--', 'index.html'], { cwd: ROOT, encoding: 'utf8' }).trim();
-}
-
-// ---------- Dates and random numbers ----------
-
-const DAY_MS = 86400000;
-const addDays = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * DAY_MS).toISOString().slice(0, 10);
-const plain = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // never localeCompare
-
-// mulberry32: small, seeded, the same everywhere.
-function generator(seed) {
-  let a = seed >>> 0;
-  const next = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const int = (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)); // both included
-  const chance = p => next() < p;
-  const pick = list => list[int(0, list.length - 1)];
-  return { int, chance, pick };
 }
 
 // ---------- Building histories ----------
@@ -405,7 +378,7 @@ function factCases(web, r) {
   return { items, cases: dates.map(date => ({ date, item: web.factOfDay(date, items) })) };
 }
 
-function makeData(web) {
+function predictData(web) {
   const r = generator(SEED);
   const histories = handBuilt();
   for (let i = 1; histories.length < HISTORY_COUNT; i++) {
@@ -413,7 +386,7 @@ function makeData(web) {
   }
   return {
     appVersion: web.appVersion,
-    indexCommit: indexCommit(),
+    indexCommit: lastCommit('index.html'),
     seed: SEED,
     predictSha256: web.sha256,
     defaultSymptoms: web.defaultSymptoms,
@@ -422,54 +395,96 @@ function makeData(web) {
   };
 }
 
-// One line for each header field and each history, so that a diff can be read.
+// The other files share a header. The hash covers every piece of source the file was made from.
+function withHeader(web, usesSw, { sources, data }) {
+  return {
+    appVersion: web.appVersion,
+    indexCommit: lastCommit('index.html'),
+    ...(usesSw && { swCommit: lastCommit('sw.js') }),
+    sourceSha256: sha256(sources.join('\n')),
+    ...data,
+  };
+}
+
+async function makeFiles(web) {
+  const extracted = { ...web, predict: web.predictSource };
+  return {
+    'predict.json': predictData(web),
+    'lists.json': withHeader(web, true, lists(extracted)),
+    'tide.json': withHeader(web, false, tide(extracted)),
+    'checkin.json': withHeader(web, true, await checkin(extracted)),
+    'summary.json': withHeader(web, false, summary(extracted)),
+    'backup-v1.json': withHeader(web, false, backup(extracted)),
+  };
+}
+
+// One line for each header field and each case, so that a diff can be read. lists.json has no
+// cases and is indented instead.
 function format(data) {
+  const many = 'histories' in data ? 'histories' : 'cases' in data ? 'cases' : null;
+  if (!many) return JSON.stringify(data, null, 2) + '\n';
   const lines = Object.entries(data)
-    .filter(([key]) => key !== 'histories')
+    .filter(([key]) => key !== many)
     .map(([key, value]) => JSON.stringify(key) + ': ' + JSON.stringify(value) + ',');
-  const histories = data.histories.map(h => JSON.stringify(h)).join(',\n');
-  return '{\n' + lines.join('\n') + '\n"histories": [\n' + histories + '\n]\n}\n';
+  const rows = data[many].map(row => JSON.stringify(row)).join(',\n');
+  return '{\n' + lines.join('\n') + '\n"' + many + '": [\n' + rows + '\n]\n}\n';
 }
 
 // ---------- Write or check ----------
 
-function check(data) {
+const count = data => (data.histories ? data.histories.length + ' histories'
+  : data.cases ? data.cases.length + ' cases' : data.backup ? 'a sample file' : 'lists');
+
+// What is wrong with the file on disk, or null. The version and commits are only noted.
+function outOfDate(name, data) {
   let old;
   try {
-    old = JSON.parse(readFileSync(OUT, 'utf8'));
+    old = JSON.parse(readFileSync(join(ROOT, name), 'utf8'));
   } catch (e) {
-    fail('cannot read ' + OUT_NAME + ': ' + e.message);
+    return 'cannot read ' + name + ': ' + e.message;
   }
-  for (const key of ['appVersion', 'indexCommit']) {
+  const noted = ['appVersion', 'indexCommit', 'swCommit'];
+  for (const key of noted) {
     if (old[key] !== data[key]) {
-      console.log('golden: note: ' + key + ' was ' + old[key] + ', is now ' + data[key]);
+      console.log('golden: note: ' + name + ': ' + key + ' was ' + old[key] + ', is now ' + data[key]);
     }
   }
 
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const differs = ['predictSha256', 'seed', 'defaultSymptoms', 'factOfDay'].filter(key => !same(old[key], data[key]));
-  const before = old.histories || [];
-  const changed = [];
-  for (let i = 0; i < Math.max(before.length, data.histories.length); i++) {
-    if (!same(before[i], data.histories[i])) changed.push((data.histories[i] || before[i]).name);
+  const differs = [];
+  for (const key of new Set([...Object.keys(data), ...Object.keys(old)])) {
+    if (noted.includes(key) || same(old[key], data[key])) continue;
+    if (key !== 'histories' && key !== 'cases') {
+      differs.push(key);
+      continue;
+    }
+    const before = old[key] || [];
+    const now = data[key] || [];
+    const changed = [];
+    for (let i = 0; i < Math.max(before.length, now.length); i++) {
+      if (!same(before[i], now[i])) changed.push((now[i] || before[i]).name);
+    }
+    differs.push(changed.length + ' ' + key + ' (first: ' + changed.slice(0, 3).join('; ') + ')');
   }
-  if (changed.length) {
-    differs.push(changed.length + ' histories (first: ' + changed.slice(0, 3).join('; ') + ')');
-  }
-  if (differs.length) {
-    fail(OUT_NAME + ' is out of date. Differs: ' + differs.join(', ') + '. Run "mise run golden" and review.');
-  }
-  console.log('golden: ' + OUT_NAME + ' matches (' + data.histories.length + ' histories)');
+  return differs.length ? name + ' is out of date. Differs: ' + differs.join(', ') : null;
 }
 
 const args = process.argv.slice(2);
 if (args.some(a => a !== '--check')) fail('usage: generate.mjs [--check]');
 
-const data = makeData(loadWebApp());
+const files = Object.entries(await makeFiles(loadWebApp())).map(([file, data]) => [OUT_DIR + '/' + file, data]);
 if (args.includes('--check')) {
-  check(data);
+  const wrong = [];
+  for (const [name, data] of files) {
+    const problem = outOfDate(name, data);
+    if (problem) wrong.push(problem);
+    else console.log('golden: ' + name + ' matches (' + count(data) + ')');
+  }
+  if (wrong.length) fail(wrong.join('\ngolden: ') + '\ngolden: run "mise run golden" and review.');
 } else {
-  mkdirSync(dirname(OUT), { recursive: true });
-  writeFileSync(OUT, format(data));
-  console.log('golden: wrote ' + OUT_NAME + ' (' + data.histories.length + ' histories, app version ' + data.appVersion + ')');
+  mkdirSync(join(ROOT, OUT_DIR), { recursive: true });
+  for (const [name, data] of files) {
+    writeFileSync(join(ROOT, name), format(data));
+    console.log('golden: wrote ' + name + ' (' + count(data) + ', app version ' + data.appVersion + ')');
+  }
 }

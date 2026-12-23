@@ -4,7 +4,8 @@ import java.time.LocalDate
 
 /**
  * Everything logged. [sharkWeeks] is sorted by start and has one entry per start: when two share a
- * start, the last one given wins.
+ * start, the last one given wins. Each log is kept under its own date; building one with a log
+ * under another date fails.
  */
 class History(
     sharkWeeks: List<SharkWeek> = emptyList(),
@@ -13,6 +14,12 @@ class History(
 ) {
   val sharkWeeks: List<SharkWeek> = sharkWeeks.associateBy { it.start }.values.sortedBy { it.start }
   val logs: Map<LocalDate, DayLog> = logs.toMap()
+
+  init {
+    require(this.logs.all { (date, log) -> date == log.date }) {
+      "A log's map key must be its own date"
+    }
+  }
 
   /** Days the user said were not the start of a shark week. */
   val notStart: Set<LocalDate> = notStart.toSet()

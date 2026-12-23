@@ -1,0 +1,74 @@
+package dev.alinanova.tidalwatch.core.repo
+
+import dev.alinanova.tidalwatch.core.model.DayLog
+import dev.alinanova.tidalwatch.core.model.History
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * What the user has logged. A change is kept by the time its function returns, and [history] then
+ * emits the new state. A call that changes nothing need not emit.
+ *
+ * No function checks that its dates make sense: they are kept as given.
+ */
+interface LogRepository {
+  /** Everything logged: the current state when collection begins, then again after each change. */
+  val history: Flow<History>
+
+  /**
+   * Keeps [log] as the log of its date, in place of the one before. A log that is empty
+   * ([DayLog.isEmpty]) removes the day instead: a stored empty day would count as logged for
+   * check-ins and hints. Shark weeks and not-a-start answers stay as they are.
+   */
+  suspend fun saveDay(log: DayLog)
+
+  /**
+   * Removes the log of [date], if there is one. Shark weeks and not-a-start answers stay as they
+   * are.
+   */
+  suspend fun clearDay(date: LocalDate)
+
+  /**
+   * Adds a shark week that starts on [date], with no end. If one already starts that day, nothing
+   * changes, and it keeps its end.
+   */
+  suspend fun addStart(date: LocalDate)
+
+  /**
+   * Gives the shark week that starts on [start] the end [end], or takes its end away when [end] is
+   * null. Nothing changes if no shark week starts that day. The end is not checked: for one typed
+   * into the range sheet, the caller applies `validEnd` first.
+   */
+  suspend fun setEnd(start: LocalDate, end: LocalDate?)
+
+  /**
+   * Edits or adds a shark week in one step. The one that starts on [oldStart] is removed, and one
+   * from [newStart] to [end] is put in its place. If another shark week already starts on
+   * [newStart], its end is replaced with [end], also when [end] is null. A null [oldStart] adds an
+   * earlier shark week with its end; an [oldStart] that no shark week has only adds. The end is not
+   * checked, as in [setEnd]. Day logs and not-a-start answers stay as they are.
+   */
+  suspend fun changeSharkWeek(oldStart: LocalDate?, newStart: LocalDate, end: LocalDate?)
+
+  /**
+   * Removes the shark week that starts on [start], with its end, if there is one. Day logs and
+   * not-a-start answers stay as they are.
+   */
+  suspend fun removeSharkWeek(start: LocalDate)
+
+  /**
+   * Remembers that [dates] were not the start of a shark week, on top of the dates remembered
+   * before. Shark weeks and day logs stay as they are.
+   */
+  suspend fun markNotStart(dates: Collection<LocalDate>)
+
+  /** Replaces all shark weeks, day logs and not-a-start answers with those of [history]. */
+  suspend fun replaceAll(history: History)
+
+  /**
+   * Removes all shark weeks, day logs and not-a-start answers. "Delete everything" removes more
+   * than that: its caller also calls [SettingsRepository.reset] and removes what else is kept on
+   * the phone, such as the API key.
+   */
+  suspend fun deleteEverything()
+}
