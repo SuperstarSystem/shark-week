@@ -8,6 +8,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>
+// apply the saved colour theme straight away, before anything is drawn
+(function () {
+  try {
+    var th = (JSON.parse(localStorage.getItem('sharkweek.v1')) || {}).settings.theme;
+    if (th && th !== 'classic' && /^[a-z]+$/.test(th)) document.documentElement.setAttribute('data-theme', th);
+  } catch (e) {}
+})();
+</script>
 <style>
 :root{
   --bg:#eef2f5; --card:#ffffff; --ink:#14293a; --muted:#5b6f7f; --line:#d3dde4;
@@ -17,6 +26,28 @@
   :root{ --bg:#0c1a29; --card:#142a3f; --ink:#e6eef3; --muted:#94a8b6; --line:#25415a;
     --accent:#3fb0b4; --accent-ink:#06222a; --soft:#1b3b50; --warn:#3a3217; --warn-ink:#f2deaa; }
 }
+html[data-theme="ocean"]{color-scheme:dark; --bg:#08182e; --card:#0f2a4a; --ink:#e8f1fb; --muted:#9bb4cf; --line:#1e4270;
+  --accent:#4cc3ff; --accent-ink:#04203a; --soft:#14365c; --warn:#1a3a5e; --warn-ink:#cfe6ff}
+html[data-theme="purple"]{color-scheme:dark; --bg:#170f2b; --card:#241a42; --ink:#efe9fb; --muted:#b3a6d3; --line:#3b2d66;
+  --accent:#c4a8ff; --accent-ink:#1d0f3d; --soft:#31245a; --warn:#3a2a63; --warn-ink:#e8dcff}
+html[data-theme="kelp"]{color-scheme:dark; --bg:#07201c; --card:#0e332c; --ink:#e5f5ef; --muted:#93bcb0; --line:#1d5246;
+  --accent:#6fe0b8; --accent-ink:#03241b; --soft:#15463b; --warn:#1f4a3c; --warn-ink:#d6f5e6}
+html[data-theme="trans"]{color-scheme:dark; --bg:#0d1b2e; --card:#15273f; --ink:#eef6fb; --muted:#a3b8c9; --line:#2b4766;
+  --accent:#5BCEFA; --accent-ink:#04202e; --soft:#1c3556; --warn:#3b2431; --warn-ink:#F5A9B8}
+html[data-theme="nonbinary"]{color-scheme:dark; --bg:#121212; --card:#1f1f1f; --ink:#f4f4f4; --muted:#b5b5b5; --line:#3a3a3a;
+  --accent:#FCF434; --accent-ink:#2C2C2C; --soft:#2b2b2b; --warn:#2d2142; --warn-ink:#dcc2f5}
+html[data-theme="agender"]{color-scheme:dark; --bg:#0f0f0f; --card:#1c1c1c; --ink:#f2f2f2; --muted:#b0b0b0; --line:#383838;
+  --accent:#B8F483; --accent-ink:#12220a; --soft:#262626; --warn:#26301f; --warn-ink:#d4f5b0}
+html[data-theme]:not([data-theme="classic"]) header svg path:last-child{fill:var(--accent)}
+.flagbar{display:none;height:6px;margin:0 18px 4px;border-radius:3px;outline:1px solid var(--line)}
+html[data-theme="trans"] .flagbar{display:block;background:linear-gradient(90deg,#5BCEFA 0 20%,#F5A9B8 20% 40%,#fff 40% 60%,#F5A9B8 60% 80%,#5BCEFA 80% 100%)}
+html[data-theme="nonbinary"] .flagbar{display:block;background:linear-gradient(90deg,#FCF434 0 25%,#fff 25% 50%,#9C59D1 50% 75%,#2C2C2C 75% 100%)}
+html[data-theme="agender"] .flagbar{display:block;background:linear-gradient(90deg,#000 0 14.28%,#B9B9B9 14.28% 28.57%,#fff 28.57% 42.85%,#B8F483 42.85% 57.14%,#fff 57.14% 71.42%,#B9B9B9 71.42% 85.71%,#000 85.71% 100%)}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.theme{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:84px;padding:10px;border-radius:14px;text-align:left}
+.theme.on{border:3px solid var(--accent);padding:8px;font-weight:650}
+.theme .sw{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid rgba(128,128,128,.5)}
+.theme .sw i{flex:1}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif;
@@ -83,6 +114,7 @@ nav button.on{color:var(--accent);font-weight:700}
   <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M12 22 L21 4 Q23 12 31 22 Z" fill="#6f93ab"/><path d="M0 22 Q6 18 11 22 T22 22 T33 22 T44 22 L44 30 L0 30 Z" fill="#1f8a8a"/></svg>
   <h1>Shark Week</h1>
 </header>
+<div class="flagbar" aria-hidden="true"></div>
 <main id="view"></main>
 <nav>
   <button data-tab="home">Home</button>
@@ -159,7 +191,23 @@ function symptomHints(starts, logs) {
 
 // ---------- Storage ----------
 const KEY = 'sharkweek.v1';
-const APP_VERSION = 7; // keep in step with CACHE in sw.js
+const THEMES = [ // name, label, preview colours (background, card, accent, second highlight), top-bar colour
+  ['classic', 'Classic', ['#0c1a29', '#142a3f', '#3fb0b4', '#6f93ab'], '#12304a'],
+  ['ocean', 'Ocean', ['#08182e', '#0f2a4a', '#4cc3ff', '#9bb4cf'], '#08182e'],
+  ['purple', 'Purple', ['#170f2b', '#241a42', '#c4a8ff', '#b3a6d3'], '#170f2b'],
+  ['kelp', 'Kelp', ['#07201c', '#0e332c', '#6fe0b8', '#93bcb0'], '#07201c'],
+  ['trans', 'Trans pride', ['#5BCEFA', '#F5A9B8', '#ffffff', '#F5A9B8', '#5BCEFA'], '#0d1b2e'],
+  ['nonbinary', 'Non-binary', ['#FCF434', '#ffffff', '#9C59D1', '#2C2C2C'], '#121212'],
+  ['agender', 'Agender', ['#000000', '#B9B9B9', '#ffffff', '#B8F483', '#ffffff', '#B9B9B9', '#000000'], '#0f0f0f']
+];
+function applyTheme() {
+  const th = THEMES.find(x => x[0] === S.settings.theme) || THEMES[0];
+  const root = document.documentElement;
+  if (th[0] === 'classic') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', th[0]);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', th[3]);
+}
+const APP_VERSION = 8; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -169,12 +217,13 @@ const FLOWS = ['none', 'spotting', 'light', 'medium', 'heavy'];
 function freshState() {
   return { starts: [], ends: {}, logs: {},
     settings: { headsUp: 3, notify: false, lastNotified: null, gear: [], customGear: [], customSymptoms: [],
-      apiKey: '', model: 'claude-opus-5-5', includeNotes: false } };
+      apiKey: '', model: 'claude-opus-5-5', includeNotes: false, theme: 'classic' } };
 }
 function normalise(o) { // fill any missing parts so older/odd backups still work
   const f = freshState();
   const s = Object.assign({}, f, o || {});
   s.settings = Object.assign({}, f.settings, (o && o.settings) || {});
+  if (typeof s.settings.theme !== 'string') s.settings.theme = 'classic';
   if (!Array.isArray(s.starts)) s.starts = [];
   s.starts = Array.from(new Set(s.starts.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))).sort();
   if (typeof s.ends !== 'object' || !s.ends) s.ends = {};
@@ -183,6 +232,7 @@ function normalise(o) { // fill any missing parts so older/odd backups still wor
 }
 let S;
 try { S = normalise(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = freshState(); }
+applyTheme();
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); syncStateToCache(); }
 
 function todayStr() {
@@ -559,6 +609,9 @@ function allGear() { return GEAR_SUGGESTIONS.concat(S.settings.customGear); }
 function renderSettings() {
   const st = S.settings;
   $('view').innerHTML = `
+    <div class="card"><h2>Colour theme</h2>
+      <div class="themes">${THEMES.map(x => `<button class="theme ${x[0] === (st.theme || 'classic') ? 'on' : ''}" data-th="${x[0]}" aria-pressed="${x[0] === (st.theme || 'classic')}"><span class="sw">${x[2].map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${x[1]}</span></button>`).join('')}</div>
+    </div>
     <div class="card"><h2>Heads-up</h2>
       <label for="hu" style="margin-top:0">Heads-up this many days before</label>
       <select id="hu">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${n === st.headsUp ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -596,6 +649,7 @@ function renderSettings() {
         <button id="wipe" class="danger">Delete everything</button>
       </div>
     </div>`;
+  $('view').querySelectorAll('[data-th]').forEach(b => b.onclick = () => { st.theme = b.dataset.th; save(); applyTheme(); renderSettings(); });
   $('hu').onchange = e => { st.headsUp = +e.target.value; save(); };
   $('nt').onchange = async e => { $('ntMsg').textContent = await setNotify(e.target.checked); e.target.checked = S.settings.notify; };
   $('view').querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
@@ -702,6 +756,7 @@ async function getTips() {
 // ---------- Navigation ----------
 function go(t) { tab = t; render(); window.scrollTo(0, 0); }
 function render() {
+  applyTheme();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ({ home: renderHome, log: renderLog, history: renderHistory, settings: renderSettings })[tab]();
 }
