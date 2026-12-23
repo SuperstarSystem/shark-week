@@ -13,6 +13,14 @@ ANDROID_HOME = "{% if env.ANDROID_HOME %}{{ env.ANDROID_HOME }}{% else %}{{ env.
 # Gradle must start on the JDK above, even where another JAVA_HOME is set.
 JAVA_HOME = { value = "{{ tools.java.path }}", tools = true }
 
+[tasks.golden]
+description = "Write the golden test data by running the web app's predict block"
+run = "node android/tools/golden/generate.mjs"
+
+[tasks.golden-check]
+description = "Fail if the golden test data no longer matches the web app (not part of check)"
+run = "node android/tools/golden/generate.mjs --check"
+
 [tasks.check]
 description = "Run all checks: Gradle check (tests and Lint), then actionlint"
 dir = "{{config_root}}/android"
