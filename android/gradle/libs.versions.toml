@@ -33,8 +33,10 @@ compose-foundation-layout = { module = "androidx.compose.foundation:foundation-l
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-runtime = { module = "androidx.compose.runtime:runtime" }
 compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-geometry = { module = "androidx.compose.ui:ui-geometry" }
 compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 compose-ui-text = { module = "androidx.compose.ui:ui-text" }
+compose-ui-unit = { module = "androidx.compose.ui:ui-unit" }
 compose-ui-test = { module = "androidx.compose.ui:ui-test" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }

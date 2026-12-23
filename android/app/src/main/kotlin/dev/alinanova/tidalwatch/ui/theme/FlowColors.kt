@@ -1,15 +1,13 @@
 package dev.alinanova.tidalwatch.ui.theme
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 
 /** A calendar day or chip of one flow level: its background and what is written on it. */
-@Immutable data class FlowShade(val container: Color, val content: Color)
+data class FlowShade(val container: Color, val content: Color)
 
 /** The web app's flow shades. A shade always means the same, so no theme changes them. */
-@Immutable
 class FlowColors(
     private val spotting: FlowShade,
     private val light: FlowShade,
