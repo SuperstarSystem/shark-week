@@ -56,7 +56,10 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
 - Tools come from `mise.toml`, with exact versions. Library versions are pinned in
   `android/gradle/libs.versions.toml`. Look versions up when adding them; never write one
   from memory.
-- The Android SDK is the machine's shared one at `~/Android/Sdk` (`ANDROID_HOME`).
+- The Android SDK is the machine's shared one at `~/Android/Sdk` (`ANDROID_HOME`). It has
+  the platforms, build-tools and system images for API 36 and 37.
+- Emulators: `tidalwatch-pixel6-api36`, `tidalwatch-pixel6-api37`, `tidalwatch-pixel10-api36`
+  and `tidalwatch-pixel10-api37`. Start one with `emulator -avd <name>`.
 - Until the skeleton plan adds `mise run check`, the checks are, from `android/`:
   `./gradlew :core:test` and `./gradlew :app:assembleDebug`.
 - Acceptance checks particular to this project are in `HANDOFF.md` section 9.
