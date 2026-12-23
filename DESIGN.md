@@ -72,7 +72,7 @@ Built-in symptoms and gear suggestions stay as fixed lists in `core`, same as to
 
 ### Settings (DataStore)
 
-Heads-up days (1 to 7, default 3), reminders on/off, hide reminder text on the lock screen, the date last reminded about, chosen
+Heads-up days (1 to 7, default 3), reminders on/off, the date last reminded about, chosen
 Claude model, "include my notes", app lock on/off, backup folder, last backup date.
 
 ### The API key
@@ -109,7 +109,8 @@ sheet sliding up from the bottom, as now.
 - **Log:** pick a day, flow chips, symptom chips, add your own, a note. Saves as you go.
 - **History:** month calendar shaded by flow, with the dashed guess day, and the list of past
   shark weeks. Tap to edit.
-- **Settings:** heads-up, things I wear or use, Claude tips, app lock, backups, delete everything, version.
+- **Settings:** heads-up, a link to Android's notification settings, things I wear or use, Claude tips,
+  app lock, backups, delete everything, version.
 
 Also carried over from the web app (added there in versions 9 to 11, details in section 15):
 
@@ -162,8 +163,13 @@ if any word from the never-show list appears. The tips instructions carry the sa
 - **Check-in reminders:** a gentle nudge to log during shark week, and optionally now and
   then outside it, to catch aches and moods before and after. Separate on/off switch, run by
   the same daily check.
+- **Two notification kinds** (Android "channels"): "Heads-up" and "Check-ins". Each can be
+  silenced, hidden on the lock screen or switched off in Android's own notification settings.
 - **Lock screen (decided):** reminder text shows on the lock screen by default, since the
-  messages are already discreet. A switch in Settings hides it.
+  messages are already discreet. There is no separate switch in the app: a row in Settings
+  opens Android's notification settings for the app, which is the one place to change it.
+  The app only sets the starting value; after that the phone's settings are in charge.
+  To check on the emulator: how the lock-screen option appears on Android 16 and 17.
 
 ## 8. Claude tips
 
@@ -244,7 +250,7 @@ Most checking needs no phone, so work can be verified wherever it happens.
 1. Anything the user wants added or dropped while everything is being rebuilt anyway.
 
 Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project;
-minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, with a switch to hide it; the name is "Tidal Watch"
+minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, controlled through Android's own notification settings; the name is "Tidal Watch"
 (before any public launch, check app stores for another tracker using the name).
 
 ## 15. Look and feel preferences from the app's user (from the web-app chat, 22 Dec 2026)
