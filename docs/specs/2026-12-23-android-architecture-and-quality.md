@@ -62,7 +62,8 @@ the real app on a phone and can never replace it or touch its data. The release 
 3. Only `tips` may use a network class. Only `remind` may post a notification.
 4. Nothing calls `android.util.Log` with user data. The simplest rule that holds: no `Log`
    calls outside one small wrapper that takes fixed strings only.
-5. Dates are `LocalDate`. No `Date`, `Calendar`, `Instant` or milliseconds for days.
+5. Dates are `LocalDate`. No `Date` or `Calendar` anywhere, and no `Instant` or milliseconds
+   in `:core`.
 
 These five are written as tests (section 4), so breaking one fails the build.
 
@@ -103,7 +104,7 @@ tools run at build time only. None of them ships inside the app.
 | Gate | Tool | What it catches |
 |---|---|---|
 | Formatting | Spotless (8.12.0) with ktfmt (0.64) | Style arguments; noisy diffs |
-| Code smells | detekt (1.23.8), with the Compose rules set (0.7.0) | Long or tangled functions, unsafe calls, Compose mistakes |
+| Code smells | detekt (1.23.8), with the Compose rules set (0.4.23, the release that pairs with it) | Long or tangled functions, unsafe calls, Compose mistakes |
 | Android mistakes | Android Lint (part of the Android Gradle Plugin), warnings as errors | Wrong API use, accessibility gaps, mistakes in the backup rules |
 | Architecture | Konsist (0.18.1) tests | The five rules of dependency in section 2 |
 | Coverage | Kover (0.9.11) with a floor | Untested logic. Floor: 90% of lines in `:core`, 70% in `:app` outside composables |
@@ -116,7 +117,8 @@ tools run at build time only. None of them ships inside the app.
 | Workflows | actionlint (1.7.12) | Mistakes in GitHub Actions files |
 
 To check with a small experiment before relying on them: that detekt 1.23.8 accepts Kotlin
-2.5.0 (plan 2; if not, use ktlint through Spotless and Android Lint alone), and that
+2.5.0 (plan 2; if no stable detekt can be made to work, detekt is left out and a follow-up
+adds it later), and that
 Robolectric 4.18.1 runs against API 36 (plan 6, its first user).
 
 Android Lint's `GradleDependency` and `AndroidGradlePluginVersion` checks are informational,
@@ -146,7 +148,7 @@ One epic, "Tidal Watch for Android, version 1". Each row is one plan for one wor
 | # | Plan | Blocked by | Files |
 |---|---|---|---|
 | 1 | Skeleton: both modules, version catalog, Gradle wrapper, `mise run check`, GitHub workflow | none | `android/**` (all new), `.github/workflows/**`, `mise.toml` |
-| 2 | Quality gates and `CONSTRAINTS.md` (section 4) | 1 | `android/build-logic/**`, `android/config/**`, `android/CONSTRAINTS.md` |
+| 2 | Quality gates and `CONSTRAINTS.md` (section 4) | 1, 3 | The build files, `android/config/**`, `android/CONSTRAINTS.md`, `mise.toml`, the workflow; formatting touches every Kotlin file |
 | 3 | Core: model, prediction, golden data | 1 | `android/core/**/model/**`, `predict/**`, `android/tools/**` |
 | 4 | Core: tide, reminders logic, tips text, backup format, repository interfaces | 3 | the other `android/core/**` packages |
 | 5 | Theme | 1 | `android/app/**/ui/theme/**` |
@@ -160,7 +162,8 @@ One epic, "Tidal Watch for Android, version 1". Each row is one plan for one wor
 | 13 | Backups | 6 | `android/app/**/backup/**` |
 | 14 | Release | all | release settings, signing workflow |
 
-Plans 2, 3 and 5 can run together once 1 has merged. So can 10, 11 and 13 after 6.
+Plans 3 and 5 can run together once 1 has merged; plan 2 follows 3, so the gates are set up
+over real code. Plans 10, 11 and 13 can run together after 6.
 
 ## 7. Decisions for the maintainer
 
