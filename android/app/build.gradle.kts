@@ -181,6 +181,7 @@ dependencies {
   testImplementation(libs.compose.ui.test.junit4)
   testImplementation(libs.robolectric)
   testImplementation(libs.robolectric.annotations)
+  testImplementation(libs.robolectric.shadows)
   testImplementation(libs.roborazzi)
   testImplementation(libs.roborazzi.core)
   testImplementation(libs.differ)

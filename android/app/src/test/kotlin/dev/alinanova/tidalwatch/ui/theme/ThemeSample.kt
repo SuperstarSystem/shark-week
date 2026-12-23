@@ -41,8 +41,9 @@ import dev.alinanova.tidalwatch.core.model.ThemeName
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ThemeSample(theme: ThemeName) {
+fun ThemeSample(theme: ThemeName, modifier: Modifier = Modifier) {
   Scaffold(
+      modifier = modifier,
       topBar = {
         Column {
           TopAppBar(title = { Text("Tidal Watch") })
