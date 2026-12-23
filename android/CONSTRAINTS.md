@@ -98,6 +98,8 @@ light sets and the flow shades passes.
 6. Nothing writes to Logcat (`android.util.Log`, `print`, `println`, `System.out`, `System.err`,
    `printStackTrace`) except `SafeLog`, a wrapper that is not written yet.
 7. No `Date` or `Calendar` anywhere, and no `Instant` in `:core`. Dates are `LocalDate`.
+8. Only the `keys` package uses the Keystore (`android.security.keystore`,
+   `java.security.KeyStore`).
 
 The rules match names in the source text, comments left out, so a name inside a string counts
 too: reword the string. They cannot see everything, for example a `typealias`

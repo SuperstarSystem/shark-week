@@ -116,6 +116,16 @@ class ArchitectureTest {
   }
 
   @Test
+  fun onlyKeysUsesTheKeystore() {
+    check(
+        rule = "only $ROOT_PACKAGE.keys may use the Android Keystore",
+        names = banned("android.security.keystore", "java.security.KeyStore"),
+    ) {
+      !it.isUnder("$ROOT_PACKAGE.keys")
+    }
+  }
+
+  @Test
   fun onlyRemindUsesNotifications() {
     check(
         rule = "only $ROOT_PACKAGE.remind may post a notification",

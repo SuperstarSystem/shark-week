@@ -1,3 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing is left out. An empty file includes everything. -->
+<!-- These rules leave nothing out: an empty file includes everything. Android itself leaves out
+     the cache and the no-backup folder, where the saved Anthropic key is, and no rule can bring
+     them in. -->
 <full-backup-content />
