@@ -1,0 +1,211 @@
+{
+  "appVersion": 15,
+  "indexCommit": "19cc09d678aa2ac3981c901fe1bfaaedfbc64d6f",
+  "swCommit": "19cc09d678aa2ac3981c901fe1bfaaedfbc64d6f",
+  "sourceSha256": "7e9b5e9acac9a6fa0f3244de39d428f2a9e95d487b73583457faa476732a25a5",
+  "defaultSymptoms": [
+    "cramps",
+    "bloating",
+    "back pain",
+    "headache",
+    "chest tenderness",
+    "tiredness",
+    "low mood",
+    "irritable",
+    "anxious",
+    "dysphoria",
+    "skin breakouts",
+    "cravings",
+    "nausea",
+    "trouble sleeping"
+  ],
+  "gearSuggestions": [
+    "binder",
+    "packer",
+    "STP",
+    "compression top",
+    "tape",
+    "pads",
+    "absorbent underwear",
+    "cup",
+    "tampons"
+  ],
+  "sharkFacts": [
+    "Sharks have been around for over 400 million years, long before the dinosaurs.",
+    "Sharks have no bones. Their skeletons are made of bendy cartilage.",
+    "Many sharks keep replacing their teeth throughout their lives.",
+    "The whale shark is the largest fish in the world, and it eats tiny plankton.",
+    "Some sharks glow in the dark, shining green under blue light.",
+    "Greenland sharks can live for centuries, maybe even four hundred years.",
+    "Sharks can sense tiny electric fields in the water using special pores called ampullae of Lorenzini.",
+    "Shark skin is covered in tiny tooth-like scales that help them glide through the water.",
+    "The dwarf lantern shark is small enough to sit in your hand.",
+    "A hammerhead's wide head helps it sense a bigger area around it.",
+    "Sharks have no swim bladder. Many have a large oily liver that helps them float.",
+    "Some sharks need to keep swimming to breathe, while others can rest and pump water over their gills.",
+    "Bull sharks can swim up rivers into fresh water.",
+    "There are more than 500 different kinds of sharks.",
+    "Many sharks have a third eyelid that slides across to protect their eyes.",
+    "The shortfin mako is one of the fastest sharks in the sea.",
+    "Basking sharks are the second-largest fish, and they gently filter plankton from the water.",
+    "A thresher shark's tail can be as long as the rest of its body.",
+    "The epaulette shark can wiggle along the reef on its fins, almost like walking.",
+    "A group of sharks is sometimes called a shiver.",
+    "Each whale shark has its own pattern of spots, a bit like a fingerprint.",
+    "Sharks help keep ocean life in balance.",
+    "The megamouth shark was only discovered in 1976.",
+    "Greenland sharks swim very slowly, slower than a gentle stroll.",
+    "Whale sharks have thousands of tiny teeth, but they filter their food from the water instead.",
+    "Sharks have a lateral line, a row of sensors along their sides that feels movement in the water.",
+    "Blue sharks can travel across entire oceans.",
+    "Bonnethead sharks are one of the few sharks known to digest seagrass.",
+    "Sharks existed before trees did.",
+    "A shark's sense of smell can pick up very faint scents in the water."
+  ],
+  "headsUp": [
+    {
+      "title": "🦈 Sharks are in the water",
+      "body": "Shark week might start in the next few days. Pack your supplies."
+    },
+    {
+      "title": "🦈 Fin spotted on the horizon",
+      "body": "Shark week could surface in the next few days."
+    },
+    {
+      "title": "🌊 The tide is turning",
+      "body": "Shark week may be on its way. Maybe pack a heat pack too."
+    },
+    {
+      "title": "🦈 Shark sighting likely",
+      "body": "Keep supplies close for the next few days."
+    },
+    {
+      "title": "🌊 Choppy waters ahead",
+      "body": "Shark week might be close. Be gentle with yourself."
+    }
+  ],
+  "checkinShark": [
+    {
+      "title": "🌊 How's the water today?",
+      "body": "Tap to note how you feel."
+    },
+    {
+      "title": "🦈 Quick check-in: how are you feeling?",
+      "body": "Tap to note it in a few seconds."
+    },
+    {
+      "title": "🌊 Checking in",
+      "body": "How are the waves today? Tap to log."
+    },
+    {
+      "title": "🦈 Hello from the deep end",
+      "body": "Anything you want to note about today?"
+    },
+    {
+      "title": "🌊 Gentle check-in",
+      "body": "Be kind to yourself. Tap to note how today feels."
+    }
+  ],
+  "checkinOther": [
+    {
+      "title": "🐚 Quick check-in: any aches or moods today?",
+      "body": "Tap to note them."
+    },
+    {
+      "title": "🌊 Calm waters? Tap to note how you feel.",
+      "body": "A few taps is plenty."
+    },
+    {
+      "title": "🐚 Checking in",
+      "body": "Anything to note today? Small things count."
+    },
+    {
+      "title": "🦈 Fin-free day?",
+      "body": "Tap to note how you feel, if you like."
+    },
+    {
+      "title": "🌊 Quick check-in",
+      "body": "How are you doing today? Tap to log."
+    }
+  ],
+  "tipsSystem": "You give short, practical, kind comfort tips to a trans person who is tracking their shark week. Always call it \"shark week\".\nRules:\n- Never mention fertility, ovulation, pregnancy, or gendered or anatomical words. Do not use words like \"women\", \"female\", \"uterus\", \"vagina\" or \"breasts\". If you need to refer to that part of the body, say \"chest\".\n- Do not give medical diagnoses.\n- Be gear-aware, using the list of things they wear or use. For example, a binder may feel tighter when bloated: suggest a looser binder, a sports top, or binding for a shorter time. On heavy flow days, maybe skip a packer. Suggest carrying supplies discreetly. Heat packs for cramps, water, and rest are all fine ideas.\n- Binder safety: never suggest binding for longer than 8 hours, and never suggest tape or bandages that are not made for binding.\n- Give 3 to 5 tips. Each tip is one or two short sentences in plain language. No headings, no bullet symbols, no bold. Put each tip on its own line.\n- If something sounds serious (very heavy flow soaking through quickly, severe pain, fainting), gently suggest checking with a doctor they trust.\n- Be warm and matter-of-fact. Do not assume how they feel about their body. If they logged dysphoria, be extra gentle.",
+  "flows": [
+    "none",
+    "spotting",
+    "light",
+    "medium",
+    "heavy"
+  ],
+  "themes": [
+    {
+      "key": "classic",
+      "label": "Classic"
+    },
+    {
+      "key": "ocean",
+      "label": "Ocean"
+    },
+    {
+      "key": "purple",
+      "label": "Purple"
+    },
+    {
+      "key": "kelp",
+      "label": "Kelp"
+    },
+    {
+      "key": "trans",
+      "label": "Trans pride"
+    },
+    {
+      "key": "nonbinary",
+      "label": "Non-binary"
+    },
+    {
+      "key": "agender",
+      "label": "Agender"
+    }
+  ],
+  "checkins": [
+    {
+      "key": "off",
+      "label": "Off"
+    },
+    {
+      "key": "shark",
+      "label": "During shark week"
+    },
+    {
+      "key": "more",
+      "label": "During shark week + now and then"
+    }
+  ],
+  "defaultSettings": {
+    "headsUp": 3,
+    "notify": false,
+    "lastNotified": null,
+    "gear": [],
+    "customGear": [],
+    "customSymptoms": [],
+    "apiKey": "",
+    "model": "claude-opus-5-5",
+    "includeNotes": false,
+    "theme": "classic",
+    "checkin": "off",
+    "tide": true,
+    "lock": {
+      "on": false,
+      "salt": "",
+      "hash": ""
+    },
+    "bio": {
+      "on": false,
+      "credId": "",
+      "pubKey": "",
+      "alg": 0
+    },
+    "autoTips": false,
+    "autoTipsDate": "",
+    "lastTips": null
+  }
+}
