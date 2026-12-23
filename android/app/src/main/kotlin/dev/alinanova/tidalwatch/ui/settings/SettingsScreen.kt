@@ -47,7 +47,9 @@ fun SettingsScreen(
     ) {
       ThemeCard(state.theme, onEvent)
       TideCard(state.tide, onEvent)
-      HeadsUpCard(state.headsUpDays, onEvent, extra = slots[SettingsSlot.HEADS_UP])
+      key(deletes) {
+        HeadsUpCard(state.headsUpDays, onEvent, extra = slots[SettingsSlot.HEADS_UP])
+      }
       key(deletes) {
         GearCard(state.gear, state.selectedGear, onEvent)
         slots[SettingsSlot.TIPS]?.invoke()

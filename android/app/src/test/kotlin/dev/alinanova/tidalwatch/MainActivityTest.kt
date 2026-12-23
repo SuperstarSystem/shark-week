@@ -1,10 +1,12 @@
 package dev.alinanova.tidalwatch
 
 import android.os.Looper
+import android.provider.Settings as AndroidSettings
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -114,6 +116,22 @@ class MainActivityTest {
     tab("Home").performClick()
 
     compose.onNodeWithText("Get tips").assertDoesNotExist()
+  }
+
+  @Test
+  fun `Settings has the reminders, and their row opens Android's notification settings`() {
+    openTab("Settings")
+    compose.onNodeWithText("Phone reminders").performScrollTo().assertExists()
+
+    compose.onNodeWithText("Notification settings").performScrollTo().performClick()
+
+    val app = RuntimeEnvironment.getApplication()
+    val started = shadowOf(app).nextStartedActivity
+    assertEquals(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS, started.action)
+    assertEquals(app.packageName, started.getStringExtra(AndroidSettings.EXTRA_APP_PACKAGE))
+    // With the permission missing, a tap on the switch leaves it off.
+    compose.onNodeWithText("Phone reminders").performScrollTo().performClick()
+    compose.onNodeWithText("Phone reminders").assertIsOff()
   }
 
   @Test

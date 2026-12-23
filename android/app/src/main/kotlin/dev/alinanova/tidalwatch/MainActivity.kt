@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.alinanova.tidalwatch.di.historyFactory
 import dev.alinanova.tidalwatch.di.homeFactory
 import dev.alinanova.tidalwatch.di.logFactory
+import dev.alinanova.tidalwatch.di.remindersFactory
 import dev.alinanova.tidalwatch.di.settingsFactory
 import dev.alinanova.tidalwatch.di.shellFactory
 import dev.alinanova.tidalwatch.di.tipsCardFactory
@@ -31,6 +32,9 @@ import dev.alinanova.tidalwatch.ui.home.TipsCardState
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogScreen
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.settings.RemindersCard
+import dev.alinanova.tidalwatch.ui.settings.RemindersState
+import dev.alinanova.tidalwatch.ui.settings.RemindersViewModel
 import dev.alinanova.tidalwatch.ui.settings.SettingsScreen
 import dev.alinanova.tidalwatch.ui.settings.SettingsSlot
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
@@ -64,6 +68,10 @@ class MainActivity : ComponentActivity() {
   }
   private val tipsSettingsModel: TipsSettingsViewModel by viewModels {
     (application as TidalWatchApp).container.tipsSettingsFactory()
+  }
+
+  private val remindersModel: RemindersViewModel by viewModels {
+    (application as TidalWatchApp).container.remindersFactory()
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,9 +114,12 @@ class MainActivity : ComponentActivity() {
     val settings = settingsModel.state.collectAsStateWithLifecycle()
     val tipsCard = tipsCardModel.state.collectAsStateWithLifecycle()
     val tipsSettings = tipsSettingsModel.state.collectAsStateWithLifecycle()
+    val reminders = remindersModel.state.collectAsStateWithLifecycle()
     val ready by remember {
       derivedStateOf {
-        listOf(home, log, history, settings, tipsCard, tipsSettings).all { it.value != null }
+        listOf(home, log, history, settings, tipsCard, tipsSettings, reminders).all {
+          it.value != null
+        }
       }
     }
     val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
@@ -124,7 +135,7 @@ class MainActivity : ComponentActivity() {
               SettingsScreen(
                   it,
                   settingsModel::onEvent,
-                  slots = settingsSlots(tipsSettings.value),
+                  slots = settingsSlots(reminders.value, tipsSettings.value),
               )
             }
       }
@@ -137,14 +148,21 @@ class MainActivity : ComponentActivity() {
   }
 
   /** What the later parts of the app add to Settings. */
-  private fun settingsSlots(tips: TipsSettingsState?): Map<SettingsSlot, @Composable () -> Unit> =
+  private fun settingsSlots(
+      reminders: RemindersState?,
+      tips: TipsSettingsState?,
+  ): Map<SettingsSlot, @Composable () -> Unit> =
       mapOf(
+          SettingsSlot.HEADS_UP to
+              {
+                reminders?.let { RemindersCard(it, remindersModel::onEvent) }
+              },
           SettingsSlot.TIPS to
               {
                 tips?.let {
                   TipsSettingsCard(it, tipsSettingsModel::saveKey, tipsSettingsModel::onEvent)
                 }
-              }
+              },
       )
 
   private fun onHomeEvent(event: HomeEvent) {

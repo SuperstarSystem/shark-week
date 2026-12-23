@@ -52,7 +52,7 @@ internal constructor(
     tipsClient: TipsClient = HttpTipsClient(),
     reminderSources: ReminderSources = ReminderSources(context),
 ) {
-  private val app = context.applicationContext
+  internal val app: Context = context.applicationContext
 
   /** The stores, the saves and the requests work in this. It lasts as long as the process. */
   private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())

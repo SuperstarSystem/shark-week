@@ -1,13 +1,20 @@
 package dev.alinanova.tidalwatch.di
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.alinanova.tidalwatch.remind.Part
 import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.settings.PhoneAllows
+import dev.alinanova.tidalwatch.ui.settings.RemindersViewModel
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
 import dev.alinanova.tidalwatch.ui.settings.TipsSettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
@@ -52,6 +59,31 @@ fun AppContainer.settingsFactory(): ViewModelProvider.Factory = viewModelFactory
     )
   }
 }
+
+/** Makes the view model of the reminders in Settings' Heads-up card. */
+fun AppContainer.remindersFactory(): ViewModelProvider.Factory = viewModelFactory {
+  initializer {
+    RemindersViewModel(settings, writes, phoneAllows(), createSavedStateHandle())
+  }
+}
+
+private fun AppContainer.phoneAllows() =
+    PhoneAllows(
+        headsUp = { reminders.notifier.canShow(Part.HEADS_UP) },
+        checkIn = { reminders.notifier.canShow(Part.CHECK_IN) },
+        permission = {
+          app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+              PackageManager.PERMISSION_GRANTED
+        },
+        openSettings = {
+          app.startActivity(
+              Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                  .putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)
+                  // It is started from the application, which has no task of its own.
+                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          )
+        },
+    )
 
 /** Makes the view model of Home's Tips card. */
 fun AppContainer.tipsCardFactory(): ViewModelProvider.Factory = viewModelFactory {
