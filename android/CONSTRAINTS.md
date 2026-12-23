@@ -19,7 +19,7 @@ In the order they run:
 
 | Gate | Runs | Fails when |
 |---|---|---|
-| Secrets | `gitleaks git` | Anything that looks like a secret in the committed history of `HEAD` |
+| Secrets | `gitleaks git` | Anything that looks like a secret in the committed history of `HEAD`, also on a line marked `gitleaks:allow` |
 | Workflows | `actionlint` | A mistake in a file under `.github/workflows/` |
 | Format | `spotlessCheck` | A `.kt` file under a module's `src/`, or a build or settings `.gradle.kts` file, is not formatted. `mise run format` fixes it |
 
@@ -27,12 +27,16 @@ The rest run in `./gradlew check`:
 
 | Gate | Runs | Fails when |
 |---|---|---|
-| detekt, both modules | `detekt` | Any finding. Rules: detekt's defaults, the Compose rules and `config/detekt/detekt.yml` |
-| Android Lint, both modules | `lint` | Any warning or error, except the three below |
+| detekt, both modules | `detekt` | Any finding in any source set. Rules: detekt's defaults, the Compose rules and `config/detekt/detekt.yml`, without the rules that need type information |
+| Android Lint, both modules | `lint`, and `lintRelease` in `:app` | Any warning or error, except the three below |
 | Unit tests, both modules | `test` | A failing test, including the architecture rules and the permissions |
 | Coverage | `koverVerify` | A module is under its floor |
-| Dependency list | `dependencyGuard` | The release classpath differs from `app/dependencies/releaseRuntimeClasspath.txt` |
+| Dependency list | `dependencyGuard` | The release classpath differs from `app/dependencies/releaseRuntimeClasspath.txt`, or that file is missing |
 | Unused dependencies | `buildHealth` | Any advice from the Dependency Analysis plugin |
+
+detekt's plain task skips the rules that need type information. `detektMain`, which runs them, is
+not used: it wrongly reports unreachable code in `Prediction.kt`, and `:app` has no such task.
+A `detekt-baseline.xml` has no effect.
 
 ### Lint exceptions
 
@@ -54,14 +58,18 @@ in both modules. All three fire when a newer version is published, with no chang
 1. `:core` uses nothing from `android.*` or `androidx.*`.
 2. `:core` reads no clock and does no I/O. The date and the data are passed in.
 3. A `ui` package never uses `data`, `keys`, `tips`, `remind` or `backup`.
-4. Only the `tips` package uses a network class.
+4. Only the `tips` package uses a network class, `android.net.http` included.
 5. Only the `remind` package uses notification classes.
-6. `android.util.Log` is used only by `SafeLog`, a wrapper that is not written yet.
+6. Nothing writes to Logcat (`android.util.Log`, `print`, `println`, `System.out`, `System.err`,
+   `printStackTrace`) except `SafeLog`, a wrapper that is not written yet.
 7. No `Date` or `Calendar` anywhere, and no `Instant` in `:core`. Dates are `LocalDate`.
 
-The rules match names in the source text, so they cannot see everything: a `typealias` to a
-banned class declared in another file, or `with(LocalDate) { now() }`. They also read Kotlin
-only, so production code must be Kotlin, not Java.
+The rules match names in the source text, comments left out, so a name inside a string counts
+too: reword the string. They cannot see everything, for example a `typealias`
+(`typealias Day = LocalDate`, then `Day.now()`, even in one file) or `with(LocalDate) { now() }`.
+A comment mark in a string inside a string template can hide the code after it, if the template
+also has braces, a line break or a string two levels deep.
+They read Kotlin only, so production code must be Kotlin, not Java.
 
 ## Permissions
 
@@ -74,9 +82,11 @@ manifest asks for fails too.
 - Declare every library the code uses directly, even one that another library already brings
   in. `buildHealth` asks for this.
 - `mise run deps` rewrites the dependency list. Run it only for a change that means to alter it.
+  Nothing else creates the file.
 
 ## Secrets
 
+- A finding names its file and commit; the secret itself is redacted.
 - gitleaks reads the history of `HEAD` only. Uncommitted changes and other branches are not
   scanned.
 - The workflow runs only for Android changes, so a secret pushed in a web app file is not
