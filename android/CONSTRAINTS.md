@@ -50,7 +50,7 @@ in both modules. All three fire when a newer version is published, with no chang
 - `:app`: 70% of lines, on the debug variant, the one with unit tests. A rule on Kover's total
   would also count release classes that no test runs.
 - Left out of `:app`: composables (screenshot tests are to prove screens), `MainActivity` (only
-  Android can start it), and generated code (`BuildConfig`, `R`, `ComposableSingletons`).
+  Android can start it), and generated code (`BuildConfig`, `R`, `ComposableSingletons`, Room's `*_Impl` classes in `data`).
 
 ## Screenshots
 
@@ -156,3 +156,14 @@ manifest asks for fails too.
   edges differently. If it does, loosen the comparator only as far as the measured difference.
 - differ 0.3.0: the comparator that Roborazzi brings, declared to set it to an exact match.
 - Gradle's 2 GB heap was enough; it is unchanged.
+- Room 3.0.3 with KSP 2.3.16 builds with Kotlin 2.5.0 and the Android Gradle Plugin's built-in Kotlin,
+  on the phone's own SQLite (`AndroidSQLiteDriver` from sqlite-framework 2.7.1). No kapt, no fallback.
+- Room under Robolectric at API 36: a database file is written, closed and opened again in one test.
+- Room's generated code is under `app/build`, so detekt, Spotless and the architecture rules, which
+  read `src`, never see it. Kover counts it, so its `*_Impl` classes are left out by name; detekt's
+  ClassNaming rule keeps underscores out of hand-written class names.
+- The schemas in `app/schemas` are debug assets, which is where `MigrationTestHelper` finds them in a
+  Robolectric test. The release APK does not have them. `mergeDebugAssets` is ordered after Room's
+  `copyRoomSchemas`; without that, the first run with no schema file failed to find it.
+- The configuration cache stays on: it is stored, and reused by a second run, with KSP and the schema
+  export.
