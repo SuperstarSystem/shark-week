@@ -124,8 +124,8 @@ private fun TopBar(theme: ThemeName) {
 }
 
 /**
- * The labels go when one of them would not fit on its line, as with the largest font on a narrow
- * phone: the icons then stay alone, and carry the names for screen readers.
+ * The labels go when one of them would not fit on its line with a little room at its sides, as with
+ * the largest font: the icons then stay alone, and carry the names for screen readers.
  */
 @Composable
 private fun BottomBar(selected: Tab, onTab: (Tab) -> Unit) {
@@ -133,8 +133,9 @@ private fun BottomBar(selected: Tab, onTab: (Tab) -> Unit) {
   val measurer = rememberTextMeasurer()
   val style = MaterialTheme.typography.labelMedium
   BoxWithConstraints {
-    // The bar leaves 8dp between its items.
-    val room = (maxWidth - 8.dp * (Tab.entries.size - 1)) / Tab.entries.size
+    // The bar leaves 8dp between its items, and none at the screen's edges: a label keeps 4dp clear
+    // on each side.
+    val room = (maxWidth - 8.dp * (Tab.entries.size - 1)) / Tab.entries.size - 8.dp
     val widest = labels.values.maxOf { measurer.measure(it, style, softWrap = false).size.width }
     val fit = with(LocalDensity.current) { widest <= room.toPx() }
     NavigationBar {
