@@ -97,27 +97,25 @@ class ContrastTest {
   fun only_the_known_pairs_are_below_their_minimum() {
     val failing = mutableListOf<String>()
     val unused = KNOWN.toMutableList()
-    for (theme in NAMED_THEMES) {
-      for (dark in listOf(false, true)) {
-        val roles = colorSchemeFor(theme, dark).colors()
-        val pairs = TEXT_PAIRS.map { it to TEXT } + (("outline" to "surface") to LINE)
-        for ((pair, minimum) in pairs) {
-          val (front, back) = pair
-          val ratio = ratio(roles.getValue(front), roles.getValue(back))
-          val known = KNOWN.find {
-            it.theme == theme && it.dark == dark && it.front == front && it.back == back
-          }
-          if (ratio >= minimum) continue
-          unused.remove(known)
-          // Not listed, or worse than when it was listed.
-          if (known == null || rounded(ratio) < known.ratio) {
-            failing += "$theme dark=$dark: $front on $back is ${"%.2f".format(Locale.ROOT, ratio)}"
-          }
-        }
-      }
+    for (short in NAMED_THEMES.flatMap { shortPairs(it, false) + shortPairs(it, true) }) {
+      val known = KNOWN.find { it == short.copy(ratio = it.ratio) }
+      unused.remove(known)
+      // Not listed, or worse than when it was listed.
+      if (known == null || short.ratio < known.ratio) failing += short.toString()
     }
     assertEquals("Below the minimum", emptyList<String>(), failing)
     assertEquals("No longer needed", emptyList<Known>(), unused)
+  }
+
+  /** The pairs of one set that are below their minimum, their ratios to two places. */
+  private fun shortPairs(theme: ThemeName, dark: Boolean): List<Known> {
+    val colors = colorSchemeFor(theme, dark).colors()
+    val pairs = TEXT_PAIRS.map { it to TEXT } + (("outline" to "surface") to LINE)
+    return pairs.mapNotNull { (pair, minimum) ->
+      val (front, back) = pair
+      val ratio = ratio(colors.getValue(front), colors.getValue(back))
+      if (ratio < minimum) Known(theme, dark, front, back, rounded(ratio)) else null
+    }
   }
 
   private fun rounded(ratio: Double) = "%.2f".format(Locale.ROOT, ratio).toDouble()
