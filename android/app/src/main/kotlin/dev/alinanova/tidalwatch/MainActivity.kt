@@ -65,42 +65,47 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    val container = (application as TidalWatchApp).container
-    val splashes = container.splashes
+    val opened = (application as TidalWatchApp).container.opened
     setContent {
-      val look by shellModel.look.collectAsStateWithLifecycle()
-      // Every screen's state, so that no tab is ever shown empty, or as it last was.
-      val home = homeModel.state.collectAsStateWithLifecycle()
-      val log = logModel.state.collectAsStateWithLifecycle()
-      val history = historyModel.state.collectAsStateWithLifecycle()
-      val settings = settingsModel.state.collectAsStateWithLifecycle()
-      val tipsCard = tipsCardModel.state.collectAsStateWithLifecycle()
-      val tipsSettings = tipsSettingsModel.state.collectAsStateWithLifecycle()
-      // A delete that was cut short is finished before anything is shown.
-      val opened by container.opened.collectAsStateWithLifecycle()
-      val ready by remember {
-        derivedStateOf {
-          opened &&
-              listOf(home, log, history, settings, tipsCard, tipsSettings).all { it.value != null }
-        }
+      // A delete that was cut short is finished before anything is read, so that nothing deleted is
+      // shown, not even for a moment.
+      val isOpened by opened.collectAsStateWithLifecycle()
+      if (isOpened) App() else AppShell(null, Tab.HOME, {}, 0) {}
+    }
+  }
+
+  @Composable
+  private fun App() {
+    val splashes = (application as TidalWatchApp).container.splashes
+    val look by shellModel.look.collectAsStateWithLifecycle()
+    // Every screen's state, so that no tab is ever shown empty, or as it last was.
+    val home = homeModel.state.collectAsStateWithLifecycle()
+    val log = logModel.state.collectAsStateWithLifecycle()
+    val history = historyModel.state.collectAsStateWithLifecycle()
+    val settings = settingsModel.state.collectAsStateWithLifecycle()
+    val tipsCard = tipsCardModel.state.collectAsStateWithLifecycle()
+    val tipsSettings = tipsSettingsModel.state.collectAsStateWithLifecycle()
+    val ready by remember {
+      derivedStateOf {
+        listOf(home, log, history, settings, tipsCard, tipsSettings).all { it.value != null }
       }
-      val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
-      val splashCount by splashes.count.collectAsStateWithLifecycle()
-      AppShell(look.takeIf { ready }, tab, shellModel.shell::select, splashCount) { shown ->
-        when (shown) {
-          Tab.HOME ->
-              home.value?.let { HomeScreen(it, ::onHomeEvent, tips = { HomeTips(tipsCard.value) }) }
-          Tab.LOG -> log.value?.let { LogScreen(it, logModel::onEvent) }
-          Tab.HISTORY -> history.value?.let { HistoryScreen(it, ::onHistoryEvent) }
-          Tab.SETTINGS ->
-              settings.value?.let {
-                SettingsScreen(
-                    it,
-                    settingsModel::onEvent,
-                    slots = settingsSlots(tipsSettings.value),
-                )
-              }
-        }
+    }
+    val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
+    val splashCount by splashes.count.collectAsStateWithLifecycle()
+    AppShell(look.takeIf { ready }, tab, shellModel.shell::select, splashCount) { shown ->
+      when (shown) {
+        Tab.HOME ->
+            home.value?.let { HomeScreen(it, ::onHomeEvent, tips = { HomeTips(tipsCard.value) }) }
+        Tab.LOG -> log.value?.let { LogScreen(it, logModel::onEvent) }
+        Tab.HISTORY -> history.value?.let { HistoryScreen(it, ::onHistoryEvent) }
+        Tab.SETTINGS ->
+            settings.value?.let {
+              SettingsScreen(
+                  it,
+                  settingsModel::onEvent,
+                  slots = settingsSlots(tipsSettings.value),
+              )
+            }
       }
     }
   }

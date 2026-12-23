@@ -1,9 +1,12 @@
 package dev.alinanova.tidalwatch.ui.settings
 
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -74,6 +77,24 @@ class SettingsScreenTest {
   private fun inDialog(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
 
   private fun top(text: String) = node(text).fetchSemanticsNode().boundsInRoot.top
+
+  @Test
+  fun `deleting everything takes what was typed and not saved with it`() {
+    val typed: @Composable () -> Unit = {
+      var taps by remember { mutableIntStateOf(0) }
+      TextButton({ taps++ }) { Text("Typed $taps") }
+    }
+    show(slots = mapOf(SettingsSlot.TIPS to typed))
+    tap("Typed 0")
+    state = state.copy(askingToDelete = true)
+    inDialog("Keep it").performClick()
+    node("Typed 1").assertExists()
+
+    inDialog(DELETE).performClick()
+
+    node("Typed 0").assertExists()
+    assertEquals(SettingsEvent.DeleteConfirmed, events.last())
+  }
 
   @Test
   fun `the cards come in the web app's order, with the version under them`() {

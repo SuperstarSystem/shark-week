@@ -8,9 +8,11 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.autofill.ContentDataType
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,10 +27,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.ui.log.NoCharacterWithCtrl
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,7 +57,7 @@ private val NO_KEY = TipsSettingsState(hasKey = false, onOpen = false, TipsModel
 
 /** The "Tips from Claude" card: what it shows, what it sends and what it keeps to itself. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "en-rUS-w411dp-h2000dp")
+@Config(qualifiers = "en-rUS-w411dp-h2000dp", shadows = [NoCharacterWithCtrl::class])
 class TipsSettingsCardTest {
   @get:Rule val compose = createComposeRule()
 
@@ -178,6 +184,24 @@ class TipsSettingsCardTest {
     node("Save key").performClick()
 
     assertEquals(emptyList<String>(), saved)
+  }
+
+  @Test
+  @OptIn(ExperimentalTestApi::class)
+  fun `undo does not bring a saved or removed key back`() {
+    show(NO_KEY.copy(hasKey = true))
+    for (button in listOf("Save key", "Remove key")) {
+      saved.clear()
+      field().performTextInput(MARKER)
+      node(button).performClick()
+      saved.clear()
+
+      field().performClick()
+      field().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Z) } }
+      node("Save key").performClick()
+
+      assertEquals(button, emptyList<String>(), saved)
+    }
   }
 
   @Test

@@ -7,7 +7,11 @@ import dev.alinanova.tidalwatch.core.tips.buildSummary
 import dev.alinanova.tidalwatch.core.tips.tipsRequestText
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -121,6 +125,46 @@ class TipsTest {
     assertEquals(TipsState(true, false, "", null), state())
     get()
     assertFalse("One." in client.asked.last().text)
+  }
+
+  @Test
+  fun `the first tips of a new day do not go under yesterday's`() = bench {
+    withKey().get()
+    reply("One.")
+    day.value = TODAY.plusDays(1)
+    get()
+
+    reply("Two.")
+
+    assertEquals("Two.", state().tips)
+  }
+
+  @Test
+  fun `an answer that comes after midnight is kept for the new day`() = bench {
+    withKey().get()
+    day.value = TODAY.plusDays(1)
+
+    reply("One.")
+
+    assertEquals("One.", state().tips)
+    assertEquals(TODAY.plusDays(1), kept().date)
+  }
+
+  @Test
+  fun `a tips file that could not be read is looked at again`() = bench {
+    withKey()
+    val file = File(context.noBackupFilesDir, TIPS_FILE_NAME)
+    check(file.mkdirs())
+    var shown: String? = null
+    scope.launch { tips.state.collect { shown = it.tips } }
+    delay(100.milliseconds)
+    assertEquals("", shown)
+
+    check(file.delete())
+    store.keep(TODAY, "One.")
+    delay(5.seconds)
+
+    assertEquals("One.", shown)
   }
 
   @Test

@@ -2,10 +2,12 @@ package dev.alinanova.tidalwatch.ui.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.alinanova.tidalwatch.R
@@ -58,11 +60,12 @@ private fun KeyEntry(
 ) {
   // Plain remember, never the saveable kind: that would put the key in saved state. So what is
   // typed is gone after a rotation.
-  val typed = remember { TextFieldState() }
+  // It is replaced, not cleared: a cleared one could undo that and bring the key back.
+  var typed by remember { mutableStateOf(TextFieldState()) }
   val save = {
     if (typed.text.isNotBlank()) {
       onSaveKey(typed.text.toString())
-      typed.clearText()
+      typed = TextFieldState()
     }
   }
   val hint = if (hasKey) R.string.settings_key_saved_hint else R.string.settings_key_hint
@@ -71,7 +74,7 @@ private fun KeyEntry(
     TidalOutlinedButton(save) { Text(stringResource(R.string.settings_key_save)) }
     TidalOutlinedButton(
         {
-          typed.clearText()
+          typed = TextFieldState()
           onRemove()
         },
         enabled = hasKey,

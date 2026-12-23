@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +27,8 @@ import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.tips.TipsSentence
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+
+private const val BUSY_CONTAINER_ALPHA = 0.12f
 
 /**
  * The web app's "Tips" card, for Home's tips slot. It draws nothing without a saved key. What
@@ -52,6 +55,13 @@ fun TipsCard(
           onGet,
           Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
           enabled = !state.busy,
+          // Material's own are too faint to read, and the words say that a request is under way.
+          colors =
+              ButtonDefaults.buttonColors(
+                  disabledContainerColor =
+                      MaterialTheme.colorScheme.primary.copy(alpha = BUSY_CONTAINER_ALPHA),
+                  disabledContentColor = MaterialTheme.colorScheme.onSurface,
+              ),
       ) {
         Text(stringResource(buttonWords(state)))
       }

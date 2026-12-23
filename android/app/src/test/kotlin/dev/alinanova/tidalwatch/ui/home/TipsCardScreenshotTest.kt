@@ -75,6 +75,7 @@ class TipsCardScreenshotTest(private val shot: Shot) {
         listOf(
             Shot("before", ask),
             Shot("busy", ask.copy(busy = true)),
+            Shot("busy-classic-dark", ask.copy(busy = true), dark = true),
             Shot("told", told),
             Shot("failed", failed),
             Shot("waiting", waiting),

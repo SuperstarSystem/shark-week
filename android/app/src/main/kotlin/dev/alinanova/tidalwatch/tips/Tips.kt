@@ -4,14 +4,19 @@ import dev.alinanova.tidalwatch.core.tips.TipsSentence
 import dev.alinanova.tidalwatch.core.tips.TipsState
 import dev.alinanova.tidalwatch.ui.common.Writes
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.launch
+
+private val READ_AGAIN = 1.seconds
 
 /**
  * The tips from Claude: asked for by a tap or once a day on opening, kept for the rest of the day.
@@ -26,7 +31,7 @@ internal class Tips(
     private val stores: TipsStores,
     private val today: Flow<LocalDate>,
     private val writes: Writes,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) {
   private val slot = RequestSlot(scope)
 
@@ -34,8 +39,12 @@ internal class Tips(
       combine(
               stores.keys.hasKey,
               slot.progress,
-              // A file that cannot be read shows as no tips.
-              stores.tips.kept.catch { emit(KeptTips()) },
+              // A file that cannot be read shows as no tips, and is looked at again.
+              stores.tips.kept.retryWhen { _, _ ->
+                emit(KeptTips())
+                delay(READ_AGAIN)
+                true
+              },
               today,
           ) { hasKey, progress, kept, day ->
             val sentence = progress.said?.takeIf { it.day == day }?.sentence
@@ -50,14 +59,24 @@ internal class Tips(
     if (!worked) say(claim, TipsSentence.WENT_WRONG)
   }
 
-  /** For each time the app is opened. It asks at most once a day, and only if that is on. */
-  fun onOpened() = slot.start { claim ->
-    var asking = false
-    val failure = failureOf {
-      send(claim) { day -> stores.openingQuestion(day).also { asking = it != null } }
+  /**
+   * For each time the app is opened. It asks at most once a day, and only if that is on. The place
+   * for a request is taken only when there may be one, so that a tap meanwhile is not lost.
+   */
+  fun onOpened() {
+    scope.launch {
+      var mayAsk = false
+      failureOf { mayAsk = stores.mayAskOnOpening(today.first()) }
+      if (!mayAsk) return@launch
+      slot.start { claim ->
+        var asking = false
+        val failure = failureOf {
+          send(claim) { day -> stores.openingQuestion(day).also { asking = it != null } }
+        }
+        // A failure before anything was to be sent is left unsaid: tips on opening may be off.
+        if (failure != null && asking) say(claim, TipsSentence.OPENING_FAILED)
+      }
     }
-    // A failure before anything was to be sent is left unsaid: tips on opening may be off.
-    if (failure != null && asking) say(claim, TipsSentence.OPENING_FAILED)
   }
 
   /** "Save key". A blank field is ignored. If the save fails, there is simply no new key. */
@@ -76,6 +95,8 @@ internal class Tips(
     slot.abandon()
     writes.write {
       failureOf { stores.keys.remove() }
+      // Again, for a request that was started since and read the key before it went.
+      slot.abandon()
       failureOf { stores.tips.clearTips() }
       failureOf { stores.settings.update { it.copy(tipsOnOpen = false) } }
     }

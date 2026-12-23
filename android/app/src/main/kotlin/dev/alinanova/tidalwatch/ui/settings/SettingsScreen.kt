@@ -13,6 +13,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,6 +35,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     slots: Map<SettingsSlot, @Composable () -> Unit> = emptyMap(),
 ) {
+  // Goes up with each delete, and what was typed but not saved, such as a key, goes with it.
+  var deletes by remember { mutableIntStateOf(0) }
   Column(
       modifier.fillMaxSize().verticalScroll(rememberScrollState()),
       horizontalAlignment = Alignment.CenterHorizontally,
@@ -41,8 +48,10 @@ fun SettingsScreen(
       ThemeCard(state.theme, onEvent)
       TideCard(state.tide, onEvent)
       HeadsUpCard(state.headsUpDays, onEvent, extra = slots[SettingsSlot.HEADS_UP])
-      GearCard(state.gear, state.selectedGear, onEvent)
-      slots[SettingsSlot.TIPS]?.invoke()
+      key(deletes) {
+        GearCard(state.gear, state.selectedGear, onEvent)
+        slots[SettingsSlot.TIPS]?.invoke()
+      }
       slots[SettingsSlot.APP_LOCK]?.invoke()
       DataCard(onEvent, extra = slots[SettingsSlot.YOUR_DATA])
       Text(
@@ -55,5 +64,10 @@ fun SettingsScreen(
       )
     }
   }
-  if (state.askingToDelete) DeleteSheet(onEvent)
+  if (state.askingToDelete) {
+    DeleteSheet({
+      if (it == SettingsEvent.DeleteConfirmed) deletes++
+      onEvent(it)
+    })
+  }
 }

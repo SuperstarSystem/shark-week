@@ -36,6 +36,10 @@ internal suspend fun TipsStores.tapQuestion(today: LocalDate): Question? {
   return question(key, today, tips.kept.first().tipsOn(today))
 }
 
+/** A first look at whether opening the app is to send anything. [openingQuestion] decides. */
+internal suspend fun TipsStores.mayAskOnOpening(today: LocalDate): Boolean =
+    settings.settings.first().tipsOnOpen && tips.kept.first().openedOn != today
+
 /**
  * What opening the app sends, or null when nothing is to be sent. [today] is marked by the time
  * this returns, so that whatever happens next there is no second request today.
