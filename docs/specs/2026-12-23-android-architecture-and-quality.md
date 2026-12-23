@@ -1,6 +1,6 @@
 # Tidal Watch for Android: architecture and quality bar
 
-Status: draft, 23 Dec 2026, waiting for the maintainer's approval. It adds to `DESIGN.md` and
+Status: approved by the maintainer on 23 Dec 2026, including the four decisions in section 7. It adds to `DESIGN.md` and
 `HANDOFF.md`; it does not change any product decision. Where they disagree, they win.
 
 Versions named here were looked up on 23 Dec 2026 (Google's Maven repository and Maven
@@ -22,6 +22,10 @@ the layers inside `:app` are kept apart by packages and by architecture tests.
 |---|---|---|
 | `:core` | Kotlin on the JVM, no Android | Data shapes, prediction, patterns, tide level, heads-up and check-in decisions, tips summary and instructions, built-in lists and messages, backup format, repository interfaces |
 | `:app` | Android application | Screens, theme, Room, DataStore, WorkManager, notifications, key storage, lock, backup files, the tips request |
+
+Debug builds use the app ID `dev.alinanova.tidalwatch.debug`, so a debug build can sit beside
+the real app on a phone and can never replace it or touch its data. The release ID stays
+`dev.alinanova.tidalwatch`, for ever.
 
 ### Packages
 
@@ -111,11 +115,14 @@ tools run at build time only. None of them ships inside the app.
 | Secrets | gitleaks (8.30.1) | A key or password in a commit |
 | Workflows | actionlint (1.7.12) | Mistakes in GitHub Actions files |
 
-To check in the skeleton plan with a small experiment, before relying on them: that detekt
-1.23.8 accepts Kotlin 2.5.0 (if not, use ktlint through Spotless and Android Lint alone), and
-that Robolectric 4.18.1 runs against API 36.
+To check with a small experiment before relying on them: that detekt 1.23.8 accepts Kotlin
+2.5.0 (plan 2; if not, use ktlint through Spotless and Android Lint alone), and that
+Robolectric 4.18.1 runs against API 36 (plan 6, its first user).
 
-The bar is written down in `android/CONSTRAINTS.md` by the skeleton plan: the gates, the
+Android Lint's `GradleDependency` and `AndroidGradlePluginVersion` checks are informational,
+not errors: they fire when a newer version is published, with no change in the code.
+
+The bar is written down in `android/CONSTRAINTS.md` by plan 2: the gates, the
 floors, and the rule that a worker never lowers one to get to green.
 
 ## 5. Reviews
