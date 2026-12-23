@@ -5,8 +5,10 @@ import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
 
 internal const val DATABASE_NAME = "tidalwatch.db"
 
@@ -14,10 +16,36 @@ internal const val DATABASE_NAME = "tidalwatch.db"
  * The logs. A change to a table needs a higher version, a migration and a test of it. The schema of
  * each version is exported to `app/schemas`.
  */
-@Database(entities = [SharkWeekEntity::class], version = 1, exportSchema = true)
-@ColumnTypeConverters(DateConverters::class)
+@Database(
+    entities =
+        [
+            SharkWeekEntity::class,
+            DayLogEntity::class,
+            DaySymptomEntity::class,
+            NotStartEntity::class,
+        ],
+    version = 1,
+    exportSchema = true,
+)
+@ColumnTypeConverters(DateConverters::class, FlowConverters::class)
 internal abstract class AppDatabase : RoomDatabase() {
   abstract fun sharkWeekDao(): SharkWeekDao
+
+  abstract fun dayLogDao(): DayLogDao
+
+  abstract fun daySymptomDao(): DaySymptomDao
+
+  abstract fun notStartDao(): NotStartDao
+}
+
+/**
+ * Room lets the last writes be lost if the phone loses power. A tap that was saved has to stay
+ * saved, and this app writes too little for the difference in speed to show.
+ */
+private object SyncEveryWrite : RoomDatabase.Callback() {
+  override suspend fun onOpen(connection: SQLiteConnection) {
+    connection.execSQL("PRAGMA synchronous = FULL")
+  }
 }
 
 /**
@@ -30,4 +58,5 @@ internal fun appDatabase(
 ): AppDatabase =
     Room.databaseBuilder<AppDatabase>(context.applicationContext, DATABASE_NAME)
         .setDriver(driver)
+        .addCallback(SyncEveryWrite)
         .build()

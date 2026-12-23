@@ -106,6 +106,18 @@ A comment mark in a string inside a string template can hide the code after it, 
 also has braces, a line break or a string two levels deep.
 They read Kotlin only, so production code must be Kotlin, not Java.
 
+## Database schema
+
+Schema version 1 may be on a phone once a build is handed out. From then on:
+
+- A schema change raises the version of `AppDatabase`, adds a migration and adds a test of that
+  migration with `MigrationTestHelper`, starting from the exported schema.
+- Never use a destructive fallback (`fallbackToDestructiveMigration` and its kin): it deletes what
+  the user logged.
+- A released schema file in `app/schemas` is never edited. The build writes the current version's
+  file again each time, so `SchemaTest` pins its identity hash: a changed entity fails there. Pin
+  each new version's hash beside the old ones and do not replace them.
+
 ## Permissions
 
 `ManifestTest` checks the merged manifests of the debug and the release build against one
