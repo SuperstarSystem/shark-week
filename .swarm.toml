@@ -13,5 +13,9 @@ kind = "claude"
 [coordinator]
 name = "coordinator"
 
+[forge]
+remote = "origin"
+push_on_merge = true   # swarmd pushes main to GitHub after each merge; it never forces
+
 [scheduler]
 managed = true   # swarmd spawns submitted plans, reaps on swarm done, shares slots

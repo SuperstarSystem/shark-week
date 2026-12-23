@@ -46,7 +46,9 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
 
 ## Git
 
-- Sessions do not push. The maintainer pushes `main` and owns everything on GitHub.
+- Sessions do not push. swarmd pushes `main` to `origin` after each merge (`[forge]` in
+  `.swarm.toml`), and a push to `main` goes live on the Pages site at once. Worker branches
+  are never pushed. The maintainer owns everything else on GitHub.
 - `origin/main` moves underneath the Android work. Run `git fetch origin` before starting a
   job and before merging, and bring `origin/main` in with a merge. Never rebase or rewrite
   `main`.
