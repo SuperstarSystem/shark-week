@@ -100,7 +100,7 @@ tools run at build time only. None of them ships inside the app.
 |---|---|---|
 | Formatting | Spotless (8.12.0) with ktfmt (0.64) | Style arguments; noisy diffs |
 | Code smells | detekt (1.23.8), with the Compose rules set (0.7.0) | Long or tangled functions, unsafe calls, Compose mistakes |
-| Android mistakes | Android Lint (part of the Android Gradle Plugin), warnings as errors | Wrong API use, missing translations of meaning, accessibility, backup rules |
+| Android mistakes | Android Lint (part of the Android Gradle Plugin), warnings as errors | Wrong API use, accessibility gaps, mistakes in the backup rules |
 | Architecture | Konsist (0.18.1) tests | The five rules of dependency in section 2 |
 | Coverage | Kover (0.9.11) with a floor | Untested logic. Floor: 90% of lines in `:core`, 70% in `:app` outside composables |
 | Dependencies | dependency-guard (0.5.0) | A new or changed library in the release app shows up as a diff to a committed list |
