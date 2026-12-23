@@ -150,9 +150,9 @@ manifest asks for fails too.
   A test result from Gradle's cache records nothing anew, so `mise run screenshots` reruns the tests.
 - The same pixels: the device is pinned (Pixel 10 size, 420 dpi, US English) and Robolectric's
   native graphics mode is set on each screenshot test. The drawing code comes with Robolectric's
-  Android jar and the fonts with its `nativeruntime-dist-compat` library, not from the machine. A picture recorded in one worktree matched
-  exactly in a second, clean one on the same machine, with the build cache off. GitHub's runner has
-  not been compared: another processor could round soft edges differently. If it does, loosen the
-  comparator only as far as the measured difference.
+  Android jar and the fonts with its `nativeruntime-dist-compat` library, not from the machine. A
+  picture recorded in one worktree matched exactly in a second, clean one on the same machine, with
+  the build cache off. GitHub's runner has not been compared: another processor could round soft
+  edges differently. If it does, loosen the comparator only as far as the measured difference.
 - differ 0.3.0: the comparator that Roborazzi brings, declared to set it to an exact match.
 - Gradle's 2 GB heap was enough; it is unchanged.
