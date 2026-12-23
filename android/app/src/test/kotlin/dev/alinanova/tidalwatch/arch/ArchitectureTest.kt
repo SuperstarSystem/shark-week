@@ -22,8 +22,13 @@ class ArchitectureTest {
       assertTrue("Konsist found no files in :$module", moduleFiles.isNotEmpty())
 
       // Konsist reads Kotlin only, so a Java file would slip past every rule below.
-      val sources = File(moduleFiles.first().path.substringBefore("/src/main/"), "src/main")
-      val java = sources.walk().filter { it.extension == "java" }.toList()
+      val sources = File(moduleFiles.first().path.substringBefore("/src/main/"), "src")
+      val java =
+          sources
+              .listFiles()
+              .orEmpty()
+              .filterNot { it.name.startsWith("test") || it.name.startsWith("androidTest") }
+              .flatMap { sourceSet -> sourceSet.walk().filter { it.extension == "java" } }
       assertTrue("The rules cannot read Java; write these in Kotlin: $java", java.isEmpty())
     }
   }
