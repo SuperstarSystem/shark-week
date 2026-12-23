@@ -22,6 +22,7 @@ import dev.alinanova.tidalwatch.ui.home.HomeScreen
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
 import dev.alinanova.tidalwatch.ui.log.LogScreen
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.settings.SettingsScreen
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.AppShell
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
@@ -68,8 +69,7 @@ class MainActivity : ComponentActivity() {
           Tab.HOME -> home.value?.let { HomeScreen(it, ::onHomeEvent) }
           Tab.LOG -> log.value?.let { LogScreen(it, logModel::onEvent) }
           Tab.HISTORY -> history.value?.let { HistoryScreen(it, ::onHistoryEvent) }
-          // The screen of this tab is still empty.
-          Tab.SETTINGS -> Unit
+          Tab.SETTINGS -> settings.value?.let { SettingsScreen(it, settingsModel::onEvent) }
         }
       }
     }

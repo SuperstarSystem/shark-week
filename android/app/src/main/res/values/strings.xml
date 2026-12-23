@@ -96,4 +96,20 @@
         <item quantity="one">%1$d day after the one before</item>
         <item quantity="other">%1$d days after the one before</item>
     </plurals>
+    <string name="button_keep">Keep it</string>
+    <string name="button_delete_everything">Delete everything</string>
+    <string name="settings_theme_title">Colour theme</string>
+    <string name="settings_tide_title">Tide background</string>
+    <string name="settings_tide_toggle">Gentle waves behind the screen</string>
+    <string name="settings_tide_about">They stay calm when shark week is far off and get taller and faster as it gets closer.</string>
+    <string name="settings_heads_up_title">Heads-up</string>
+    <string name="settings_heads_up_days">Heads-up this many days before</string>
+    <string name="settings_gear_title">Things I wear or use</string>
+    <string name="settings_gear_about">Optional. Only used to make tips fit you.</string>
+    <string name="settings_gear_add_hint">Add your own</string>
+    <string name="settings_data_title">Your data</string>
+    <string name="settings_data_about">Everything stays on this phone. Nothing is uploaded.</string>
+    <string name="settings_version">App version %1$s</string>
+    <string name="ask_delete_title">Delete everything?</string>
+    <string name="ask_delete_intro">All logs, settings and your key will be removed from this phone. This cannot be undone. Maybe save a backup first.</string>
 </resources>

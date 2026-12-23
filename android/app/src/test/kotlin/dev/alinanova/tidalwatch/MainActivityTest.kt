@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
+import dev.alinanova.tidalwatch.core.model.Settings
+import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.history.fullDate
 import java.time.Duration
 import java.time.LocalDate
@@ -77,6 +79,8 @@ class MainActivityTest {
 
   private fun history(): History = runBlocking { container.logs.history.first() }
 
+  private fun settings(): Settings = runBlocking { container.settings.settings.first() }
+
   /** The day of the calendar with this date. */
   private fun calendarDay(date: LocalDate) =
       compose.onNode(hasContentDescription(fullDate(date, Locale.US), substring = true))
@@ -105,6 +109,19 @@ class MainActivityTest {
     compose.onNodeWithContentDescription("Previous month").performClick()
 
     calendarDay(LocalDate.now().minusMonths(1).withDayOfMonth(1)).assertExists()
+  }
+
+  @Test
+  fun `Settings' events reach its view model, and its question shows`() {
+    openTab("Settings")
+
+    compose.onNodeWithText("Ocean").performScrollTo().performClick()
+    compose.waitUntil(TIMEOUT_MILLIS) { settings().theme == ThemeName.OCEAN }
+    compose.onNodeWithText("Delete everything").performScrollTo().performClick()
+    compose.onNodeWithText("Keep it").performClick()
+
+    compose.onNodeWithText("Keep it").assertDoesNotExist()
+    assertEquals(ThemeName.OCEAN, settings().theme)
   }
 
   @Test

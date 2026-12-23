@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -17,13 +18,15 @@ fun TidalTheme(
     content: @Composable () -> Unit,
 ) {
   val colors =
-      if (theme == ThemeName.WALLPAPER) {
-        val context = LocalContext.current
-        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-      } else {
-        colorSchemeFor(theme, dark)
-      }
+      if (theme == ThemeName.WALLPAPER) wallpaperColorScheme(dark) else colorSchemeFor(theme, dark)
   CompositionLocalProvider(LocalFlowColors provides FixedFlowColors) {
     MaterialTheme(colorScheme = colors, content = content)
   }
+}
+
+/** The colours the phone takes from its wallpaper. */
+@Composable
+internal fun wallpaperColorScheme(dark: Boolean): ColorScheme {
+  val context = LocalContext.current
+  return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 }
