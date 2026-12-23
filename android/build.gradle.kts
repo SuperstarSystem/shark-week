@@ -4,6 +4,7 @@ plugins {
   // Applied to the root and to each module. The Android and Kotlin plugins above and below must be
   // loaded in this same block, so that it can see their classes.
   alias(libs.plugins.dependency.analysis)
+  alias(libs.plugins.dependency.guard) apply false
   alias(libs.plugins.detekt) apply false
   alias(libs.plugins.kotlin.compose) apply false
   alias(libs.plugins.kotlin.jvm) apply false

@@ -4,6 +4,7 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.dependency.analysis)
+  alias(libs.plugins.dependency.guard)
   alias(libs.plugins.detekt)
   alias(libs.plugins.kover)
 }
@@ -114,6 +115,11 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
   }
 }
+
+// What ships in the release app, as a committed list: app/dependencies/releaseRuntimeClasspath.txt.
+dependencyGuard { configuration("releaseRuntimeClasspath") }
+
+tasks.named { it == "check" }.configureEach { dependsOn("dependencyGuard") }
 
 dependencies {
   detektPlugins(libs.compose.rules.detekt)
