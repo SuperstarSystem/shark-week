@@ -22,6 +22,17 @@ suspend fun LogRepository.toggleSymptom(day: LocalDate, name: String) =
       log.copy(symptoms = if (had) log.symptoms - name else log.symptoms + name)
     }
 
+/** Logs a symptom for the day, or leaves it logged: it is never taken off. */
+suspend fun LogRepository.addSymptom(day: LocalDate, name: String) =
+    updateDay(day) {
+      val log = it ?: blankDay(day)
+      if (name in log.symptoms) log else log.copy(symptoms = log.symptoms + name)
+    }
+
+/** Keeps the note as typed, and the rest of the day as it is. */
+suspend fun LogRepository.saveNote(day: LocalDate, note: String) =
+    updateDay(day) { (it ?: blankDay(day)).copy(note = note) }
+
 /**
  * What follows a change to [day], in the same place in the queue of saves: a splash if the day is
  * still logged. Gives the history with the change in it.

@@ -5,6 +5,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
+import dev.alinanova.tidalwatch.ui.log.LogViewModel
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
 import java.time.LocalDate
 
@@ -20,5 +21,12 @@ fun AppContainer.shellFactory(showLogDay: (LocalDate) -> Unit): ViewModelProvide
 fun AppContainer.homeFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
     HomeViewModel(logs, settings, today, writes, splashes, createSavedStateHandle())
+  }
+}
+
+/** Makes Log's view model. */
+fun AppContainer.logFactory(): ViewModelProvider.Factory = viewModelFactory {
+  initializer {
+    LogViewModel(logs, settings, today, writes, splashes, createSavedStateHandle())
   }
 }
