@@ -40,9 +40,9 @@ The purpose and the rules do not change. They come from `CLAUDE.md` and are the 
 - **Background work:** WorkManager (Android's scheduler for jobs that must survive restarts).
 - **Dates:** `java.time.LocalDate`. A date is a calendar day with no time zone, the same idea
   as the `YYYY-MM-DD` strings in the web app.
-- **Minimum Android version:** Android 16 (API 36). The Pixel 6 test phone stops at Android 17,
-  so this sits one version below it. A high minimum means less code for old phones.
-  To confirm once we know which Pixel the user has.
+- **Minimum Android version (decided):** Android 16 (API 36). The user's phone is a Pixel 10
+  and the test phone is a Pixel 6, which stops at Android 17. Both run the app. A high minimum
+  means less code for old phones.
 - **No** analytics, crash reporting, ads, accounts or third-party services of any kind.
 
 ### Two parts ("modules")
@@ -72,7 +72,7 @@ Built-in symptoms and gear suggestions stay as fixed lists in `core`, same as to
 
 ### Settings (DataStore)
 
-Heads-up days (1 to 7, default 3), reminders on/off, the date last reminded about, chosen
+Heads-up days (1 to 7, default 3), reminders on/off, hide reminder text on the lock screen, the date last reminded about, chosen
 Claude model, "include my notes", app lock on/off, backup folder, last backup date.
 
 ### The API key
@@ -162,7 +162,8 @@ if any word from the never-show list appears. The tips instructions carry the sa
 - **Check-in reminders:** a gentle nudge to log during shark week, and optionally now and
   then outside it, to catch aches and moods before and after. Separate on/off switch, run by
   the same daily check.
-- **OPEN:** hide the reminder text on the lock screen? The messages are already discreet.
+- **Lock screen (decided):** reminder text shows on the lock screen by default, since the
+  messages are already discreet. A switch in Settings hides it.
 
 ## 8. Claude tips
 
@@ -185,8 +186,10 @@ if any word from the never-show list appears. The tips instructions carry the sa
 - **Manual:** "Save a backup" and "Load a backup" as today.
 - **Moving from the web app:** the new app reads the web app's backup file directly, and
   ignores the key inside it. The user taps "Save a backup" in the old app and "Load a backup" in the new one.
-- **OPEN:** Android can also include app data in the phone's Google backup. On: data survives
-  a lost phone with no effort. Off: nothing ever leaves the phone. This is the user's call.
+- **Phone backup (decided: on):** the app's data is included in the phone's own Google
+  backup, so it survives a lost or replaced phone with no effort. On a Pixel this backup is
+  locked with the phone's screen lock. The stored API key is left out, because it cannot be
+  unlocked on a different phone; the app simply asks for it again.
 
 ## 10. Building and installing
 
@@ -194,13 +197,14 @@ if any word from the never-show list appears. The tips instructions carry the sa
   in its own `android/` folder. The web app's files stay at the top level, where GitHub Pages
   serves them, until the web app is retired. The project is public, so the code is public too;
   no data, keys or personal notes ever go in it.
-- **OPEN:** the app's permanent ID (looks like `dev.example.tidalwatch`). It can never change
-  after the first install without losing data.
+- **The app's permanent ID (decided):** `dev.alinanova.tidalwatch`. It matches the developer
+  account that signs and registers the app. It can never change after the first install
+  without losing data. Users do not normally see it.
 - Each release: GitHub builds the app, runs every test, signs it, and attaches the APK to a release.
 - The user's phone gets it through Obtainium (an app that installs and updates straight from
   GitHub releases), or by downloading the APK.
-- **Signing key:** made once, stored as a GitHub secret, with a second copy kept somewhere
-  safe offline. Losing it means uninstalling to update, which is another reason for automatic backups.
+- **Signing key:** made once and owned by the developer account holder, who keeps a copy
+  somewhere safe offline. A copy is stored as a GitHub secret only so GitHub can build releases. Losing it means uninstalling to update, which is another reason for automatic backups.
 - **Google's developer verification:** reported to apply worldwide from January 2027. Plan:
   register a free "limited distribution" account and authorise the user's phone. Check Google's
   own page before the first release.
@@ -237,14 +241,11 @@ Most checking needs no phone, so work can be verified wherever it happens.
 
 ## 14. Open decisions, in one place
 
-1. The app's permanent ID.
-2. Google phone backup: on or off.
-3. Lock-screen reminders: show or hide the text.
-4. Anything the user wants added or dropped while everything is being rebuilt anyway.
-5. The name: check "Tidal Watch" against TIDAL (the music app) before any public launch.
+1. Anything the user wants added or dropped while everything is being rebuilt anyway.
 
-Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project; minimum Android 16 (to confirm
-against the user's phone).
+Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project;
+minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, with a switch to hide it; the name is "Tidal Watch"
+(before any public launch, check app stores for another tracker using the name).
 
 ## 15. Look and feel preferences from the app's user (from the web-app chat, 22 Dec 2026)
 
