@@ -9,7 +9,11 @@ Read before any work:
 - `HANDOFF.md`: the product rules (section 2), the decisions, the shape of the code, how to
   prove the Android app matches the web app, and the traps.
 - `DESIGN.md`: every product and technical decision. It wins on what to build.
-- `index.html`, `sw.js`: they win on exact behaviour and wording.
+- `index.html`, `sw.js`: the web app is a prototype. It shows what the app is meant to do and
+  the wording used so far; it is a reference, not a source of truth (the maintainer,
+  23 Dec 2026). Where Android's conventions, current documentation or good sense point
+  elsewhere, do the better thing and note the difference in `DESIGN.md`. This replaces what
+  `HANDOFF.md` says about the web app winning on exact behaviour.
 
 Where `HANDOFF.md` and this file differ on process (planning, branches, reviews, merging,
 which files swarm keeps at the top level), this file wins. On the product, `HANDOFF.md`
