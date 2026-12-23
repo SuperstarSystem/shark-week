@@ -20,8 +20,10 @@ import dev.alinanova.tidalwatch.ui.log.LogEvent
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
 import dev.alinanova.tidalwatch.ui.settings.SettingsEvent
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
+import java.io.File
 import java.io.IOException
 import java.time.LocalDate
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +47,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 private val TODAY = LocalDate.parse("2024-03-20")
 
@@ -62,12 +66,18 @@ class DeletionTest {
   private val ran = mutableListOf<String>()
   private val settings = FakeSettingsRepository(Settings(tide = false))
   private val store = ViewModelStore()
+  @get:Rule val folder = TemporaryFolder()
+  private val marker by lazy { File(folder.root, "marker") }
 
   @Before fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
   @After fun resetMain() = Dispatchers.resetMain()
 
   private fun TestScope.writes() = Writes(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+
+  /** On the test's own clock, the marker too. */
+  private fun deletion(writes: Writes, first: List<suspend () -> Unit>) =
+      Deletion(writes, first, { marker }, EmptyCoroutineContext)
 
   private fun step(name: String): suspend () -> Unit = { ran += name }
 
@@ -78,7 +88,7 @@ class DeletionTest {
 
   @Test
   fun `each step runs once, in order, with those added later last`() = runTest {
-    val deletion = Deletion(writes(), listOf(step("logs"), step("settings")))
+    val deletion = deletion(writes(), listOf(step("logs"), step("settings")))
     deletion.add(step("key"))
     deletion.add(step("lock"))
 
@@ -90,7 +100,7 @@ class DeletionTest {
   @Test
   fun `a step that fails does not stop the others, and the answer is false`() = runTest {
     val first = failing("logs", IOException("disk"))
-    val deletion = Deletion(writes(), listOf(first, step("settings")))
+    val deletion = deletion(writes(), listOf(first, step("settings")))
     deletion.add(failing("key", IllegalStateException("keystore")))
     // A step that gives up waiting is a failed step too.
     deletion.add { withTimeout(1.seconds) { delay(2.seconds) } }
@@ -104,7 +114,7 @@ class DeletionTest {
   @Test
   fun `a later step failing is also a failure, and a retry can work`() = runTest {
     var broken = true
-    val deletion = Deletion(writes(), listOf(step("logs")))
+    val deletion = deletion(writes(), listOf(step("logs")))
     deletion.add { if (broken) throw IOException("disk") }
 
     assertFalse(deletion.run())
@@ -114,7 +124,7 @@ class DeletionTest {
 
   @Test
   fun `a caller that is cancelled does not cut the delete short`() = runTest {
-    val deletion = Deletion(writes(), listOf({ delay(1.seconds) }, step("settings")))
+    val deletion = deletion(writes(), listOf({ delay(1.seconds) }, step("settings")))
     val caller = launch { deletion.run() }
     runCurrent()
 
@@ -122,6 +132,58 @@ class DeletionTest {
     advanceUntilIdle()
 
     assertEquals(listOf("settings"), ran)
+  }
+
+  @Test
+  fun `the marker is there while the steps run, and gone after them, failed or not`() = runTest {
+    val seen = mutableListOf<Boolean>()
+    val deletion = deletion(writes(), listOf({ seen += marker.exists() }))
+    deletion.add { throw IOException("disk") }
+
+    assertFalse(deletion.run())
+
+    assertEquals(listOf(true), seen)
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun `a marker that cannot be written does not stop the delete`() = runTest {
+    val nowhere = File(folder.root, "no such folder/marker")
+    val deletion = Deletion(writes(), listOf(step("logs")), { nowhere }, EmptyCoroutineContext)
+
+    assertTrue(deletion.run())
+
+    assertEquals(listOf("logs"), ran)
+  }
+
+  @Test
+  fun `a marker that cannot be removed is a failure`() = runTest {
+    // A folder with something in it cannot be removed as a file.
+    File(marker, "stuck").apply { parentFile!!.mkdirs() }.createNewFile()
+    val deletion = deletion(writes(), listOf(step("logs")))
+
+    assertFalse(deletion.run())
+
+    assertEquals(listOf("logs"), ran)
+  }
+
+  @Test
+  fun `with no marker, finishing deletes nothing`() = runTest {
+    assertTrue(deletion(writes(), listOf(step("logs"))).finishCutShort())
+
+    assertEquals(emptyList<String>(), ran)
+  }
+
+  @Test
+  fun `with a marker, finishing runs every step and removes it`() = runTest {
+    marker.createNewFile()
+    val deletion = deletion(writes(), listOf(step("logs")))
+    deletion.add(step("key"))
+
+    assertTrue(deletion.finishCutShort())
+
+    assertEquals(listOf("logs", "key"), ran)
+    assertFalse(marker.exists())
   }
 
   // With the screens' own view models
@@ -138,7 +200,7 @@ class DeletionTest {
   }
 
   private fun deletionOf(writes: Writes, logs: LogRepository) =
-      Deletion(writes, listOf(logs::deleteEverything, settings::reset))
+      deletion(writes, listOf(logs::deleteEverything, settings::reset))
 
   @Test
   fun `a note and a tap still being saved do not come back`() = runTest {

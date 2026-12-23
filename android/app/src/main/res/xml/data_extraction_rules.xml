@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing is left out. An empty section includes everything. -->
+<!-- These rules leave nothing out: an empty section includes everything. Android itself leaves
+     out the cache and the no-backup folder, where the saved Anthropic key is, from cloud backup
+     and from device transfer, and no rule can bring them in. -->
 <data-extraction-rules>
     <cloud-backup />
     <device-transfer />

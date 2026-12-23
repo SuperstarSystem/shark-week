@@ -1,0 +1,178 @@
+package dev.alinanova.tidalwatch.tips
+
+import dev.alinanova.tidalwatch.core.tips.TipsSentence
+import dev.alinanova.tidalwatch.core.tips.TipsState
+import dev.alinanova.tidalwatch.ui.common.Writes
+import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.launch
+
+private val READ_AGAIN = 1.seconds
+
+/**
+ * The tips from Claude: asked for by a tap or once a day on opening, kept for the rest of the day.
+ * One request at a time, run in [scope] so that leaving Home does not lose it.
+ *
+ * What is sent is put together in the [writes] queue, after every save asked for before; the
+ * request itself runs outside it. Its answer is kept in the queue again, and only if nothing has
+ * removed the key or deleted everything in between.
+ */
+internal class Tips(
+    private val client: TipsClient,
+    private val stores: TipsStores,
+    private val today: Flow<LocalDate>,
+    private val writes: Writes,
+    private val scope: CoroutineScope,
+) {
+  private val slot = RequestSlot(scope)
+
+  val state: Flow<TipsState> =
+      combine(
+              stores.keys.hasKey,
+              slot.progress,
+              // A file that cannot be read shows as no tips, and is looked at again.
+              stores.tips.kept.retryWhen { _, _ ->
+                emit(KeptTips())
+                delay(READ_AGAIN)
+                true
+              },
+              today,
+          ) { hasKey, progress, kept, day ->
+            val sentence = progress.said?.takeIf { it.day == day }?.sentence
+            TipsState(hasKey, progress.busy, kept.tipsOn(day), sentence)
+          }
+          .distinctUntilChanged()
+
+  /** "Get tips" and "More tips". */
+  fun get() = slot.start { claim ->
+    claim.show(Progress())
+    val worked = failureOf { send(claim) { stores.tapQuestion(it) } } == null
+    if (!worked) say(claim, TipsSentence.WENT_WRONG)
+  }
+
+  /**
+   * For each time the app is opened. It asks at most once a day, and only if that is on. The place
+   * for a request is taken only when there may be one, so that a tap meanwhile is not lost.
+   */
+  fun onOpened() {
+    scope.launch {
+      var mayAsk = false
+      failureOf { mayAsk = stores.mayAskOnOpening(today.first()) }
+      if (!mayAsk) return@launch
+      slot.start { claim ->
+        var asking = false
+        val failure = failureOf {
+          send(claim) { day -> stores.openingQuestion(day).also { asking = it != null } }
+        }
+        // A failure before anything was to be sent is left unsaid: tips on opening may be off.
+        if (failure != null && asking) say(claim, TipsSentence.OPENING_FAILED)
+      }
+    }
+  }
+
+  /** "Save key". A blank field is ignored. If the save fails, there is simply no new key. */
+  fun saveKey(text: String) {
+    val key = text.trim()
+    if (key.isEmpty()) return
+    writes.write { failureOf { stores.keys.save(key) } }
+  }
+
+  /**
+   * "Remove key": gives up a request under way, and takes today's tips and tips on opening with the
+   * key. The day of the last automatic request stays, so that saving a key again cannot cause a
+   * second one.
+   */
+  fun removeKey() {
+    slot.abandon()
+    writes.write {
+      failureOf { stores.keys.remove() }
+      // Again, for a request that was started since and read the key before it went.
+      slot.abandon()
+      failureOf { stores.tips.clearTips() }
+      failureOf { stores.settings.update { it.copy(tipsOnOpen = false) } }
+    }
+  }
+
+  /**
+   * The step for "Delete everything". It runs inside the queue, so it calls the stores directly.
+   * The key goes first, so that a request started in the middle finds none or is given up.
+   */
+  suspend fun delete() {
+    val failures =
+        listOfNotNull(
+            failureOf { stores.keys.remove() },
+            failureOf { slot.abandon() },
+            failureOf { stores.tips.clear() },
+        )
+    val first = failures.firstOrNull() ?: return
+    failures.drop(1).forEach(first::addSuppressed)
+    throw first
+  }
+
+  private suspend fun send(
+      claim: RequestSlot.Claim,
+      prepare: suspend (LocalDate) -> Question?,
+  ) {
+    val question = writes.await { if (claim.isCurrent) prepare(today.first()) else null } ?: return
+    claim.show(Progress(busy = true))
+    val answer = answerTo(question)
+    writes.await { if (claim.isCurrent) settle(claim, question.mark, answer) }
+  }
+
+  // The client says what went wrong in its answer. Anything it throws is dropped unread.
+  private suspend fun answerTo(question: Question): TipsAnswer =
+      try {
+        client.ask(question.key, question.model, question.text)
+      } catch (expected: Exception) {
+        currentCoroutineContext().ensureActive()
+        TipsAnswer.Failed(connection = false)
+      }
+
+  private suspend fun settle(claim: RequestSlot.Claim, mark: OpeningMark?, answer: TipsAnswer) {
+    if (answer is TipsAnswer.Tips) {
+      keep(answer.text)
+      return
+    }
+    if (mark == null) {
+      sentenceFor(answer)?.let { say(claim, it) }
+    } else if (answer == TipsAnswer.NotSent) {
+      stores.tips.unmarkOpened(mark)
+      say(claim, TipsSentence.WAITING_FOR_CONNECTION)
+    } else {
+      say(claim, TipsSentence.OPENING_FAILED)
+    }
+  }
+
+  /** New tips go under the ones showing, so that nothing on screen disappears. */
+  private suspend fun keep(text: String) {
+    val day = today.first()
+    val showing = stores.tips.kept.first().tipsOn(day)
+    stores.tips.keep(day, if (showing.isEmpty()) text else "$showing\n\n$text")
+  }
+
+  private suspend fun say(claim: RequestSlot.Claim, sentence: TipsSentence) {
+    val busy = slot.progress.value.busy
+    claim.show(Progress(busy, Said(sentence, today.first())))
+  }
+}
+
+/** The sentence after a tap. */
+private fun sentenceFor(answer: TipsAnswer): TipsSentence? =
+    when (answer) {
+      is TipsAnswer.Tips -> null
+      TipsAnswer.WrongKey -> TipsSentence.WRONG_KEY
+      TipsAnswer.Busy -> TipsSentence.BUSY
+      TipsAnswer.Declined -> TipsSentence.NO_TIPS
+      TipsAnswer.NotSent -> TipsSentence.NOT_REACHED
+      is TipsAnswer.Failed ->
+          if (answer.connection) TipsSentence.NOT_REACHED else TipsSentence.WENT_WRONG
+    }

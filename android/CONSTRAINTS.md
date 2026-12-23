@@ -98,6 +98,8 @@ light sets and the flow shades passes.
 6. Nothing writes to Logcat (`android.util.Log`, `print`, `println`, `System.out`, `System.err`,
    `printStackTrace`) except `SafeLog`, a wrapper that is not written yet.
 7. No `Date` or `Calendar` anywhere, and no `Instant` in `:core`. Dates are `LocalDate`.
+8. Only the `keys` package uses the Keystore (`android.security.keystore`,
+   `java.security.KeyStore`).
 
 The rules match names in the source text, comments left out, so a name inside a string counts
 too: reword the string. They cannot see everything, for example a `typealias`
@@ -180,6 +182,28 @@ Schema version 1 may be on a phone once a build is handed out. From then on:
 allow-list. Each entry has a comment saying which plan added it and why. An entry that neither
 manifest asks for fails too.
 
+`INTERNET` is there for the tips request alone. `usesCleartextTraffic` is off, and the client refuses
+any address but `https://api.anthropic.com`.
+
+## The tips request
+
+One POST for one tap, over `HttpsURLConnection`. These are all the headers it sends, as a server on the
+development machine received them from the platform's own HTTP code on Android 16 and 17. On 16 the key
+was still in `x-api-key`; nothing else has changed since:
+
+| Header | Value | Set by |
+|---|---|---|
+| `content-type` | `application/json` | the app |
+| `Authorization` | `Bearer` and the user's key | the app |
+| `anthropic-version` | `2026-10-21` | the app |
+| `User-Agent` | `TidalWatch` | the app; Android's own names the phone's model and build |
+| `Accept` | `application/json` | the app |
+| `Connection` | `close` | the app |
+| `Content-Length`, `Host` | | Android |
+| `Accept-Encoding` | `gzip` | Android |
+
+`connect()` sends no part of the request, so a failure there means that nothing was sent.
+
 ## Dependencies
 
 - Declare every library the code uses directly, even one that another library already brings
@@ -241,3 +265,13 @@ manifest asks for fails too.
   1.2.0 to 2.0.1. It writes only a value that differs from the one it read.
 - The configuration cache stays on: it is stored, and reused by a second run, with KSP and the schema
   export.
+- Tips go over `HttpsURLConnection`, not Anthropic's Java library (anthropic-java 3.27.0, tried on
+  23 December 2026 in a scratch copy). It had to pass every line of a list, and failed two:
+  - Nothing about the phone is sent. The library adds `X-Stainless-OS`, `X-Stainless-OS-Version`,
+    `X-Stainless-Arch`, `X-Stainless-Runtime` and `X-Stainless-Runtime-Version`, and the client
+    builder's `removeHeaders` and `replaceHeaders` do not take them out.
+  - The shrunk release build works with documented rules. It stops with "Missing class
+    com.google.auto.value.AutoValue" until a `-dontwarn` that the documentation does not give.
+
+  It would also have added 2.4 MB to the release APK (3,074,784 to 5,513,777 bytes) and 25 entries to
+  the dependency list. The manifest stayed the same, and `maxRetries(0)` did give one request.

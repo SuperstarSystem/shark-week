@@ -211,6 +211,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.core)
   testImplementation(testFixtures(project(":core")))
   testImplementation(libs.junit4)
+  testImplementation(libs.androidx.lifecycle.runtime)
   testImplementation(libs.androidx.room3.testing)
   testImplementation(libs.androidx.test.monitor)
   testImplementation(libs.konsist)

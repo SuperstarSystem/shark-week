@@ -6,8 +6,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
+import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
+import dev.alinanova.tidalwatch.ui.settings.TipsSettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
 import java.time.LocalDate
 
@@ -49,4 +51,14 @@ fun AppContainer.settingsFactory(): ViewModelProvider.Factory = viewModelFactory
         createSavedStateHandle(),
     )
   }
+}
+
+/** Makes the view model of Home's Tips card. */
+fun AppContainer.tipsCardFactory(): ViewModelProvider.Factory = viewModelFactory {
+  initializer { TipsCardViewModel(tipsState, ::getTips, settings, writes) }
+}
+
+/** Makes the view model of Settings' Tips card. */
+fun AppContainer.tipsSettingsFactory(): ViewModelProvider.Factory = viewModelFactory {
+  initializer { TipsSettingsViewModel(hasKey, ::saveKey, ::removeKey, settings, writes) }
 }

@@ -102,9 +102,19 @@ maintainer; the function that builds each one takes what encryption would need.
 
 ### The API key
 
-Stored encrypted with a key held in the Android Keystore (the phone's protected key store).
-It is never written to a backup file and never shown again after saving. On a new phone the user
-pastes it in again.
+Stored encrypted (AES-GCM) with a key held in the Android Keystore (the phone's protected key store),
+in one file in the app's no-backup folder, which Android leaves out of its backups and of moves to a
+new phone. It is never written to a backup file and never shown again after saving. On a new phone the
+user pastes it in again. If the file is damaged or the Keystore has lost its key, the app has no key and
+asks for it again.
+
+### Delete everything
+
+It clears the logs, the settings, the API key with its Keystore key, and today's tips. A marker file in
+the no-backup folder is there while it runs. If the app is stopped part way, the marker is found the
+next time the app comes to the front, and the delete is run again before any screen is shown. A delete
+in which a step failed leaves no marker: the question comes back, and the user may decide to keep
+their logs.
 
 ## 5. Prediction (carried over exactly)
 
@@ -222,9 +232,28 @@ other.
 - The instructions to Claude are carried over word for word (never-say list, binder safety,
   when to suggest a doctor).
 - Model choice stays: Opus 5.5 (default), Sonnet 5.5, Haiku 5.5.
-- Uses Anthropic's official Java library if it runs well on Android; otherwise a plain web
-  request as today. To be checked at build time.
+- **How the request is made (decided 23 Dec 2026):** a plain HTTPS request with Android's own
+  `HttpsURLConnection`, not Anthropic's Java library. The library (3.27.0) adds headers that name the
+  phone's system, its version and its processor, and offers no way to leave them out; it also needs a
+  shrinker rule that its documentation does not give. The measurements are in
+  `android/CONSTRAINTS.md`.
+- The key goes in `Authorization: Bearer`, the header that Anthropic's documentation names. The web app
+  sends `x-api-key`, which the documentation now calls a legacy header. A key for a whole organization,
+  rather than one workspace, would also need the workspace named in a header; the app does not support
+  those, and shows "Something went wrong. Try again later."
+- One tap is one request: no retries, no redirects followed, and a body that cannot be sent again
+  unseen. 15 seconds to connect, 90 for the whole answer. The request says "TidalWatch" and nothing
+  about the phone.
 - Handles: wrong key, busy, offline, and Claude declining to answer, each with a plain message.
+- Today's tips are kept with their date and shown again until the day ends, in a small file of their
+  own that is in no backup. "More tips" adds to them.
+- Tips on open: the day is marked before the request is sent, so that a failure does not cause a
+  second one. Only if connecting failed before anything was sent is the mark taken back; the card then
+  says that today's tips will wait. If tips from a tap are already showing, the new ones go under them.
+- "Remove key" also clears today's tips and switches tips on open off. It keeps the day of the last
+  automatic request, so that saving a key again cannot cause a second one that day.
+- Removing the key or deleting everything gives up a request under way, and an answer that still
+  arrives is thrown away.
 - This is the app's only use of the internet. It talks to `api.anthropic.com` and nothing else.
 
 ## 9. Backups and moving over

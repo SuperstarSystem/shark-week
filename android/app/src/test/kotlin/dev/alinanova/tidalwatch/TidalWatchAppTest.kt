@@ -31,6 +31,8 @@ class TidalWatchAppTest {
     // Not even the folder: asking Android for the database's path would make it.
     assertFalse(database.parentFile!!.exists())
     assertFalse(settingsFile(app).parentFile!!.exists())
+    // The key, the tips and the marker of a delete would be there.
+    assertEquals(emptyList<String>(), File(app.dataDir, "no_backup").list().orEmpty().toList())
   }
 
   @Test
