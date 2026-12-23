@@ -53,7 +53,7 @@ private fun JsonObjectBuilder.putHistory(history: History) {
   putJsonArray(Keys.NOT_START) { history.notStart.sorted().forEach { add(it.toString()) } }
 }
 
-private fun settingsJson(settings: Settings): JsonObject = buildJsonObject {
+internal fun settingsJson(settings: Settings): JsonObject = buildJsonObject {
   put(Keys.HEADS_UP, settings.headsUpDays)
   put(Keys.NOTIFY, settings.remindersOn)
   put(Keys.LAST_NOTIFIED, settings.lastNotified?.toString())

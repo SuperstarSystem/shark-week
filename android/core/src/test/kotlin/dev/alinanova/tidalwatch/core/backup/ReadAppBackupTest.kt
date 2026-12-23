@@ -59,6 +59,18 @@ class ReadAppBackupTest {
   }
 
   @Test
+  fun aSymptomListedTwiceCountsOnceAndTheOrderStays() {
+    val days = """[{"date": "2025-03-01", "symptoms": ["tired", "cramps", "tired"]}]"""
+    val logs = """{"2025-03-01": {"symptoms": ["tired", "cramps", "tired"]}}"""
+
+    for (text in listOf(version2(days = days), version1(logs = logs))) {
+      val read = readOk(text)
+      assertEquals(listOf("tired", "cramps"), read.data.history.logs.values.single().symptoms, text)
+      assertEquals(emptyList<BackupNote>(), read.notes, text)
+    }
+  }
+
+  @Test
   fun aDateListedTwiceCountsOnceAndTheLastWins() {
     val weeks =
         """[{"start": "2025-03-01", "end": "2025-03-04"}, {"start": "2025-03-01", "end": "2025-03-06"}]"""

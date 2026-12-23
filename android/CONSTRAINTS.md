@@ -39,6 +39,9 @@ detekt's plain task skips the rules that need type information. `detektMain`, wh
 not used: it wrongly reports unreachable code in `Prediction.kt`, and `:app` has no such task.
 A `detekt-baseline.xml` has no effect.
 
+detekt's `TooManyFunctions` does not count overrides (`ignoreOverridden`): an implementation of a
+repository would trip it only by doing its job. The interface itself is still counted.
+
 ### Lint exceptions
 
 `GradleDependency`, `AndroidGradlePluginVersion` and `NewerVersionAvailable` are informational

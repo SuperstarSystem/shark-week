@@ -23,7 +23,7 @@ fun readBackup(text: String): BackupRead {
   return if (Keys.FORMAT_MARK in root) readMarked(root) else readUnmarked(root)
 }
 
-private fun parseObject(text: String): JsonObject? {
+internal fun parseObject(text: String): JsonObject? {
   if (nestsDeeperThan(text, MAX_DEPTH)) return null
   return try {
     Json.parseToJsonElement(text) as? JsonObject
