@@ -20,6 +20,7 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
+import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.ui.history.fullDate
 import java.security.Security
 import java.time.Duration
@@ -50,6 +51,9 @@ private const val TIMEOUT_MILLIS = 10_000L
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en-rUS-w411dp-h2000dp")
 class MainActivityTest {
+  // The app schedules its job when it comes to the front, and takes it away on a delete.
+  @get:Rule val work = TestWorkManager()
+
   @get:Rule val compose = createEmptyComposeRule()
 
   private lateinit var activity: ActivityController<MainActivity>

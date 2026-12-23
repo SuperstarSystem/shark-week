@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
 import dev.alinanova.tidalwatch.data.settingsFile
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
+import dev.alinanova.tidalwatch.remind.TestWorkManager
 import java.io.File
 import java.security.Security
 import kotlinx.coroutines.runBlocking
@@ -30,13 +31,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en-rUS-w411dp-h2000dp")
 class OpeningActivityTest {
+  // The app schedules its job when it comes to the front, and takes it away on a delete.
+  @get:Rule val work = TestWorkManager()
+
   @get:Rule val compose = createEmptyComposeRule()
 
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
   private val process = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
   private lateinit var activity: ActivityController<MainActivity>
 
-  @Before fun start() = Security.addProvider(EmptyAndroidKeyStore()).let {}
+  @Before
+  fun start() {
+    Security.addProvider(EmptyAndroidKeyStore())
+    // Setting up the test's WorkManager made the folder, which the app must not make before it has
+    // opened.
+    File(app.dataDir, "databases").deleteRecursively()
+  }
 
   private fun launch(intent: Intent? = null) {
     activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup()

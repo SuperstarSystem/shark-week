@@ -13,6 +13,8 @@ import dev.alinanova.tidalwatch.data.settingsStore
 import dev.alinanova.tidalwatch.keys.EncryptedApiKeyStore
 import dev.alinanova.tidalwatch.keys.KeystoreSecretKeys
 import dev.alinanova.tidalwatch.keys.SecretKeys
+import dev.alinanova.tidalwatch.remind.ReminderSources
+import dev.alinanova.tidalwatch.remind.Reminders
 import dev.alinanova.tidalwatch.tips.HttpTipsClient
 import dev.alinanova.tidalwatch.tips.Tips
 import dev.alinanova.tidalwatch.tips.TipsClient
@@ -40,13 +42,15 @@ internal const val DELETION_MARKER_NAME = "delete-under-way"
  * one store at a time. Building it touches no file; the database and the other files are opened
  * when they are first used, so that the app can start without waiting for the disk.
  *
- * Only tests give [secretKeys] and [tipsClient]: they have no Android Keystore and no network.
+ * Only tests give [secretKeys], [tipsClient] and [reminderSources]: they have no Android Keystore
+ * and no network, and they set the time.
  */
 class AppContainer
 internal constructor(
     context: Context,
     secretKeys: SecretKeys = KeystoreSecretKeys(),
     tipsClient: TipsClient = HttpTipsClient(),
+    reminderSources: ReminderSources = ReminderSources(context),
 ) {
   private val app = context.applicationContext
 
@@ -89,6 +93,9 @@ internal constructor(
   /** What the Tips card shows. */
   val tipsState: Flow<TipsState> = tips.state
 
+  /** The daily job, the check and what shows a notification. */
+  val reminders = Reminders(app, logs, settings, writes, scope, reminderSources)
+
   private val deletion =
       Deletion(
           writes,
@@ -96,7 +103,15 @@ internal constructor(
           marker = { File(app.noBackupFilesDir, DELETION_MARKER_NAME) },
       )
 
-  private val opening = Opening(scope, { deletion.finishCutShort() }, tips::onOpened)
+  private val opening =
+      Opening(scope, { deletion.finishCutShort() }) {
+        tips.onOpened()
+        reminders.onOpened()
+      }
+
+  init {
+    onDeleteEverything(reminders::delete)
+  }
 
   /** False until the app has come to the front and no screen has to wait any more. */
   val opened: StateFlow<Boolean> = opening.opened

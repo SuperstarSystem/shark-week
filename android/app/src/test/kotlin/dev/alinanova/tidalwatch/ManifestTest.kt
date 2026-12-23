@@ -3,7 +3,9 @@ package dev.alinanova.tidalwatch
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -30,6 +32,20 @@ class ManifestTest {
       val application = manifestOf(buildType).getElementsByTagName("application").item(0) as Element
       val allowed = application.getAttributeNS(ANDROID_NAMESPACE, "usesCleartextTraffic")
       assertEquals(buildType, "false", allowed)
+    }
+  }
+
+  @Test
+  fun neitherBuildStartsWorkManagerWithTheApp() {
+    for (buildType in listOf("debug", "release")) {
+      val entries = manifestOf(buildType).getElementsByTagName("meta-data")
+      val names =
+          (0 until entries.length).map { index ->
+            (entries.item(index) as Element).getAttributeNS(ANDROID_NAMESPACE, "name")
+          }
+      assertFalse(buildType, "androidx.work.WorkManagerInitializer" in names)
+      // The provider itself stays: the app follows the front through lifecycle's entry.
+      assertTrue(buildType, "androidx.lifecycle.ProcessLifecycleInitializer" in names)
     }
   }
 
@@ -67,6 +83,9 @@ class ManifestTest {
           "android.permission.INTERNET",
           // Reminders plan (ALI-6787): the heads-up and the check-ins, both off until switched on.
           "android.permission.POST_NOTIFICATIONS",
+          // Reminders plan (ALI-6787): WorkManager, so that the daily job is set up again after a
+          // restart of the phone.
+          "android.permission.RECEIVE_BOOT_COMPLETED",
       )
 
   private companion object {

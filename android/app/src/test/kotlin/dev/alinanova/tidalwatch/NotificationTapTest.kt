@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
+import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.ui.history.fullDate
 import java.security.Security
 import java.time.LocalDate
@@ -40,6 +41,9 @@ private const val TIMEOUT_MILLIS = 10_000L
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en-rUS-w411dp-h2000dp")
 class NotificationTapTest {
+  // The app schedules its job when it comes to the front, and takes it away on a delete.
+  @get:Rule val work = TestWorkManager()
+
   @get:Rule val compose = createEmptyComposeRule()
 
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
