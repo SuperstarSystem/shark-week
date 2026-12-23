@@ -187,8 +187,11 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
 
 ### Wording guard
 
-All text shown to the user lives in one file. A test reads every line of it and fails the build
-if any word from the never-show list appears. The tips instructions carry the same list.
+Text shown to the user lives in the resource file and in `core`'s built-in lists. A test reads all
+of it, and also the strings written into the code, the manifest labels and every screen a
+screenshot test draws, and fails the build if any word from the never-show list appears. The tips
+instructions name words from that list in order to forbid them; a test checks the two against each
+other.
 
 ## 7. Reminders
 

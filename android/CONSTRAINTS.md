@@ -29,7 +29,7 @@ The rest run in `./gradlew check`:
 |---|---|---|
 | detekt, both modules | `detekt` | Any finding in any source set. Rules: detekt's defaults, the Compose rules and `config/detekt/detekt.yml`, without the rules that need type information |
 | Android Lint, both modules | `lint`, and `lintRelease` in `:app` | Any warning or error, except the three below |
-| Unit tests, both modules | `test` | A failing test, including the architecture rules and the permissions |
+| Unit tests, both modules | `test` | A failing test, including the architecture rules, the permissions and the wording guard |
 | Screenshots | `verifyRoborazziDebug` | A screenshot test draws a picture that differs from the committed one in any pixel, or there is no committed one |
 | Coverage | `koverVerify` | A module is under its floor |
 | Dependency list | `dependencyGuard` | The release classpath differs from `app/dependencies/releaseRuntimeClasspath.txt`, or that file is missing |
@@ -105,6 +105,54 @@ too: reword the string. They cannot see everything, for example a `typealias`
 A comment mark in a string inside a string template can hide the code after it, if the template
 also has braces, a line break or a string two levels deep.
 They read Kotlin only, so production code must be Kotlin, not Java.
+
+## Wording guard
+
+No never-show word (`HANDOFF.md` section 2) may reach anything the app can show. The list is
+`NEVER_SHOW`, in `:core`'s test fixtures; only whole words count. The guard reads:
+
+- every text file under `res`, `resources` and `assets`, and the labels and descriptions in the
+  manifests, of every source set that is not a test;
+- every string literal in the Kotlin of those source sets, except the `TIPS_SYSTEM` declaration,
+  which names words in order to forbid them. It must say "shark week" and hold exactly the words in
+  `NEVER_SHOW_IN_TIPS_SYSTEM`;
+- `:core`'s built-in lists, the labels and keys of its enums, and what `buildSummary` writes;
+- every node of every screen that a screenshot test draws.
+
+There is no allow-list and no per-string escape. A failure names the word and the place.
+
+A new text is covered like this:
+
+- A resource string or a literal in the code is found by walking the folders.
+- A new public `List<String>` or `List<Message>` at the top level of `:core` must be named in
+  `CORE_TEXT_LISTS`, or a test fails. So does a public top-level property with no written type.
+- A new screenshot test takes its pictures with `captureGuarded`. A test fails if anything else
+  names Roborazzi.
+- A folder added to `guardedTextRoots`, or a third module, must also be declared as an input of the
+  test task, or a change there may not run the guard again.
+
+What it cannot see in texts and code:
+
+- Text put together at run time from variables, calls, characters or templates. A template counts
+  as a space.
+- Text changed at run time: `replace`, `format`, `trimMargin`, `joinToString`, a change of case.
+- Literals joined by anything but a bare `+`.
+- Strings from the build files (`buildConfigField`, `resValue`) or from libraries.
+- The `TIPS_SYSTEM` declaration, which is skipped.
+- A word with an invisible soft hyphen or zero-width character inside it.
+
+A string that the reader of literals cannot follow fails the scan, with its file and line. A set,
+map or array of texts in `:core`, or a list inside an object, is read only as literals in the code.
+
+What it cannot see on screens:
+
+- Text painted straight onto a canvas, or inside an image.
+- List items that are never composed.
+- A screen that no screenshot test draws.
+
+`captureGuarded` takes the picture first and reads the screen after it, because reading first
+changed one picture. A listed word fails the test all the same, also in a plain `./gradlew test`,
+which takes no picture.
 
 ## Database schema
 
