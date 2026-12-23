@@ -59,11 +59,16 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
   `android/gradle/libs.versions.toml`. Look versions up when adding them; never write one
   from memory.
 - The Android SDK is the machine's shared one at `~/Android/Sdk` (`ANDROID_HOME`). It has
-  the platforms, build-tools and system images for API 36 and 37.
+  the platforms, build-tools and system images for API 36 and 37. The app compiles against
+  platform 37.1.
 - Emulators: `tidalwatch-pixel6-api36`, `tidalwatch-pixel6-api37`, `tidalwatch-pixel10-api36`
   and `tidalwatch-pixel10-api37`. Start one with `emulator -avd <name>`.
-- `mise run check` runs every check: the unit tests of both modules, Android Lint and
-  actionlint. It must pass before a merge.
+- `mise run check` runs every check: gitleaks, actionlint, formatting, detekt, Android Lint,
+  the unit tests of both modules (architecture rules and permissions among them), coverage
+  floors, the dependency list and unused dependencies. It must pass before a merge.
+- `mise run format` formats the Kotlin sources and build files. `mise run deps` rewrites the
+  release dependency list, only for a change that means to alter it.
+- `android/CONSTRAINTS.md` is the quality bar. It is never lowered to get to green.
 - `mise run build` builds the debug app. `mise run emulator` starts the emulator named by
   `AVD` (default `tidalwatch-pixel10-api37`). `mise run install` installs the debug app on
   the device named by `ANDROID_SERIAL`, and refuses to run without it.
