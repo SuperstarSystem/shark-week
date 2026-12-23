@@ -150,6 +150,7 @@ private fun SampleNavigationBar() {
           onClick = {},
           icon = { Dot() },
           label = { Text(tab) },
+          colors = tidalNavigationBarItemColors(),
       )
     }
   }

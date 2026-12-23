@@ -85,7 +85,10 @@ private val OWN_PAIRS =
           }
         }
 
-/** Each pair of roles used for text, as front to back. */
+/**
+ * Each pair of roles used for text, as front to back. "primary" to "surfaceContainer" is the
+ * selected tab's label on the navigation bar (see [tidalNavigationBarItemColors]).
+ */
 private val TEXT_PAIRS =
     (OWN_PAIRS +
             SURFACES.flatMap { listOf("onSurface" to it, "onSurfaceVariant" to it) } +
