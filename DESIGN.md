@@ -138,11 +138,17 @@ The app uses Android's own design system, Material 3, with its standard parts, n
 of the web app's look. The layout and wording stay; the styling becomes Android's.
 
 - Standard parts throughout: bottom navigation bar, cards, filter chips for flow and
-  symptoms, the standard bottom sheet, the standard date picker, switches, snackbars.
+  symptoms, the standard bottom sheet, the standard date picker, switches, snackbars. Two touches
+  follow the web app: the selected tab is in the accent colour, and cards have a thin line around
+  them.
 - **Colours:** The user chooses a theme in Settings, as in the web app (see section 15): the
   pride-flag themes and the base ones, each built as a proper Material colour set. "Match my
   wallpaper" (Material You) can be one more choice in the list, not the default. Light and
-  dark follow the phone.
+  dark follow the phone. The dark sets are the web app's own colours, and so is Classic's light
+  set. The web app has no light look for the other six, so theirs are generated from each theme's
+  accent with Material's tonal algorithm; Trans and Non-binary take a second flag colour (pink,
+  purple) the same way. The values are constants in `ui.theme`, and a test generates them again.
+  Nobody tunes one by hand.
 - **Calendar flow shades** are the one exception: they stay fixed (pale to deep red, darker
   is heavier) so they always mean the same thing. Each shade is checked for readable contrast.
 - Standard Material text sizes, which also respect the phone's font-size setting.
