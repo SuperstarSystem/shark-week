@@ -122,6 +122,18 @@ class ContrastTest {
     }
   }
 
+  /** The shark fact is on the page's own colour, so that the tide does not run through it. */
+  @Test
+  fun the_shark_fact_can_be_read_on_its_backing() {
+    for (theme in NAMED_THEMES) {
+      for (dark in listOf(false, true)) {
+        val colors = colorSchemeFor(theme, dark)
+        val ratio = ratio(colors.onSurfaceVariant, colors.background)
+        assertTrue("$theme, dark $dark: $ratio", ratio >= TEXT)
+      }
+    }
+  }
+
   /** The pairs of one set that are below their minimum, their ratios to two places. */
   private fun shortPairs(theme: ThemeName, dark: Boolean): List<Known> {
     val colors = colorSchemeFor(theme, dark).colors()

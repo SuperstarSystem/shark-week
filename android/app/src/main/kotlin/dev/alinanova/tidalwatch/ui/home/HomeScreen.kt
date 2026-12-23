@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.ButtonRow
 import dev.alinanova.tidalwatch.ui.common.ChipRow
 import dev.alinanova.tidalwatch.ui.common.FlowChips
@@ -28,9 +31,6 @@ import dev.alinanova.tidalwatch.ui.common.PlainChip
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
-
-/** The web app's buttons are at least this tall. */
-private val BUTTON_HEIGHT = 54.dp
 
 /** The web app's `renderHome`. It draws no background, so that the tide shows behind it. */
 @Composable
@@ -49,7 +49,9 @@ fun HomeScreen(state: HomeState, onEvent: (HomeEvent) -> Unit, modifier: Modifie
       QuickCardView(state, onEvent)
       Text(
           stringResource(R.string.shark_fact, state.fact),
-          Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+          // On the page's own colour, so that a high tide does not run through the words.
+          Modifier.background(MaterialTheme.colorScheme.background, RoundedCornerShape(12.dp))
+              .padding(horizontal = 6.dp, vertical = 2.dp),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           style = MaterialTheme.typography.bodyMedium,
       )
@@ -75,28 +77,26 @@ private fun StartCardView(card: StartCard, onEvent: (HomeEvent) -> Unit) {
 
 @Composable
 private fun Buttons(state: HomeState, onEvent: (HomeEvent) -> Unit) {
-  val tall = Modifier.heightIn(min = BUTTON_HEIGHT)
   val active = (state.status as? HomeStatus.Active)?.started
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     ButtonRow {
-      Button({ onEvent(HomeEvent.StartTapped) }, tall) {
+      Button({ onEvent(HomeEvent.StartTapped) }) {
         Text(stringResource(R.string.button_started))
       }
       TidalOutlinedButton(
           onClick = { active?.let { onEvent(HomeEvent.EndTapped(it)) } },
-          modifier = tall,
           enabled = active != null,
       ) {
         Text(stringResource(R.string.button_ended))
       }
     }
     ButtonRow {
-      TidalOutlinedButton({ onEvent(HomeEvent.LogTapped(state.today)) }, tall) {
+      TidalOutlinedButton({ onEvent(HomeEvent.LogTapped(state.today)) }) {
         val log =
             if (state.loggedToday) R.string.button_log_today_edit else R.string.button_log_today
         Text(stringResource(log))
       }
-      TidalOutlinedButton({ onEvent(HomeEvent.AddEarlierTapped) }, tall) {
+      TidalOutlinedButton({ onEvent(HomeEvent.AddEarlierTapped) }) {
         Text(stringResource(R.string.button_add_earlier))
       }
     }

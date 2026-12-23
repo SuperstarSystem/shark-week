@@ -27,8 +27,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/** The space inside a field's border. */
+internal val FIELD_PADDING = 12.dp
 
 /** The web app's fields are at least this tall. */
 internal val FIELD_HEIGHT = 50.dp
@@ -93,11 +97,18 @@ internal fun LogField(
                       if (focused) colors.primary else colors.outline,
                       RoundedCornerShape(12.dp),
                   )
-                  .padding(horizontal = 12.dp, vertical = 12.dp),
+                  .padding(FIELD_PADDING),
               contentAlignment = if (onDone != null) Alignment.CenterStart else Alignment.TopStart,
           ) {
             if (state.text.isEmpty()) {
-              Text(look.hint, color = colors.onSurfaceVariant, style = text)
+              Text(
+                  look.hint,
+                  color = colors.onSurfaceVariant,
+                  style = text,
+                  // A one-line field stays one line tall.
+                  maxLines = if (onDone != null) 1 else Int.MAX_VALUE,
+                  overflow = TextOverflow.Ellipsis,
+              )
             }
             field()
           }

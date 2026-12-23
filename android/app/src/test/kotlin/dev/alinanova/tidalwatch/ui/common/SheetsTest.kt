@@ -167,6 +167,22 @@ class SheetsTest {
   }
 
   @Test
+  fun `a sheet's buttons are as tall as Home's`() {
+    lateinit var density: Density
+    compose.setContent {
+      density = LocalDensity.current
+      RangeSheet(editRangeQuestion(WEEK, TODAY), {}, {})
+    }
+
+    with(density) {
+      for (label in listOf("Cancel", "Remove", "Save")) {
+        val height = compose.onNodeWithText(label).fetchSemanticsNode().size.height
+        assertTrue("$label: $height", height >= 54.dp.roundToPx())
+      }
+    }
+  }
+
+  @Test
   fun `everything tappable is at least 48dp`() {
     lateinit var density: Density
     compose.setContent {

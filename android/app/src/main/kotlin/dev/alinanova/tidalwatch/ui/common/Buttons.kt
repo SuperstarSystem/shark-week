@@ -16,6 +16,9 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
+/** The web app's buttons are at least this tall. */
+internal val BUTTON_HEIGHT = 54.dp
+
 private val GAP = 10.dp
 private const val DISABLED_ALPHA = 0.5f
 
@@ -53,8 +56,8 @@ fun TidalOutlinedButton(
 }
 
 /**
- * Buttons side by side, each as wide as the others. When a label would not fit on its line, as with
- * a large font, they stack, each the whole width.
+ * Buttons side by side, each as wide as the others and at least [BUTTON_HEIGHT] tall. When a label
+ * would not fit on its line, as with a large font, they stack, each the whole width.
  */
 @Composable
 fun ButtonRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -70,7 +73,8 @@ private object ButtonRowPolicy : MeasurePolicy {
     val width = constraints.maxWidth
     val share = (width - gap * (measurables.size - 1)) / measurables.size.coerceAtLeast(1)
     val side = measurables.all { it.widest() <= share }
-    val each = Constraints.fixedWidth(if (side) share else width)
+    val wide = if (side) share else width
+    val each = Constraints(minWidth = wide, maxWidth = wide, minHeight = BUTTON_HEIGHT.roundToPx())
     val placeables = measurables.map { it.measure(each) }
     val height =
         if (side) placeables.maxOfOrNull { it.height } ?: 0

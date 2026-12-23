@@ -44,6 +44,8 @@ class HomeScreenshotTest(private val shot: Shot) {
       val height: Int? = null,
       /** For a narrow phone. */
       val width: Int? = null,
+      /** The tide's level, when not the history's own. */
+      val level: Double? = null,
   ) {
     override fun toString() = "home-$name"
   }
@@ -65,7 +67,7 @@ class HomeScreenshotTest(private val shot: Shot) {
   @Test
   fun picture() {
     lateinit var density: Density
-    val level = tideLevel(shot.history, HOME_TODAY)
+    val level = shot.level ?: tideLevel(shot.history, HOME_TODAY)
     compose.setContent {
       density = LocalDensity.current
       AppShell(ShellLook(shot.theme, tide = true, tideLevel = level), Tab.HOME, {}, 0) {
@@ -103,6 +105,12 @@ class HomeScreenshotTest(private val shot: Shot) {
             Shot("heads-up", HomeHistories.headsUp, height = TALL),
             Shot("active", HomeHistories.active),
             Shot("start-card", HomeHistories.startCard, height = TALL),
+            Shot("active-classic-dark", HomeHistories.active, dark = true),
+            // Not while active, so it takes a picture of its own.
+            Shot("heads-up-classic-dark", HomeHistories.headsUp, dark = true, height = TALL),
+            // The fact over a full tide, which the history of a full screen does not reach by
+            // itself.
+            Shot("busy-full-tide", HomeHistories.busy, height = 1300, level = 1.0),
             Shot("busy", HomeHistories.busy, height = 1300),
             Shot("classic-dark", HomeHistories.hints, dark = true),
             Shot("trans-dark", HomeHistories.hints, theme = ThemeName.TRANS, dark = true),

@@ -86,7 +86,7 @@ class LogScreenshotTest(private val shot: Shot) {
 
   companion object {
     /** Log is a little longer than the phone. */
-    private const val TALL = 1000
+    private const val TALL = 1050
 
     @JvmStatic
     @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
@@ -94,7 +94,7 @@ class LogScreenshotTest(private val shot: Shot) {
         listOf(
             Shot("empty", LogStates.empty, height = TALL),
             Shot("typical", LogStates.typical, height = TALL),
-            Shot("busy", LogStates.busy, height = 1500),
+            Shot("busy", LogStates.busy, height = 1600),
             Shot("large-font", LogStates.typical, largeFont = true, height = 1700),
             // Symptoms of 40 characters have to wrap inside their chips here.
             Shot(

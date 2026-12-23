@@ -2,15 +2,11 @@ package dev.alinanova.tidalwatch.ui.log
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,9 +22,7 @@ import dev.alinanova.tidalwatch.ui.common.Days
 import dev.alinanova.tidalwatch.ui.common.FlowChips
 import dev.alinanova.tidalwatch.ui.common.StartedSheet
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
-import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
-import java.time.LocalDate
 
 /** The web app's `renderLog`. It draws no background, so that the tide shows behind it. */
 @Composable
@@ -89,33 +83,6 @@ private fun Feelings(state: LogState, onEvent: (LogEvent) -> Unit) {
             { onEvent(LogEvent.SymptomTapped(state.day, name)) },
         )
       }
-    }
-  }
-}
-
-@Composable
-private fun AddYourOwn(day: LocalDate, onEvent: (LogEvent) -> Unit) {
-  // Kept through a rotation and the process being ended.
-  val typed = rememberTextFieldState()
-  val add = {
-    // Spaces alone add nothing, and stay where they were typed.
-    if (typed.text.isNotBlank()) {
-      onEvent(LogEvent.SymptomAdded(day, typed.text.toString()))
-      typed.clearText()
-    }
-  }
-  Row(
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
-      verticalAlignment = Alignment.Bottom,
-  ) {
-    LogField(
-        typed,
-        FieldLook(stringResource(R.string.log_add_own), stringResource(R.string.log_add_hint)),
-        Modifier.weight(2f),
-        onDone = add,
-    )
-    TidalOutlinedButton(add, Modifier.weight(1f).heightIn(min = FIELD_HEIGHT)) {
-      Text(stringResource(R.string.button_add))
     }
   }
 }

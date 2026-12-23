@@ -14,7 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.ui.theme.FlowShade
 import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
@@ -29,7 +32,7 @@ fun ChipRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() 
   FlowRow(
       modifier,
       horizontalArrangement = Arrangement.spacedBy(8.dp),
-      verticalArrangement = Arrangement.spacedBy(4.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
       content = content,
   )
 }
@@ -89,7 +92,10 @@ private fun SelectChip(
   FilterChip(
       selected = selected,
       onClick = onClick,
-      label = { ChipLabel(label) },
+      // Unselected, the label has the tick's room around it, so that a tap moves no chip.
+      label = {
+        ChipLabel(label, if (selected) Modifier else Modifier.sideRoom(FilterChipDefaults.IconSize))
+      },
       modifier = modifier.heightIn(min = CHIP_HEIGHT),
       leadingIcon = if (selected) ({ Tick() }) else null,
       shape = CHIP_SHAPE,
@@ -117,6 +123,16 @@ private fun SelectChip(
 
 /** A long name wraps inside its chip, with room above and below. */
 @Composable
-private fun ChipLabel(text: String) {
-  Text(text, Modifier.padding(vertical = 6.dp))
+private fun ChipLabel(text: String, modifier: Modifier = Modifier) {
+  Text(text, modifier.padding(vertical = 6.dp))
+}
+
+/**
+ * [width] of room, half on each side. Not two paddings: each would be rounded to whole pixels by
+ * itself, and together they could miss the tick's width.
+ */
+private fun Modifier.sideRoom(width: Dp) = layout { measurable, constraints ->
+  val room = width.roundToPx()
+  val placeable = measurable.measure(constraints.offset(horizontal = -room))
+  layout(placeable.width + room, placeable.height) { placeable.place(room / 2, 0) }
 }

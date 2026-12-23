@@ -151,6 +151,31 @@ class LogScreenTest {
     assertEquals(emptyList<LogEvent>(), events)
   }
 
+  private fun addBounds() =
+      field(ADD_FIELD).fetchSemanticsNode().boundsInRoot to
+          node("Add").fetchSemanticsNode().boundsInRoot
+
+  @Test
+  fun `Add stands beside its field when both fit`() {
+    show()
+
+    val (own, add) = addBounds()
+
+    assertTrue("$add beside $own", add.left > own.right && add.bottom == own.bottom)
+  }
+
+  @Test
+  @Config(fontScale = 2f)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `Add goes under its field, as wide as it, when the hint would not fit beside it`() {
+    show()
+
+    val (own, add) = addBounds()
+
+    assertTrue("$add under $own", add.top >= own.bottom)
+    assertEquals(own.width, add.width)
+  }
+
   @Test
   fun `what is typed under Add your own comes back after a restore`() {
     val restoration = StateRestorationTester(compose)

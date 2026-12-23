@@ -167,6 +167,6 @@ private val Tab.icon: Int
       when (this) {
         Tab.HOME -> R.drawable.ic_tab_home
         Tab.LOG -> R.drawable.ic_tab_log
-        Tab.HISTORY -> R.drawable.ic_tab_history
+        Tab.HISTORY -> R.drawable.ic_calendar
         Tab.SETTINGS -> R.drawable.ic_tab_settings
       }
