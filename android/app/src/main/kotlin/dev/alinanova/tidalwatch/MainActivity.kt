@@ -1,5 +1,8 @@
 package dev.alinanova.tidalwatch
 
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -37,6 +40,7 @@ import dev.alinanova.tidalwatch.ui.settings.TipsSettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.AppShell
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
 import dev.alinanova.tidalwatch.ui.shell.Tab
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
   private val shellModel: ShellViewModel by viewModels {
@@ -65,6 +69,10 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    // A tap acts once: not again after a rotation, nor when the app is reopened from recents,
+    // which hands the old intent over once more.
+    val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+    if (savedInstanceState == null && !fromRecents) openLogIfAsked(intent)
     val opened = (application as TidalWatchApp).container.opened
     setContent {
       // A delete that was cut short is finished before anything is read, so that nothing deleted is
@@ -72,6 +80,19 @@ class MainActivity : ComponentActivity() {
       val isOpened by opened.collectAsStateWithLifecycle()
       if (isOpened) App() else AppShell(null, Tab.HOME, {}, 0) {}
     }
+  }
+
+  /** A tap on a notification while the app is there. */
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    openLogIfAsked(intent)
+  }
+
+  // Any app can send an intent here, so nothing but this one flag is read from it. With a lock,
+  // Log opens after unlocking: the lock plan must keep that.
+  private fun openLogIfAsked(intent: Intent) {
+    if (intent.getBooleanExtra(EXTRA_OPEN_LOG, false)) shellModel.shell.openLog(LocalDate.now())
   }
 
   @Composable
@@ -135,5 +156,25 @@ class MainActivity : ComponentActivity() {
   private fun onHistoryEvent(event: HistoryEvent) {
     if (event is HistoryEvent.DayTapped) shellModel.shell.openLog(event.day)
     else historyModel.onEvent(event)
+  }
+
+  companion object {
+    private const val ACTION_OPEN_LOG = "dev.alinanova.tidalwatch.action.OPEN_LOG"
+    private const val EXTRA_OPEN_LOG = "dev.alinanova.tidalwatch.extra.OPEN_LOG"
+
+    /** The launcher's own intent: the app comes forward as it is, or starts on Home. */
+    fun comeForwardIntent(context: Context): Intent =
+        Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /**
+     * Opens Log on the day it is when this arrives. It has an action of its own, as Android does
+     * not tell two intents apart by their extras.
+     */
+    fun openLogIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java)
+            .setAction(ACTION_OPEN_LOG)
+            .putExtra(EXTRA_OPEN_LOG, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
   }
 }

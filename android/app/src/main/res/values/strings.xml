@@ -112,6 +112,8 @@
     <string name="settings_version">App version %1$s</string>
     <string name="ask_delete_title">Delete everything?</string>
     <string name="ask_delete_intro">All logs, settings and your key will be removed from this phone. This cannot be undone. Maybe save a backup first.</string>
+    <string name="channel_heads_up">Heads-up</string>
+    <string name="channel_check_ins">Check-ins</string>
     <string name="tips_title">Tips</string>
     <string name="tips_include_notes">Include my notes</string>
     <string name="tips_get">Get tips</string>

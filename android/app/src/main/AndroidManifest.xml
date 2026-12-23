@@ -3,6 +3,8 @@
 
     <!-- Only for the tips the user asks Claude for, and for tips on opening if switched on. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- For the heads-up and the check-ins. Asked for when the user switches one of them on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".TidalWatchApp"
@@ -16,6 +18,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

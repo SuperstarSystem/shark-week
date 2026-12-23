@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch
 
+import android.content.Intent
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
@@ -35,10 +36,10 @@ class OpeningActivityTest {
   private val process = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
   private lateinit var activity: ActivityController<MainActivity>
 
-  @Before
-  fun start() {
-    Security.addProvider(EmptyAndroidKeyStore())
-    activity = Robolectric.buildActivity(MainActivity::class.java).setup()
+  @Before fun start() = Security.addProvider(EmptyAndroidKeyStore()).let {}
+
+  private fun launch(intent: Intent? = null) {
+    activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
   }
 
   @After
@@ -51,8 +52,8 @@ class OpeningActivityTest {
 
   private fun homes() = compose.onAllNodes(hasText("Home")).fetchSemanticsNodes().size
 
-  @Test
-  fun `nothing is shown before the app has opened, and Home is after it`() {
+  /** Fails if a screen shows, or a file is made, while the app has not come to the front. */
+  private fun assertNothingIsRead() {
     // Long enough for the files to be opened, if anything read them. No screen may: what it read
     // could be what a delete that was cut short is about to remove.
     repeat(20) {
@@ -63,9 +64,27 @@ class OpeningActivityTest {
 
     assertFalse(File(app.dataDir, "databases").exists())
     assertFalse(settingsFile(app).parentFile!!.exists())
+  }
+
+  @Test
+  fun `nothing is shown before the app has opened, and Home is after it`() {
+    launch()
+    assertNothingIsRead()
 
     process.handleLifecycleEvent(Lifecycle.Event.ON_START)
 
     compose.waitUntil(10_000) { homes() > 0 }
+  }
+
+  @Test
+  fun `started by a tap on a check-in, nothing is read before the app has opened either`() {
+    launch(MainActivity.openLogIntent(app))
+    assertNothingIsRead()
+
+    process.handleLifecycleEvent(Lifecycle.Event.ON_START)
+
+    compose.waitUntil(10_000) {
+      compose.onAllNodes(hasText("Flow")).fetchSemanticsNodes().isNotEmpty()
+    }
   }
 }

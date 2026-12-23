@@ -65,6 +65,8 @@ class ManifestTest {
           "dev.alinanova.tidalwatch.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
           // Tips plan (ALI-6797): the tips request to api.anthropic.com, the only network call.
           "android.permission.INTERNET",
+          // Reminders plan (ALI-6787): the heads-up and the check-ins, both off until switched on.
+          "android.permission.POST_NOTIFICATIONS",
       )
 
   private companion object {
