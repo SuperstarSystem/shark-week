@@ -8,14 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -83,18 +83,21 @@ class SettingsScreenshotTest(private val shot: Shot) {
       val look = ShellLook(shot.state.theme, tide = shot.state.tide, tideLevel = 0.3)
       AppShell(look, Tab.SETTINGS, {}, 0) { SettingsScreen(shot.state, {}) }
     }
-    if (shot.bottom) compose.onNodeWithText("App version 0.1.0").performScrollTo()
+    val scroller =
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+    fun scroll() = scroller.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+    if (shot.bottom) {
+      // To the very end: scrolling to the last line alone leaves out the space under it.
+      scroller.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
+      compose.waitForIdle()
+      assertEquals(scroll().maxValue(), scroll().value())
+    }
 
     compose.onRoot().captureRoboImage("$shot.png", SCREENSHOT_OPTIONS)
 
     if (shot.height == null) return
     // Nothing is left to scroll to: all of the screen is in the picture.
-    val scroll =
-        compose
-            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .fetchSemanticsNode()
-            .config[SemanticsProperties.VerticalScrollAxisRange]
-    assertEquals(0f, scroll.maxValue())
+    assertEquals(0f, scroll().maxValue())
     with(density) {
       for (target in compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()) {
         val bounds = target.boundsInRoot

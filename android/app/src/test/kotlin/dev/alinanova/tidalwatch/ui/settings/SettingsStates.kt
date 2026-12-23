@@ -16,7 +16,7 @@ internal object SettingsStates {
           askingToDelete = false,
       )
 
-  /** Some things picked, one of them the user's own, and the tide off in another theme. */
+  /** Some things picked, one of them the user's own. */
   val typical =
       defaults.copy(
           gear = GEAR_SUGGESTIONS + "heat pad",
