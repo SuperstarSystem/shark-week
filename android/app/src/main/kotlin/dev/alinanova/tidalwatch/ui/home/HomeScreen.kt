@@ -32,9 +32,17 @@ import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 
-/** The web app's `renderHome`. It draws no background, so that the tide shows behind it. */
+/**
+ * The web app's `renderHome`. It draws no background, so that the tide shows behind it. [tips] is
+ * the Tips card, under the quick card.
+ */
 @Composable
-fun HomeScreen(state: HomeState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    state: HomeState,
+    onEvent: (HomeEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    tips: (@Composable () -> Unit)? = null,
+) {
   Column(
       modifier.fillMaxSize().verticalScroll(rememberScrollState()),
       horizontalAlignment = Alignment.CenterHorizontally,
@@ -47,6 +55,7 @@ fun HomeScreen(state: HomeState, onEvent: (HomeEvent) -> Unit, modifier: Modifie
       state.startCard?.let { StartCardView(it, onEvent) }
       Buttons(state, onEvent)
       QuickCardView(state, onEvent)
+      tips?.invoke()
       Text(
           stringResource(R.string.shark_fact, state.fact),
           // On the page's own colour, so that a high tide does not run through the words.

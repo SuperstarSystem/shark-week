@@ -81,9 +81,11 @@ internal class EncryptedApiKeyStore(
 
   override fun toString() = "EncryptedApiKeyStore"
 
-  private suspend fun <R> locked(block: () -> R): R = mutex.withLock {
-    withContext(dispatcher) { block() }
-  }
+  /** The lock is let go on [dispatcher] too: a caller whose own thread is busy holds up nobody. */
+  private suspend fun <R> locked(block: () -> R): R =
+      withContext(dispatcher) {
+        mutex.withLock { block() }
+      }
 
   /** [hasKey] looks again afterwards, also when the change failed or the caller was cancelled. */
   private suspend fun changing(change: () -> Unit) = locked {

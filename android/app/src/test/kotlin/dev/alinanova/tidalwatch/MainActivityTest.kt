@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -18,15 +19,19 @@ import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
+import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
 import dev.alinanova.tidalwatch.ui.history.fullDate
+import java.security.Security
 import java.time.Duration
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -54,6 +59,9 @@ class MainActivityTest {
 
   @Before
   fun start() {
+    Security.addProvider(EmptyAndroidKeyStore())
+    // Robolectric never brings the process's own lifecycle to the front, so the test says it is.
+    container.followTheFront(flowOf(Unit))
     activity = Robolectric.buildActivity(MainActivity::class.java).setup()
   }
 
@@ -62,6 +70,7 @@ class MainActivityTest {
   fun close() {
     activity.close()
     runBlocking { container.close() }
+    Security.removeProvider("AndroidKeyStore")
   }
 
   private fun tab(name: String) =
@@ -84,6 +93,24 @@ class MainActivityTest {
   /** The day of the calendar with this date. */
   private fun calendarDay(date: LocalDate) =
       compose.onNode(hasContentDescription(fullDate(date, Locale.US), substring = true))
+
+  @Test
+  fun `coming to the front opens the app, with no key`() {
+    compose.waitUntil(TIMEOUT_MILLIS) { container.opened.value }
+
+    assertFalse(runBlocking { container.hasKey.first() })
+  }
+
+  @Test
+  fun `Settings has the tips card, and Home has none without a key`() {
+    openTab("Settings")
+    compose.onNodeWithText("Tips from Claude (optional)").performScrollTo().assertExists()
+    compose.onNodeWithText("Remove key").assertIsNotEnabled()
+
+    tab("Home").performClick()
+
+    compose.onNodeWithText("Get tips").assertDoesNotExist()
+  }
 
   @Test
   fun `a day tapped on History opens Log on that day`() {

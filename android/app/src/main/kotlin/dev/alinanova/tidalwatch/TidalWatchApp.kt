@@ -11,5 +11,7 @@ class TidalWatchApp : Application() {
   override fun onCreate() {
     super.onCreate()
     container = AppContainer(this)
+    // Opens no file: it only waits for the app to come to the front.
+    container.followTheFront()
   }
 }

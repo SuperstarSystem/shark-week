@@ -50,7 +50,12 @@ fun TidalOutlinedButton(
               disabledContentColor = label.copy(alpha = DISABLED_ALPHA),
           ),
       border =
-          if (danger) BorderStroke(1.dp, colors.error) else ButtonDefaults.outlinedButtonBorder(),
+          if (danger) {
+            // Fades with the label.
+            BorderStroke(1.dp, colors.error.copy(alpha = if (enabled) 1f else DISABLED_ALPHA))
+          } else {
+            ButtonDefaults.outlinedButtonBorder()
+          },
       content = content,
   )
 }

@@ -5,12 +5,22 @@ import android.content.pm.PackageManager
 import androidx.lifecycle.ProcessLifecycleOwner
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
+import dev.alinanova.tidalwatch.core.tips.TipsState
 import dev.alinanova.tidalwatch.data.DataStoreSettingsRepository
 import dev.alinanova.tidalwatch.data.RoomLogRepository
 import dev.alinanova.tidalwatch.data.appDatabase
 import dev.alinanova.tidalwatch.data.settingsStore
+import dev.alinanova.tidalwatch.keys.EncryptedApiKeyStore
+import dev.alinanova.tidalwatch.keys.KeystoreSecretKeys
+import dev.alinanova.tidalwatch.keys.SecretKeys
+import dev.alinanova.tidalwatch.tips.HttpTipsClient
+import dev.alinanova.tidalwatch.tips.Tips
+import dev.alinanova.tidalwatch.tips.TipsClient
+import dev.alinanova.tidalwatch.tips.TipsStore
+import dev.alinanova.tidalwatch.tips.TipsStores
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
+import java.io.File
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -18,17 +28,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+
+/** Empty, and there only while "Delete everything" runs. See [Deletion]. */
+internal const val DELETION_MARKER_NAME = "delete-under-way"
 
 /**
  * What the app is made of, each built once. Make one for each process: the settings file takes only
- * one store at a time. Building it touches no file; the database and the settings file are opened
+ * one store at a time. Building it touches no file; the database and the other files are opened
  * when they are first used, so that the app can start without waiting for the disk.
+ *
+ * Only tests give [secretKeys] and [tipsClient]: they have no Android Keystore and no network.
  */
-class AppContainer(context: Context) {
+class AppContainer
+internal constructor(
+    context: Context,
+    secretKeys: SecretKeys = KeystoreSecretKeys(),
+    tipsClient: TipsClient = HttpTipsClient(),
+) {
   private val app = context.applicationContext
 
-  /** The settings store and the saves work in this. It lasts as long as the process. */
+  /** The stores, the saves and the requests work in this. It lasts as long as the process. */
   private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
   private val database = appDatabase(context)
 
@@ -50,11 +72,57 @@ class AppContainer(context: Context) {
         .orEmpty()
   }
 
-  private val deletion = Deletion(writes, listOf(logs::deleteEverything, settings::reset))
+  // Screens are given neither of these two, only what follows: they never read the key back.
+  private val keys = EncryptedApiKeyStore(app, secretKeys, Dispatchers.IO)
+  private val tips =
+      Tips(
+          tipsClient,
+          TipsStores(keys, keys, TipsStore(app, scope), logs, settings),
+          today,
+          writes,
+          scope,
+      )
+
+  /** Whether a key is saved. */
+  val hasKey: Flow<Boolean> = keys.hasKey
+
+  /** What the Tips card shows. */
+  val tipsState: Flow<TipsState> = tips.state
+
+  private val deletion =
+      Deletion(
+          writes,
+          listOf(logs::deleteEverything, settings::reset, tips::delete),
+          marker = { File(app.noBackupFilesDir, DELETION_MARKER_NAME) },
+      )
+
+  private val opening = Opening(scope, { deletion.finishCutShort() }, tips::onOpened)
+
+  /** False until the app has come to the front and no screen has to wait any more. */
+  val opened: StateFlow<Boolean> = opening.opened
+
+  /** "Get tips" and "More tips". */
+  fun getTips() = tips.get()
+
+  /** "Save key". */
+  fun saveKey(text: String) = tips.saveKey(text)
+
+  /** "Remove key", which takes today's tips and tips on opening with it. */
+  fun removeKey() = tips.removeKey()
+
+  /** Finishes, once for the process, a delete that the process died in. */
+  suspend fun finishCutShortDelete() = opening.finishFirst()
+
+  /** See [Opening]. The application calls this once; nothing happens until the app is in front. */
+  internal fun followTheFront(
+      toFront: Flow<Unit> = ProcessLifecycleOwner.get().lifecycle.toFront()
+  ) {
+    scope.launch { opening.follow(toFront) }
+  }
 
   /**
-   * Adds [step] to what "Delete everything" does, after the logs and the settings. Whatever else is
-   * kept on the phone is added here. A step that fails throws.
+   * Adds [step] to what "Delete everything" does, after the logs, the settings, the key and the
+   * tips. Whatever else is kept on the phone is added here. A step that fails throws.
    */
   fun onDeleteEverything(step: suspend () -> Unit) = deletion.add(step)
 
@@ -62,7 +130,7 @@ class AppContainer(context: Context) {
   suspend fun deleteEverything(): Boolean = deletion.run()
 
   /**
-   * Frees both files. The app never calls it, as the end of the process does that. It is for tests,
+   * Frees the files. The app never calls it, as the end of the process does that. It is for tests,
    * which outlive the app they start.
    */
   internal suspend fun close() {

@@ -4,9 +4,17 @@ import dev.alinanova.tidalwatch.R
 import java.io.File
 import java.io.IOException
 import java.security.KeyStoreException
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -60,6 +68,21 @@ class EncryptedApiKeyStoreTest {
 
     assertEquals(0, secretKeys.created)
     assertTrue(file.exists() && temporary.exists())
+  }
+
+  @Test
+  fun `a caller whose own thread is busy holds up nobody`() {
+    val store = store()
+    // Runs a caller up to its first wait and never comes back to it.
+    val busy =
+        object : CoroutineDispatcher() {
+          override fun dispatch(context: CoroutineContext, block: Runnable) = Unit
+        }
+    CoroutineScope(busy).launch(start = CoroutineStart.UNDISPATCHED) { store.read() }
+
+    runBlocking { withTimeout(10.seconds) { store.save(KEY) } }
+
+    assertTrue(file.exists())
   }
 
   @Test
