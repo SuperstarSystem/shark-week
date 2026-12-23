@@ -213,6 +213,8 @@ dependencies {
   implementation(libs.listenablefuture)
   testImplementation(testFixtures(project(":core")))
   testImplementation(libs.junit4)
+  // Named by the stand-in for Android's permission question (ActivityResultRegistry).
+  testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.lifecycle.runtime)
   testImplementation(libs.androidx.room3.testing)
   testImplementation(libs.androidx.test.monitor)
