@@ -1,6 +1,7 @@
 // Makes the golden test data for :core by running the web app's own code (HANDOFF.md section 7).
 //
-//   mise run golden         write the files in android/core/src/test/resources/golden/
+//   mise run golden         write the files in android/core/src/test/resources/golden/, and those
+//                           that both modules' tests read in .../src/testFixtures/resources/golden/
 //   mise run golden-check   write nothing; fail if a file no longer matches the web app
 //
 // Every date here is made up, every symptom is one of the app's built-in words and every note is
@@ -8,7 +9,7 @@
 // Math.random, and the time zone is UTC.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { backup } from './backup.mjs';
 import { checkin } from './checkin.mjs';
@@ -17,12 +18,17 @@ import {
 } from './common.mjs';
 import { extract } from './extract.mjs';
 import { lists } from './lists.mjs';
+import { request } from './request.mjs';
 import { summary } from './summary.mjs';
 import { tide } from './tide.mjs';
 
 process.env.TZ = 'UTC'; // before any date is made
 
 const OUT_DIR = 'android/core/src/test/resources/golden';
+// Files that the tests of :app read too.
+const SHARED_DIR = 'android/core/src/testFixtures/resources/golden';
+const SHARED = ['request.json'];
+const ROWS = ['histories', 'cases', 'answers']; // written one to a line, and compared one by one
 const SEED = 6705;
 const HISTORY_COUNT = 320; // the plan asks for at least 300
 const FUNCTIONS = ['predict', 'symptomHints', 'symptomHintsAfter', 'mostUsedSymptoms', 'factOfDay'];
@@ -415,19 +421,20 @@ async function makeFiles(web) {
     'checkin.json': withHeader(web, true, await checkin(extracted)),
     'summary.json': withHeader(web, false, summary(extracted)),
     'backup-v1.json': withHeader(web, false, backup(extracted)),
+    'request.json': withHeader(web, false, await request(extracted)),
   };
 }
 
 // One line for each header field and each case, so that a diff can be read. lists.json has no
 // cases and is indented instead.
 function format(data) {
-  const many = 'histories' in data ? 'histories' : 'cases' in data ? 'cases' : null;
-  if (!many) return JSON.stringify(data, null, 2) + '\n';
+  const many = ROWS.filter(key => key in data);
+  if (!many.length) return JSON.stringify(data, null, 2) + '\n';
   const lines = Object.entries(data)
-    .filter(([key]) => key !== many)
+    .filter(([key]) => !many.includes(key))
     .map(([key, value]) => JSON.stringify(key) + ': ' + JSON.stringify(value) + ',');
-  const rows = data[many].map(row => JSON.stringify(row)).join(',\n');
-  return '{\n' + lines.join('\n') + '\n"' + many + '": [\n' + rows + '\n]\n}\n';
+  const tables = many.map(key => '"' + key + '": [\n' + data[key].map(row => JSON.stringify(row)).join(',\n') + '\n]');
+  return '{\n' + lines.join('\n') + '\n' + tables.join(',\n') + '\n}\n';
 }
 
 // ---------- Write or check ----------
@@ -454,7 +461,7 @@ function outOfDate(name, data) {
   const differs = [];
   for (const key of new Set([...Object.keys(data), ...Object.keys(old)])) {
     if (noted.includes(key) || same(old[key], data[key])) continue;
-    if (key !== 'histories' && key !== 'cases') {
+    if (!ROWS.includes(key)) {
       differs.push(key);
       continue;
     }
@@ -472,7 +479,8 @@ function outOfDate(name, data) {
 const args = process.argv.slice(2);
 if (args.some(a => a !== '--check')) fail('usage: generate.mjs [--check]');
 
-const files = Object.entries(await makeFiles(loadWebApp())).map(([file, data]) => [OUT_DIR + '/' + file, data]);
+const files = Object.entries(await makeFiles(loadWebApp()))
+  .map(([file, data]) => [(SHARED.includes(file) ? SHARED_DIR : OUT_DIR) + '/' + file, data]);
 if (args.includes('--check')) {
   const wrong = [];
   for (const [name, data] of files) {
@@ -482,8 +490,8 @@ if (args.includes('--check')) {
   }
   if (wrong.length) fail(wrong.join('\ngolden: ') + '\ngolden: run "mise run golden" and review.');
 } else {
-  mkdirSync(join(ROOT, OUT_DIR), { recursive: true });
   for (const [name, data] of files) {
+    mkdirSync(join(ROOT, dirname(name)), { recursive: true });
     writeFileSync(join(ROOT, name), format(data));
     console.log('golden: wrote ' + name + ' (' + count(data) + ', app version ' + data.appVersion + ')');
   }
