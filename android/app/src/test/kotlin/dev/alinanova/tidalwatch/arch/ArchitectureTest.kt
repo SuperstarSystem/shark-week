@@ -104,6 +104,8 @@ class ArchitectureTest {
                 "java.net",
                 "javax.net",
                 "android.net.http",
+                "android.webkit",
+                "android.app.DownloadManager",
                 "okhttp3",
                 "com.anthropic",
                 "io.ktor",

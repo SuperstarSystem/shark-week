@@ -58,7 +58,8 @@ in both modules. All three fire when a newer version is published, with no chang
 1. `:core` uses nothing from `android.*` or `androidx.*`.
 2. `:core` reads no clock and does no I/O. The date and the data are passed in.
 3. A `ui` package never uses `data`, `keys`, `tips`, `remind` or `backup`.
-4. Only the `tips` package uses a network class, `android.net.http` included.
+4. Only the `tips` package uses a network class. `android.net.http`, `android.webkit` and
+   `DownloadManager` count as one.
 5. Only the `remind` package uses notification classes.
 6. Nothing writes to Logcat (`android.util.Log`, `print`, `println`, `System.out`, `System.err`,
    `printStackTrace`) except `SafeLog`, a wrapper that is not written yet.
@@ -92,7 +93,7 @@ manifest asks for fails too.
 - The workflow runs only for Android changes, so a secret pushed in a web app file is not
   scanned until the next Android push.
 - `android/.gitleaks.toml` does not exist yet. The check passes it to gitleaks once it does.
-  It may allow one path, with a comment, never a whole rule.
+  It may allow one path, with a comment, never a whole rule. Do not add a `.gitleaksignore`.
 
 ## Why these tools
 
