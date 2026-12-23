@@ -50,6 +50,11 @@ description = "Format the Kotlin sources and Gradle build files (Spotless with k
 dir = "{{config_root}}/android"
 run = "./gradlew spotlessApply"
 
+[tasks.deps]
+description = "Rewrite the release dependency list; only for a change that means to alter it"
+dir = "{{config_root}}/android"
+run = "./gradlew dependencyGuardBaseline"
+
 [tasks.build]
 description = "Build the debug app"
 dir = "{{config_root}}/android"
