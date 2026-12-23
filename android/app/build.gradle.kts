@@ -88,6 +88,17 @@ androidComponents {
   }
 }
 
+// ArchitectureTest reads the production sources of both modules from disk. Declared as inputs, a
+// change there re-runs the tests even when the compiled classes come out the same.
+tasks.withType<Test>().configureEach {
+  for (module in listOf(project, project(":core"))) {
+    inputs
+        .files(module.fileTree("src") { exclude("test*/**", "androidTest*/**") })
+        .withPropertyName("${module.name}ProductionSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+  }
+}
+
 dependencies {
   detektPlugins(libs.compose.rules.detekt)
   implementation(project(":core"))
