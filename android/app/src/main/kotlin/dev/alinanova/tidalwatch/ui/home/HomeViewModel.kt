@@ -9,9 +9,9 @@ import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
+import dev.alinanova.tidalwatch.ui.common.addEarlier
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
-import dev.alinanova.tidalwatch.ui.common.saveRange
 import dev.alinanova.tidalwatch.ui.common.startedQuestion
 import dev.alinanova.tidalwatch.ui.common.toggleFlow
 import dev.alinanova.tidalwatch.ui.common.toggleSymptom
@@ -65,11 +65,10 @@ class HomeViewModel(
   private fun inSheet(event: HomeEvent.InSheet) {
     when (event) {
       is HomeEvent.DateSaved -> saveDate(event.sheet, event.date)
-      is HomeEvent.RangeSaved -> {
-        // The web app asks for the next one until it is cancelled.
-        open(HomeSheet.AddEarlier(event.sheet.round + 1).key)
-        writes.write { logs.saveRange(null, event.answer) }
-      }
+      is HomeEvent.RangeSaved ->
+          writes.addEarlier(logs, event.sheet.round, event.answer) {
+            open(HomeSheet.AddEarlier(it).key)
+          }
       is HomeEvent.StartedAnswered -> {
         open(null)
         writes.write { logs.answerStarted(event.sheet.question, event.start) }
