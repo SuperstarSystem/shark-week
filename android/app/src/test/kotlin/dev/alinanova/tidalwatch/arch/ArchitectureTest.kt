@@ -127,6 +127,8 @@ class ArchitectureTest {
             "java.util.Date",
             "java.util.Calendar",
             "java.util.GregorianCalendar",
+            "android.icu.util.Calendar",
+            "android.icu.util.GregorianCalendar",
             "java.sql.Date",
             "java.sql.Time",
             "java.sql.Timestamp",

@@ -105,8 +105,8 @@ private class CodeOnly(private val text: String) {
       when {
         text.startsWith("//", at) -> blankTo(endOf("\n", at, keep = true))
         text.startsWith("/*", at) -> blankComment()
-        text.startsWith(RAW_QUOTE, at) -> readString(RAW_QUOTE, escapes = false)
-        text[at] == '"' -> readString("\"", escapes = true)
+        text.startsWith(RAW_QUOTE, at) -> readString(RAW_QUOTE, raw = true)
+        text[at] == '"' -> readString("\"", raw = false)
         text[at] == '\'' -> blankCharacter()
         text[at] == '`' -> skipBackticks()
         else -> {
@@ -120,20 +120,46 @@ private class CodeOnly(private val text: String) {
 
   private fun closesTemplate(depth: Int) = depth == 0 && text[at] == '}'
 
-  private fun readString(quote: String, escapes: Boolean) {
+  /**
+   * Blanks a string and reads the code in its templates. An ordinary string also ends at a line
+   * break, so that one misread cannot hide the rest of the file.
+   */
+  private fun readString(quote: String, raw: Boolean) {
+    val dollars = templateDollars()
     at += quote.length
-    while (at < text.length && !text.startsWith(quote, at)) {
+    while (isInString(quote, raw)) {
       when {
-        escapes && text[at] == '\\' -> blankTo(at + 2)
-        text.startsWith("\${", at) -> {
-          at += 2
-          readCode(inTemplate = true)
-          at++
-        }
+        !raw && text[at] == '\\' -> blankTo(at + 2)
+        text[at] == '$' -> readDollars(dollars)
         else -> blankTo(at + 1)
       }
     }
-    at += quote.length
+    // Of a longer run of quotes, the last three close a raw string; the others belong to it.
+    while (raw && text.startsWith(quote + '"', at)) blankTo(at + 1)
+    if (text.startsWith(quote, at)) at += quote.length
+  }
+
+  private fun isInString(quote: String, raw: Boolean) =
+      at < text.length && !text.startsWith(quote, at) && (raw || text[at] != '\n')
+
+  /** How many "$" open a template in the string that starts here: one, unless it says more. */
+  private fun templateDollars(): Int {
+    var first = at
+    while (first > 0 && text[first - 1] == '$') first--
+    return maxOf(1, at - first)
+  }
+
+  /** With "$$" strings, a single "${" is text. Dollars beyond the needed ones are text too. */
+  private fun readDollars(needed: Int) {
+    var end = at
+    while (end < text.length && text[end] == '$') end++
+    val opensTemplate = end - at >= needed && text.getOrNull(end) == '{'
+    blankTo(end)
+    if (opensTemplate) {
+      at++
+      readCode(inTemplate = true)
+      at++
+    }
   }
 
   /** Kotlin block comments nest. */
