@@ -111,7 +111,7 @@ private val COMMENT_OR_LITERAL =
     )
 
 /** The text with comments blanked and backticks dropped. Line breaks stay. */
-private fun withoutComments(text: String): String =
+internal fun withoutComments(text: String): String =
     COMMENT_OR_LITERAL.replace(text) { match ->
           if (match.groups["comment"] == null) match.value
           else match.value.replace(Regex("""[^\n]"""), " ")

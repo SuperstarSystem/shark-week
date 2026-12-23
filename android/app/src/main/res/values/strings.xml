@@ -24,4 +24,36 @@
     <string name="ask_edit_intro">Change the days, or remove it if it was a mistake.</string>
     <string name="ask_started_title">Did shark week start? 🦈</string>
     <string name="ask_started_intro">You logged %1$s. Want to count this as the start? You can change the day.</string>
+    <string name="status_active">Shark week day %1$d</string>
+    <string name="status_active_sub">Started %1$s.</string>
+    <string name="status_long_ago">Not sure about the next one yet.</string>
+    <string name="status_long_ago_sub">It has been a while since the last logged shark week. Log when the next one starts and the app will adjust.</string>
+    <plurals name="status_ahead">
+        <item quantity="one">About %1$d day until the next shark week</item>
+        <item quantity="other">About %1$d days until the next shark week</item>
+    </plurals>
+    <string name="status_ahead_sub">(maybe %1$s–%2$s days). Only a guess from what you have logged.</string>
+    <string name="status_today">Shark week might start today</string>
+    <string name="status_today_sub">Only a guess. Log it when it really starts.</string>
+    <string name="status_late">A little later than the guess</string>
+    <string name="status_late_sub">It could start any day. Only a guess from what you have logged.</string>
+    <string name="status_not_enough">Not enough info yet.</string>
+    <string name="status_need_more_sub">Log when the next shark week starts and the app will start to learn.</string>
+    <string name="status_no_start_sub">Log when shark week starts and the app will learn.</string>
+    <plurals name="hint_before">
+        <item quantity="one">You\'ve often logged %1$s %2$d day before. Just a pattern, not a promise.</item>
+        <item quantity="other">You\'ve often logged %1$s %2$d days before. Just a pattern, not a promise.</item>
+    </plurals>
+    <string name="hint_after">After shark week you\'ve often logged %1$s. Just a pattern, not a promise.</string>
+    <string name="start_card">You logged %1$s recently. Did shark week start?</string>
+    <string name="button_check">Check</string>
+    <string name="button_started">Shark week started</string>
+    <string name="button_ended">Shark week ended</string>
+    <string name="button_log_today">Log today</string>
+    <string name="button_log_today_edit">Log today (edit)</string>
+    <string name="button_add_earlier">Add an earlier one</string>
+    <string name="quick_title">How\'s today?</string>
+    <string name="quick_title_active">How\'s the water today? 🌊</string>
+    <string name="chip_more">More…</string>
+    <string name="shark_fact">🦈 Shark fact: %1$s</string>
 </resources>

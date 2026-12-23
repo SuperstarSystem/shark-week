@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
 private val GAP = 10.dp
+private const val DISABLED_ALPHA = 0.5f
 
 /**
  * The app's outlined button. Material would write its label in the accent, which is hard to read in
@@ -36,10 +37,17 @@ fun TidalOutlinedButton(
       onClick = onClick,
       modifier = modifier,
       enabled = enabled,
-      colors = ButtonDefaults.outlinedButtonColors(contentColor = label),
+      // Filled like a card, as in the web app, so that the tide does not run through the button.
+      colors =
+          ButtonDefaults.outlinedButtonColors(
+              containerColor = colors.surfaceContainerLow,
+              contentColor = label,
+              disabledContainerColor = colors.surfaceContainerLow,
+              // The web app's half-faded look: Material's own is lost on a card.
+              disabledContentColor = label.copy(alpha = DISABLED_ALPHA),
+          ),
       border =
-          if (danger) BorderStroke(1.dp, colors.error)
-          else ButtonDefaults.outlinedButtonBorder(enabled),
+          if (danger) BorderStroke(1.dp, colors.error) else ButtonDefaults.outlinedButtonBorder(),
       content = content,
   )
 }
