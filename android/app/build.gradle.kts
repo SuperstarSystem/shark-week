@@ -94,4 +94,5 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)
     testImplementation(libs.junit4)
+    testImplementation(libs.konsist)
 }
