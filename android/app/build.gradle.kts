@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -48,6 +49,17 @@ android {
 
 kotlin {
     jvmToolchain(17)
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                // Screens are proved by screenshot tests, so composables do not count as lines to cover.
+                annotatedBy("androidx.compose.runtime.Composable")
+            }
+        }
+    }
 }
 
 /** Hands ManifestTest the merged manifest, and makes the test task depend on it. */
