@@ -33,13 +33,14 @@ the real app on a phone and can never replace it or touch its data. The release 
 
 | Package | Holds |
 |---|---|
-| `model` | `SharkWeek`, `DayLog`, `Flow`, `Settings` and the other plain data shapes |
+| `model` | `SharkWeek`, `DayLog`, `FlowLevel`, `Settings` and the other plain data shapes |
+| `lists` | The built-in symptoms, gear, shark facts and the heads-up and check-in messages |
 | `predict` | Prediction, symptom patterns, "did shark week start?" |
 | `tide` | Tide level |
-| `remind` | "Should we notify today?" for heads-ups and check-ins, and the message lists |
+| `remind` | "Should we notify today?" for heads-ups and check-ins |
 | `tips` | The summary text and the instructions |
 | `backup` | Reading version 1 and 2, writing version 2 |
-| `repo` | `LogRepository`, `SettingsRepository` and the other interfaces `:app` implements |
+| `repo` | `LogRepository`, `SettingsRepository` and the other interfaces `:app` implements. Plans 11, 12 and 13 add the ones for the stored key, the lock and backups |
 
 `:app` (`dev.alinanova.tidalwatch`):
 
