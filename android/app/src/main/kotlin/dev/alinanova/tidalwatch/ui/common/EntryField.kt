@@ -1,4 +1,4 @@
-package dev.alinanova.tidalwatch.ui.log
+package dev.alinanova.tidalwatch.ui.common
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -48,16 +48,19 @@ internal fun FieldLabel(text: String, modifier: Modifier = Modifier) {
   )
 }
 
-/** What a [LogField] says when it is empty, and its height. */
-internal data class FieldLook(val label: String, val hint: String, val height: Dp = FIELD_HEIGHT)
+/**
+ * What an [EntryField] says when it is empty, and its height. A field with no [label] has the hint
+ * alone, as the web app draws one.
+ */
+internal data class FieldLook(val label: String?, val hint: String, val height: Dp = FIELD_HEIGHT)
 
 /**
- * A field to type in, as the web app draws one. Its label is a part of it, so that a screen reader
- * says it with the field. With [onDone] it is one line, and the keyboard has "Done" to call it;
- * without, it takes as many lines as are typed.
+ * A field to type in, as the web app draws one. Its label, if it has one, is a part of it, so that
+ * a screen reader says it with the field. With [onDone] it is one line, and the keyboard has "Done"
+ * to call it; without, it takes as many lines as are typed.
  */
 @Composable
-internal fun LogField(
+internal fun EntryField(
     state: TextFieldState,
     look: FieldLook,
     modifier: Modifier = Modifier,
@@ -88,7 +91,7 @@ internal fun LogField(
           },
       decorator = { field ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          FieldLabel(look.label)
+          if (look.label != null) FieldLabel(look.label)
           Box(
               Modifier.fillMaxWidth()
                   .heightIn(min = look.height)

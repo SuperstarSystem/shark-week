@@ -16,9 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.ui.common.AddYourOwn
 import dev.alinanova.tidalwatch.ui.common.ChipRow
 import dev.alinanova.tidalwatch.ui.common.DateField
 import dev.alinanova.tidalwatch.ui.common.Days
+import dev.alinanova.tidalwatch.ui.common.FieldLabel
+import dev.alinanova.tidalwatch.ui.common.FieldLook
 import dev.alinanova.tidalwatch.ui.common.FlowChips
 import dev.alinanova.tidalwatch.ui.common.StartedSheet
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
@@ -43,7 +46,13 @@ fun LogScreen(state: LogState, onEvent: (LogEvent) -> Unit, modifier: Modifier =
         )
         FlowSection(state, onEvent)
         Feelings(state, onEvent)
-        AddYourOwn(state.day, onEvent)
+        AddYourOwn(
+            FieldLook(
+                stringResource(R.string.log_add_own),
+                stringResource(R.string.log_add_hint),
+            ),
+            { onEvent(LogEvent.SymptomAdded(state.day, it)) },
+        )
         NoteField(state, onEvent)
         Text(
             stringResource(R.string.log_saved),
