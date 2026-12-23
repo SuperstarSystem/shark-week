@@ -181,5 +181,7 @@ manifest asks for fails too.
 - The schemas in `app/schemas` are debug assets, which is where `MigrationTestHelper` finds them in a
   Robolectric test. The release APK does not have them. `mergeDebugAssets` is ordered after Room's
   `copyRoomSchemas`; without that, the first run with no schema file failed to find it.
+- DataStore 1.3.0 (typed, not preferences) brings Okio, and takes `androidx.tracing` in the app from
+  1.2.0 to 2.0.1. It writes only a value that differs from the one it read.
 - The configuration cache stays on: it is stored, and reused by a second run, with KSP and the schema
   export.

@@ -180,6 +180,8 @@ dependencies {
   implementation(project(":core"))
   implementation(libs.androidx.activity)
   implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.datastore)
+  implementation(libs.androidx.datastore.core)
   implementation(libs.androidx.room3.common)
   implementation(libs.androidx.room3.runtime)
   implementation(libs.androidx.sqlite)
