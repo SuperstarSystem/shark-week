@@ -66,7 +66,7 @@ A change that touches any of these needs the maintainer's say-so first.
 | Storage | Room for logs, DataStore for settings, Android Keystore for the API key |
 | Background | WorkManager, one daily check. No exact alarms. |
 | Phone backup | On (Android's own backup), with the stored API key excluded |
-| App lock | Optional, off by default, the app's own PIN. No fingerprint or face unlock, by the user's choice, for safety. |
+| App lock | Optional, off by default. The app's own PIN and/or fingerprint/face unlock (BiometricPrompt), as separate options. Changed 22 Dec 2026 from "PIN only" at the user's request. |
 | Tips | On a tap; plus an optional once-a-day fetch when the app opens, off by default |
 | Lock screen | Reminder text visible by default; controlled in Android's notification settings |
 | Distribution | Signed APK on GitHub releases, installed directly (for example with Obtainium). No Play Store. |
@@ -196,7 +196,7 @@ On top of whatever Swarm already requires:
 - No never-show word anywhere. The wording guard passes once it exists.
 - No new permission, dependency or network call without it being called out for the
   maintainer. The permission list should stay at: internet (tips only), notifications,
-  and whatever WorkManager needs. No biometric permission: the app lock is PIN only.
+  biometric (for the optional fingerprint/face unlock), and whatever WorkManager needs.
 - Things that cannot be tested without a device are listed as "check by hand".
 - `DESIGN.md` still tells the truth.
 
@@ -223,8 +223,9 @@ backup; behaviour with no network; large font; each theme; "reduce motion" switc
   reason before reading the reply, and show a plain message if Claude declined. Prefer
   Anthropic's official Java library; if it does not run cleanly on Android, use a plain HTTP
   request and say why. Check the current API documentation; do not rely on memory.
-- **App lock is PIN only.** Do not use the biometric prompt or the phone's screen lock as a
-  shortcut. Store only a salted, slow hash of the PIN, never the PIN itself, and add a delay
+- **App lock: PIN and/or biometric, both optional.** Biometric unlock uses BiometricPrompt tied to an
+  Android Keystore key that needs user authentication, so the data stays encrypted (confirm the design with
+  the maintainer). For the PIN, store only a salted, slow hash of the PIN, never the PIN itself, and add a delay
   after wrong tries. What happens when the PIN is forgotten is an open decision in
   `DESIGN.md`: follow the web app's behaviour (version 13 on) and ask the maintainer.
 - **Tips on open** must be off by default, run at most once a day, and only while the app is

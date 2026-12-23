@@ -29,7 +29,7 @@ Open the app at https://superstarsystem.github.io/shark-week/ and add it to your
 - Playful heads-ups like "🦈 Sharks are in the water", a little fin splash when you log, and a daily shark fact.
 
 **Optional extras (all off unless you turn them on)**
-- **App lock** with a PIN. No fingerprint or face unlock is used.
+- **App lock** with a PIN, with fingerprint or face unlock, or with both.
 - **Tips from Claude**, using your own Anthropic API key. They are practical and gear-aware (binder, packer and so on) and follow strict wording rules. You can get tips when you tap, ask for more, or get them once a day when you open the app.
 - **Backups** you can save and load yourself.
 
@@ -40,15 +40,25 @@ Open the app at https://superstarsystem.github.io/shark-week/ and add it to your
 - **They're tucked away, not lying around.** Your logs don't show up in your photos, files, downloads or anywhere else on the phone. On the home screen, the app is just "Tidal Watch" with a wave icon. Someone casually picking up your phone wouldn't see anything that stands out, and with the app lock on they'd only see a PIN screen. To dig out the raw data, someone would need your unlocked phone and real technical know-how, such as connecting it to a computer with developer tools.
 - **Reminders are made on your phone.** Heads-ups and check-ins are worked out on your device too.
 - **Backups are yours.** "Save a backup" makes a file that you keep wherever you choose. Your API key and lock settings are never put in it.
-- **Optional app lock.** You can set a PIN, and no fingerprint or face unlock is used. Only a scrambled check of the PIN is saved, never the PIN itself. If you forget it, it can't be recovered: you can only start over and load a backup.
+- **Optional app lock.** You can set a PIN, turn on fingerprint or face unlock, or use both. Only a scrambled check of the PIN is saved, never the PIN itself. Fingerprint and face checks are done by your phone, so the app never sees your fingerprint or face. If you forget your PIN and can't use the fingerprint unlock, there is no way back in: you can only start over and load a backup.
 - **Claude tips are optional and only happen when you choose.** If you add your own Anthropic API key and tap "Get tips" (or turn on "Get tips when I open the app", which asks at most once a day), a short summary of your recent logs is sent to Anthropic to write the tips: dates, flow, symptoms, the next guessed date, and the things you said you wear or use. Your notes are only included if you tick the box. Nothing is sent automatically unless you turn that setting on. Your key is stored only on your device.
 - **Where the app comes from.** The app's own files are loaded from GitHub Pages, like any website. GitHub only serves the app. It never sees your logs.
 
 A few things worth knowing:
 
 - Clearing your browser's data for this site, or uninstalling the browser, deletes your logs. Save a backup now and then.
-- The app lock stops people from opening the app, but your logs on the phone are not encrypted.
+- In this web version, the app lock stops people from opening the app, but your logs on the phone are not encrypted.
 - The code is all here in this project, so anyone can check that it does what it says.
+
+## Coming next: a proper Android app
+
+A native Android version is being built. It will have the same features and the same rules, plus:
+
+- logs kept in the app's own private, encrypted storage, unlocked with your fingerprint, face or PIN through Android's own security
+- more reliable reminders, run by Android itself
+- automatic backups to a folder you choose
+
+The web app keeps working until the Android app is ready, and you'll be able to move your logs over with a backup.
 
 ## Why do you use AI?
 

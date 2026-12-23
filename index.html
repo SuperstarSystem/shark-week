@@ -272,7 +272,7 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 14; // keep in step with CACHE in sw.js
+const APP_VERSION = 15; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -315,7 +315,7 @@ function freshState() {
   return { starts: [], ends: {}, logs: {},
     settings: { headsUp: 3, notify: false, lastNotified: null, gear: [], customGear: [], customSymptoms: [],
       apiKey: '', model: 'claude-opus-5-5', includeNotes: false, theme: 'classic', checkin: 'off', tide: true,
-      lock: { on: false, salt: '', hash: '' }, autoTips: false, autoTipsDate: '', lastTips: null } };
+      lock: { on: false, salt: '', hash: '' }, bio: { on: false, credId: '', pubKey: '', alg: 0 }, autoTips: false, autoTipsDate: '', lastTips: null } };
 }
 function normalise(o) { // fill any missing parts so older/odd backups still work
   const f = freshState();
@@ -328,6 +328,10 @@ function normalise(o) { // fill any missing parts so older/odd backups still wor
   if (!lk || typeof lk !== 'object' || lk.on !== true || typeof lk.salt !== 'string' || typeof lk.hash !== 'string' || !lk.salt || !lk.hash)
     s.settings.lock = { on: false, salt: '', hash: '' };
   else s.settings.lock = { on: true, salt: lk.salt, hash: lk.hash };
+  const bo = s.settings.bio;
+  if (!bo || typeof bo !== 'object' || bo.on !== true || typeof bo.credId !== 'string' || typeof bo.pubKey !== 'string' || !bo.credId || !bo.pubKey || (bo.alg !== -7 && bo.alg !== -257))
+    s.settings.bio = { on: false, credId: '', pubKey: '', alg: 0 };
+  else s.settings.bio = { on: true, credId: bo.credId, pubKey: bo.pubKey, alg: bo.alg };
   s.settings.autoTips = s.settings.autoTips === true;
   if (typeof s.settings.autoTipsDate !== 'string') s.settings.autoTipsDate = '';
   const lt = s.settings.lastTips;
@@ -377,6 +381,77 @@ async function verifyPin(pin, lock) {
     return d === 0;
   } catch (e) { return false; }
 }
+
+// ---------- Fingerprint / face unlock (WebAuthn, checked on the phone only) ----------
+function b64uEnc(buf) { return b64enc(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64uDec(t) { t = String(t).replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return b64dec(t); }
+function derToRaw(der) { // ECDSA signature: DER (what WebAuthn gives) -> 64 bytes r||s
+  der = new Uint8Array(der);
+  let i = 2; if (der[0] !== 0x30) throw new Error('der');
+  if (der[1] & 0x80) i = 2 + (der[1] & 0x7f);
+  const out = new Uint8Array(64);
+  for (let part = 0; part < 2; part++) {
+    if (der[i++] !== 0x02) throw new Error('der');
+    let len = der[i++], r = der.slice(i, i + len); i += len;
+    while (r.length > 32 && r[0] === 0) r = r.slice(1);
+    if (r.length > 32) throw new Error('der');
+    out.set(r, part * 32 + 32 - r.length);
+  }
+  return out;
+}
+// Returns true only if everything checks out. challenge: Uint8Array we sent; bio: {pubKey (base64 SPKI), alg}.
+async function bioCheck(bio, challenge, clientDataJSON, authData, signature, origin) {
+  try {
+    const cd = JSON.parse(new TextDecoder().decode(clientDataJSON));
+    if (cd.type !== 'webauthn.get' || cd.challenge !== b64uEnc(challenge) || cd.origin !== origin) return false;
+    const ad = new Uint8Array(authData);
+    if (ad.length < 37 || !(ad[32] & 0x01) || !(ad[32] & 0x04)) return false; // user present + user verified
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', clientDataJSON));
+    const data = new Uint8Array(ad.length + 32); data.set(ad); data.set(hash, ad.length);
+    const spki = b64dec(bio.pubKey);
+    if (bio.alg === -7) {
+      const key = await crypto.subtle.importKey('spki', spki, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(signature), data);
+    }
+    if (bio.alg === -257) {
+      const key = await crypto.subtle.importKey('spki', spki, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+      return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, new Uint8Array(signature), data);
+    }
+    return false;
+  } catch (e) { return false; }
+}
+async function bioAvailable() {
+  try { return !!(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }
+  catch (e) { return false; }
+}
+async function bioRegister() { // returns {on, credId, pubKey, alg} or null
+  try {
+    const cred = await navigator.credentials.create({ publicKey: {
+      rp: { name: 'Tidal Watch' },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'tidal-watch', displayName: 'Tidal Watch' },
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+      timeout: 60000 } });
+    if (!cred) return null;
+    const r = cred.response, pk = r.getPublicKey && r.getPublicKey(), alg = r.getPublicKeyAlgorithm && r.getPublicKeyAlgorithm();
+    if (!pk || (alg !== -7 && alg !== -257)) return null;
+    return { on: true, credId: b64uEnc(cred.rawId), pubKey: b64enc(pk), alg: alg };
+  } catch (e) { return null; }
+}
+async function bioAsk() { // shows the phone's prompt; true only if the answer checks out
+  const bio = S.settings.bio;
+  if (!bio.on) return false;
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const a = await navigator.credentials.get({ publicKey: { challenge: challenge, allowCredentials: [{ type: 'public-key', id: b64uDec(bio.credId) }],
+      userVerification: 'required', timeout: 60000 } });
+    if (!a) return false;
+    const r = a.response;
+    return await bioCheck(bio, challenge, r.clientDataJSON, r.authenticatorData, r.signature, location.origin);
+  } catch (e) { return false; }
+}
+function lockActive() { return S.settings.lock.on || S.settings.bio.on; }
 
 // ---------- Tide background ----------
 // Intensity 0..1: calm when shark week is far off, stronger as it nears, strongest while it is on.
@@ -908,6 +983,7 @@ function renderSettings() {
       <div class="toggle"><span>Ask for a PIN when the app opens</span><input type="checkbox" id="lk" ${st.lock.on ? 'checked' : ''} aria-label="App lock"></div>
       ${st.lock.on ? '<button id="lkChange" style="width:100%;margin-top:8px">Change PIN</button>' : ''}
       <div class="small" style="margin-top:8px">The lock stops people from opening the app on your phone. It does not encrypt your data. The PIN is 4 to 8 digits and is never stored, and it cannot be recovered if you forget it. The lock is not saved in backups.</div>
+      <div id="bioBox" style="margin-top:14px"></div>
     </div>
     <div class="card"><h2>App updates</h2>
       <div class="small">App version ${APP_VERSION}</div>
@@ -946,6 +1022,28 @@ function renderSettings() {
   $('akSave').onclick = () => { const v = $('ak').value.trim(); if (v) { st.apiKey = v; save(); renderSettings(); } };
   $('akDel').onclick = () => { st.apiKey = ''; tipsText = ''; tipsNote = ''; st.autoTips = false; st.lastTips = null; save(); renderSettings(); };
   if ($('at')) $('at').onchange = e => { st.autoTips = e.target.checked; save(); };
+  bioAvailable().then(ok => {
+    const box = $('bioBox'); if (!box) return;
+    if (!ok && !st.bio.on) { box.innerHTML = '<div class="small">Fingerprint or face unlock is not available in this browser or on this phone.</div>'; return; }
+    box.innerHTML = `<div class="toggle"><span>Unlock with fingerprint or face</span><input type="checkbox" id="bioTog" ${st.bio.on ? 'checked' : ''} aria-label="Unlock with fingerprint or face"></div>
+      <div class="small" id="bioMsg" role="status" style="margin-top:8px"></div>
+      <div class="small" style="margin-top:8px">In this web version, fingerprint unlock opens the app but your logs are not encrypted. The upcoming Android app will keep them encrypted.</div>`;
+    $('bioTog').onchange = async e => {
+      const say = t => { if ($('bioMsg')) $('bioMsg').textContent = t; };
+      if (e.target.checked) {
+        say('Waiting for your fingerprint or face...');
+        const b = await bioRegister();
+        if (b) { st.bio = b; save(); renderSettings(); return; }
+        e.target.checked = false; say('That did not work, so it is still off. You can try again any time.');
+      } else {
+        say('Please confirm it is you first.');
+        let ok2 = await bioAsk();
+        if (!ok2 && st.lock.on) ok2 = await askCurrentPin('Turn off fingerprint or face unlock');
+        if (ok2) { st.bio = { on: false, credId: '', pubKey: '', alg: 0 }; save(); renderSettings(); return; }
+        e.target.checked = true; say('It is still on. It needs your fingerprint, face or PIN to turn off.');
+      }
+    };
+  });
   $('lk').onchange = async e => {
     if (e.target.checked) {
       const pin = await askNewPin('Choose a PIN');
@@ -964,7 +1062,7 @@ function renderSettings() {
   $('bUpd').onclick = checkUpdates;
   $('bk').onclick = () => {
     // the API key, the lock and saved tips are never put in backup files
-    const copy = JSON.parse(JSON.stringify(S)); copy.settings.apiKey = ''; delete copy.settings.lock; copy.settings.lastTips = null;
+    const copy = JSON.parse(JSON.stringify(S)); copy.settings.apiKey = ''; delete copy.settings.lock; delete copy.settings.bio; copy.settings.lastTips = null;
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'tidal-watch-backup-' + todayStr() + '.json';
@@ -980,10 +1078,10 @@ function renderSettings() {
       const v = await ask('<h2 style="margin-top:0">Load this backup?</h2><p class="sub">It replaces what is on this phone now.</p>',
         [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Load it', cls: 'primary' }]);
       if (v.id !== 'ok') return;
-      const keepKey = S.settings.apiKey, keepLock = S.settings.lock; // keep the key and lock already on this phone
+      const keepKey = S.settings.apiKey, keepLock = S.settings.lock, keepBio = S.settings.bio; // keep the key and lock already on this phone
       const keepTips = S.settings.lastTips, keepDate = S.settings.autoTipsDate;
       S = normalise(data); if (!S.settings.apiKey) S.settings.apiKey = keepKey;
-      S.settings.lock = keepLock; S.settings.lastTips = keepTips; S.settings.autoTipsDate = keepDate;
+      S.settings.lock = keepLock; S.settings.bio = keepBio; S.settings.lastTips = keepTips; S.settings.autoTipsDate = keepDate;
       save(); render();
     } catch (err) {
       await ask('<h2 style="margin-top:0">That file did not work</h2><p class="sub">It does not look like a Tidal Watch backup.</p>', [{ id: 'ok', label: 'OK', cls: 'primary' }]);
@@ -1040,13 +1138,16 @@ function lockTick() {
 }
 function drawDots() { if ($('lockDots')) $('lockDots').innerHTML = '<i></i>'.repeat(pinBuf.length); }
 function drawLock() {
-  $('lock').innerHTML = `<h1>Tidal Watch</h1><div class="sub">Enter your PIN to open the app.</div>
-    <div class="dots" id="lockDots" aria-hidden="true"></div>
+  const pin = S.settings.lock.on, bio = S.settings.bio.on;
+  $('lock').innerHTML = `<h1>Tidal Watch</h1><div class="sub">${pin ? 'Enter your PIN' + (bio ? ' or use your fingerprint or face' : '') : 'Use your fingerprint or face'} to open the app.</div>
+    ${bio ? '<button class="primary" id="lockBio" style="width:min(320px,100%);min-height:68px;font-size:20px;margin-top:14px">Use fingerprint or face</button>' : ''}
+    ${pin ? '<div class="dots" id="lockDots" aria-hidden="true"></div>' : ''}
     <div class="small" id="lockMsg" role="status" style="min-height:22px;margin-top:8px"></div>
-    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
-      <button data-k="del" aria-label="Delete">&#9003;</button><button data-k="0">0</button><button data-k="ok" class="primary">OK</button></div>
-    <button class="linkbtn" id="lockForgot">Forgot PIN?</button>`;
+    ${pin ? `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
+      <button data-k="del" aria-label="Delete">&#9003;</button><button data-k="0">0</button><button data-k="ok" class="primary">OK</button></div>` : ''}
+    <button class="linkbtn" id="lockForgot">${pin ? 'Forgot PIN?' : "Can't unlock?"}</button>`;
   $('lock').querySelectorAll('[data-k]').forEach(b => b.onclick = () => pinKey(b.dataset.k));
+  if ($('lockBio')) $('lockBio').onclick = bioUnlock;
   $('lockForgot').onclick = forgotPin;
   if (failInfo().until > Date.now()) { lockTick(); if (!lockTimer) lockTimer = setInterval(lockTick, 1000); }
 }
@@ -1055,6 +1156,16 @@ function showLock() {
   $('modal').classList.add('hidden'); $('sheet').innerHTML = '';
   $('view').innerHTML = ''; $('view').inert = true; document.querySelector('nav').inert = true;
   drawLock(); $('lock').classList.remove('hidden');
+  if (S.settings.bio.on && !document.hidden) bioUnlock();
+}
+let bioBusy = false;
+async function bioUnlock() {
+  if (!locked || bioBusy || !S.settings.bio.on) return;
+  bioBusy = true; lockMsg('');
+  const good = await bioAsk();
+  bioBusy = false;
+  if (!locked) return;
+  if (good) unlock(); else lockMsg('That did not work. Tap the button to try again.');
 }
 function unlock() {
   locked = false; pinBuf = ''; setFail({ n: 0, until: 0 });
@@ -1063,7 +1174,7 @@ function unlock() {
   render(); maybeAutoTips();
 }
 async function pinKey(k) {
-  if (!locked || lockBusy || failInfo().until > Date.now()) return;
+  if (!locked || !S.settings.lock.on || lockBusy || failInfo().until > Date.now()) return;
   if (k === 'del') pinBuf = pinBuf.slice(0, -1);
   else if (k === 'ok') {
     if (pinBuf.length < 4) { lockMsg('The PIN has at least 4 digits.'); return; }
@@ -1078,7 +1189,8 @@ async function pinKey(k) {
   lockMsg(''); drawDots();
 }
 async function forgotPin() {
-  const v = await ask(`<h2 style="margin-top:0">Forgot your PIN?</h2><p class="sub">A PIN cannot be recovered, not even by the app. The only way back in is to delete everything on this phone and start over. After that you can load a backup, if you saved one.</p>`,
+  const pin = S.settings.lock.on;
+  const v = await ask(`<h2 style="margin-top:0">${pin ? 'Forgot your PIN?' : "Can't unlock?"}</h2><p class="sub">${pin ? 'A PIN cannot be recovered, not even by the app.' : 'The app cannot unlock for you without your fingerprint or face.'} The only way back in is to delete everything on this phone and start over. After that you can load a backup, if you saved one.</p>`,
     [{ id: 'no', label: 'Keep trying' }, { id: 'ok', label: 'Delete everything and start over', cls: 'danger' }]);
   if (v.id !== 'ok') return;
   const v2 = await ask('<h2 style="margin-top:0">Are you sure?</h2><p class="sub">All logs, settings and your key will be removed from this phone. This cannot be undone.</p>',
@@ -1093,7 +1205,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  if (!locked && S.settings.lock.on && hiddenAt && Date.now() - hiddenAt > 60000) showLock();
+  if (!locked && lockActive() && hiddenAt && Date.now() - hiddenAt > 60000) showLock();
   hiddenAt = 0;
   if (!locked) maybeAutoTips();
 });
@@ -1191,7 +1303,7 @@ function render() {
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
 
 if (location.hash === '#log') tab = 'log'; // opened from a check-in reminder
-if (S.settings.lock.on) showLock(); else { render(); maybeAutoTips(); }
+if (lockActive()) showLock(); else { render(); maybeAutoTips(); }
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', e => {
     if (e.data && e.data.go === 'log') { logDate = todayStr(); if (locked) tab = 'log'; else go('log'); }
