@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12304a">
+<title>Shark Week</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#eef2f5; --card:#ffffff; --ink:#14293a; --muted:#5b6f7f; --line:#d3dde4;
+  --accent:#1f7f86; --accent-ink:#ffffff; --soft:#dcecee; --warn:#fff3d6; --warn-ink:#5a4300;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0c1a29; --card:#142a3f; --ink:#e6eef3; --muted:#94a8b6; --line:#25415a;
+    --accent:#3fb0b4; --accent-ink:#06222a; --soft:#1b3b50; --warn:#3a3217; --warn-ink:#f2deaa; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif;
+  padding:0 0 calc(80px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
+header h1{font-size:22px;margin:0}
+header svg{width:44px;height:30px}
+main{padding:8px 14px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
+.card h2{font-size:18px;margin:0 0 8px}
+.status{font-size:24px;font-weight:650;line-height:1.25}
+.sub{color:var(--muted);font-size:15px;margin-top:6px}
+.banner{background:var(--warn);color:var(--warn-ink);border-radius:14px;padding:12px 14px;margin-top:12px}
+button,.btn{font:inherit;min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink);padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger{border-color:#b5483f;color:#b5483f}
+button:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>button{flex:1 1 140px}
+.stack>*{display:block;width:100%;margin-top:10px}
+input[type=date],input[type=text],input[type=password],select,textarea{font:inherit;width:100%;min-height:50px;
+  border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px}
+textarea{min-height:90px}
+label{display:block;margin:10px 0 4px;color:var(--muted);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;border-radius:24px;padding:8px 16px;background:var(--bg)}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;min-height:62px;color:var(--muted);font-size:15px}
+nav button.on{color:var(--accent);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .dow{color:var(--muted);font-size:13px}
+.day{position:relative;min-height:46px;padding:0;border-radius:12px;font-size:16px;background:var(--bg)}
+.day.sw{background:var(--accent);color:var(--accent-ink);font-weight:700;border-color:var(--accent)}
+.day.today{outline:2px solid var(--ink)}
+.day.pred{border:2px dashed var(--accent)}
+.day.logged::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:currentColor;opacity:.8}
+.day.empty{visibility:hidden}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead button{min-width:54px}
+.list div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list div:last-child{border:0}
+.tips{white-space:pre-wrap}
+.small{font-size:14px;color:var(--muted)}
+.hidden{display:none!important}
+#modal{position:fixed;inset:0;background:rgba(5,15,25,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+#modal .sheet{background:var(--card);width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px}
+.toggle input{width:28px;height:28px}
+</style>
+</head>
+<body>
+<header>
+  <!-- the only decoration: a small fin on a wave -->
+  <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M12 22 L21 4 Q23 12 31 22 Z" fill="#6f93ab"/><path d="M0 22 Q6 18 11 22 T22 22 T33 22 T44 22 L44 30 L0 30 Z" fill="#1f8a8a"/></svg>
+  <h1>Shark Week</h1>
+</header>
+<main id="view"></main>
+<nav>
+  <button data-tab="home">Home</button>
+  <button data-tab="log">Log</button>
+  <button data-tab="history">History</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+<div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
+
+<script>
+'use strict';
+
+// <predict>
+// ---------- Pure date + prediction helpers (no DOM, easy to test) ----------
+function pad2(n) { return String(n).padStart(2, '0'); }
+function dayNum(s) { const p = s.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]) / 86400000; }
+function dayStr(n) {
+  const d = new Date(n * 86400000);
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+}
+function addDays(s, n) { return dayStr(dayNum(s) + n); }
+function diffDays(a, b) { return dayNum(a) - dayNum(b); } // a minus b, in days
+
+function median(arr) {
+  const a = arr.slice().sort((x, y) => x - y), m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+
+// starts: array of YYYY-MM-DD. Returns {kind:'none'|'need-more'|'ok', ...}
+function predict(starts) {
+  const s = Array.from(new Set(starts)).sort();
+  if (!s.length) return { kind: 'none' };
+  const last = s[s.length - 1];
+  const gaps = [];
+  for (let i = 1; i < s.length; i++) {
+    const g = diffDays(s[i], s[i - 1]);
+    if (g >= 15 && g <= 90) gaps.push(g); // odd gaps are probably missed or mistaken entries
+  }
+  if (!gaps.length) return { kind: 'need-more', last };
+  const med = Math.round(median(gaps));
+  const recent = gaps.slice(-6);
+  const lo = Math.min(Math.min.apply(null, recent), med - 2); // at least +/- 2 days
+  const hi = Math.max(Math.max.apply(null, recent), med + 2);
+  return { kind: 'ok', last, median: med, gaps,
+    next: addDays(last, med), low: addDays(last, lo), high: addDays(last, hi) };
+}
+
+// Symptoms often logged 1-4 days before past starts. logs: {date:{symptoms:[]}}
+function symptomHints(starts, logs) {
+  const s = Array.from(new Set(starts)).sort();
+  const res = [];
+  const names = new Set();
+  Object.keys(logs).forEach(d => (logs[d].symptoms || []).forEach(x => names.add(x)));
+  names.forEach(name => {
+    let best = null;
+    for (let off = 1; off <= 4; off++) {
+      let hit = 0, seen = 0;
+      s.forEach(st => {
+        const d = addDays(st, -off);
+        // only count starts where something was logged in the 4 days before
+        let any = false;
+        for (let k = 1; k <= 4; k++) if (logs[addDays(st, -k)]) any = true;
+        if (!any) return;
+        seen++;
+        if (logs[d] && (logs[d].symptoms || []).indexOf(name) >= 0) hit++;
+      });
+      if (hit >= 2 && seen >= 2 && hit / seen >= 0.5 && (!best || hit > best.hit)) best = { name, off, hit, seen };
+    }
+    if (best) res.push(best);
+  });
+  return res.sort((a, b) => b.hit - a.hit);
+}
+// </predict>
+
+// ---------- Storage ----------
+const KEY = 'sharkweek.v1';
+const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
+  'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
+const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
+  'absorbent underwear', 'cup', 'tampons'];
+const FLOWS = ['none', 'spotting', 'light', 'medium', 'heavy'];
+
+function freshState() {
+  return { starts: [], ends: {}, logs: {},
+    settings: { headsUp: 3, notify: false, lastNotified: null, gear: [], customGear: [], customSymptoms: [],
+      apiKey: '', model: 'claude-opus-5-5', includeNotes: false } };
+}
+function normalise(o) { // fill any missing parts so older/odd backups still work
+  const f = freshState();
+  const s = Object.assign({}, f, o || {});
+  s.settings = Object.assign({}, f.settings, (o && o.settings) || {});
+  if (!Array.isArray(s.starts)) s.starts = [];
+  s.starts = Array.from(new Set(s.starts.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))).sort();
+  if (typeof s.ends !== 'object' || !s.ends) s.ends = {};
+  if (typeof s.logs !== 'object' || !s.logs) s.logs = {};
+  return s;
+}
+let S;
+try { S = normalise(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = freshState(); }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); syncStateToCache(); }
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function esc(t) {
+  return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function nice(s) { // "Mon 3 Mar"
+  const d = new Date(dayNum(s) * 86400000);
+  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+
+// ---------- Derived info ----------
+// The latest start with no end date, started within the last 10 days, counts as active.
+function activeStart(today) {
+  const last = S.starts[S.starts.length - 1];
+  if (!last || S.ends[last]) return null;
+  const n = diffDays(today, last);
+  return n >= 0 && n <= 10 ? last : null;
+}
+// Set of dates that count as shark week days.
+function sharkDays(today) {
+  const set = new Set();
+  S.starts.forEach(st => {
+    const end = S.ends[st];
+    if (end && diffDays(end, st) >= 0 && diffDays(end, st) < 20) {
+      for (let d = st; diffDays(end, d) >= 0; d = addDays(d, 1)) set.add(d);
+    } else if (activeStart(today) === st) {
+      for (let d = st; diffDays(today, d) >= 0; d = addDays(d, 1)) set.add(d);
+    } else set.add(st);
+  });
+  return set;
+}
+function inWindow(p, today) { // heads-up window: from N days before to 3 days after the guess
+  if (p.kind !== 'ok' || activeStart(today)) return false;
+  const until = diffDays(p.next, today);
+  return until <= S.settings.headsUp && until >= -3;
+}
+
+// ---------- Cache copy of the prediction, so the service worker can read it ----------
+async function stateKey() {
+  const reg = await navigator.serviceWorker.ready;
+  return reg.scope + '__state';
+}
+async function syncStateToCache() {
+  try {
+    if (!('caches' in window) || !('serviceWorker' in navigator)) return;
+    const p = predict(S.starts);
+    const key = await stateKey();
+    const c = await caches.open('shark-state');
+    let old = null;
+    const r = await c.match(key);
+    if (r) old = await r.json();
+    const next = p.kind === 'ok' ? p.next : null;
+    const notified = (old && old.notified === next) ? next : (S.settings.lastNotified === next ? next : null);
+    await c.put(key, new Response(JSON.stringify({ next, headsUp: S.settings.headsUp, notify: S.settings.notify, notified })));
+  } catch (e) { /* offline helpers only; the app still works without this */ }
+}
+
+// ---------- Notifications ----------
+async function notifyIfNeeded() {
+  try {
+    const today = todayStr(), p = predict(S.starts);
+    if (!S.settings.notify || Notification.permission !== 'granted' || !inWindow(p, today)) return;
+    await syncStateToCache();
+    const c = await caches.open('shark-state');
+    const r = await c.match(await stateKey());
+    const st = r ? await r.json() : {};
+    if (st.notified === p.next || S.settings.lastNotified === p.next) return;
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification('Shark week heads-up', {
+      body: 'Shark week might start in the next few days. Maybe pack supplies.',
+      icon: 'icon-192.png', tag: 'shark-headsup' });
+    S.settings.lastNotified = p.next;
+    save();
+  } catch (e) { /* ignore */ }
+}
+async function setNotify(on) {
+  if (!on) { S.settings.notify = false; save(); return 'Phone reminders are off.'; }
+  if (!('Notification' in window)) return 'This browser cannot show notifications. The banner on Home still works.';
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { S.settings.notify = false; save(); return 'Notifications were not allowed. The banner on Home still works.'; }
+  S.settings.notify = true; save();
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if ('periodicSync' in reg) {
+      await reg.periodicSync.register('shark-check', { minInterval: 12 * 3600 * 1000 });
+      return 'Reminders are on. Your phone decides when to check, so they may not always arrive.';
+    }
+  } catch (e) { /* fall through */ }
+  return 'Reminders are on, but only when you open the app (background checks are not available here).';
+}
+
+// ---------- Small UI helpers ----------
+const $ = id => document.getElementById(id);
+let tab = 'home', logDate = todayStr(), calMonth = null, tipsText = '', tipsBusy = false;
+
+function ask(html, buttons) { // simple bottom sheet; resolves with the clicked button's id
+  return new Promise(res => {
+    $('sheet').innerHTML = html + '<div class="row" style="margin-top:14px">' +
+      buttons.map(b => `<button class="${b.cls || ''}" data-b="${b.id}">${esc(b.label)}</button>`).join('') + '</div>';
+    $('modal').classList.remove('hidden');
+    $('sheet').querySelectorAll('[data-b]').forEach(el => el.onclick = () => {
+      const v = { id: el.dataset.b, date: ($('askdate') || {}).value, text: ($('asktext') || {}).value };
+      $('modal').classList.add('hidden'); res(v);
+    });
+  });
+}
+function askDate(title, intro, okLabel, def, min) {
+  return ask(`<h2 style="margin-top:0">${esc(title)}</h2><p class="sub">${esc(intro)}</p>
+    <input type="date" id="askdate" value="${def}" max="${todayStr()}" ${min ? 'min="' + min + '"' : ''}>`,
+    [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: okLabel, cls: 'primary' }])
+    .then(v => (v.id === 'ok' && /^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) ? v.date : null);
+}
+
+// ---------- Screens ----------
+function renderHome() {
+  const today = todayStr(), p = predict(S.starts), act = activeStart(today);
+  let status = '', sub = '';
+  if (act) {
+    status = 'Shark week day ' + (diffDays(today, act) + 1);
+    sub = 'Started ' + nice(act) + '.';
+  } else if (p.kind === 'ok') {
+    const until = diffDays(p.next, today), lo = diffDays(p.low, today), hi = diffDays(p.high, today);
+    if (until < -14) {
+      status = 'Not sure about the next one yet.';
+      sub = 'It has been a while since the last logged shark week. Log when the next one starts and the app will adjust.';
+    } else if (until > 0) {
+      status = 'About ' + plural(until, 'day') + ' until the next shark week';
+      sub = '(maybe ' + Math.max(lo, 0) + '–' + hi + ' days). Only a guess from what you have logged.';
+    } else if (until === 0) {
+      status = 'Shark week might start today';
+      sub = 'Only a guess. Log it when it really starts.';
+    } else {
+      status = 'A little later than the guess';
+      sub = 'It could start any day. Only a guess from what you have logged.';
+    }
+  } else if (p.kind === 'need-more') {
+    status = 'Not enough info yet.';
+    sub = 'Log when the next shark week starts and the app will start to learn.';
+  } else {
+    status = 'Not enough info yet.';
+    sub = 'Log when shark week starts and the app will learn.';
+  }
+  let banner = '';
+  if (inWindow(p, today)) banner = '<div class="banner">Heads-up: shark week might start in the next few days. Maybe pack supplies.</div>';
+  let hint = '';
+  if (p.kind === 'ok') {
+    const h = symptomHints(S.starts, S.logs)[0];
+    if (h) hint = `<div class="sub">You've often logged ${esc(h.name)} ${plural(h.off, 'day')} before. Just a pattern, not a promise.</div>`;
+  }
+  const todayLog = S.logs[today];
+  $('view').innerHTML = `
+    <div class="card"><div class="status">${esc(status)}</div><div class="sub">${esc(sub)}</div>${hint}${banner}</div>
+    <div class="row">
+      <button class="primary" id="bStart">Shark week started</button>
+      <button id="bEnd" ${act ? '' : 'disabled'}>Shark week ended</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="bLog">Log today${todayLog ? ' (edit)' : ''}</button>
+      <button id="bPast">Add an earlier one</button>
+    </div>
+    ${S.settings.apiKey ? `<div class="card"><h2>Tips</h2>
+      <label style="display:flex;gap:10px;align-items:center;margin:0 0 10px"><input type="checkbox" id="tipNotes" ${S.settings.includeNotes ? 'checked' : ''} style="width:24px;height:24px"> Include my notes</label>
+      <button id="bTips" class="primary" style="width:100%" ${tipsBusy ? 'disabled' : ''}>${tipsBusy ? 'Thinking...' : 'Get tips'}</button>
+      ${tipsText ? '<div class="tips" id="tipsOut" style="margin-top:12px"></div>' : ''}</div>` : ''}`;
+  if (tipsText && $('tipsOut')) $('tipsOut').textContent = tipsText; // plain text only
+  $('bStart').onclick = async () => {
+    const d = await askDate('When did it start?', 'Today is fine, or pick an earlier day.', 'Save', today);
+    if (!d) return;
+    if (S.starts.indexOf(d) < 0) S.starts.push(d);
+    S.starts.sort(); save(); render();
+  };
+  $('bEnd').onclick = async () => {
+    const d = await askDate('When did it end?', 'The last day of shark week.', 'Save', today, act);
+    if (!d) return;
+    S.ends[act] = d; save(); render();
+  };
+  $('bLog').onclick = () => { logDate = today; go('log'); };
+  $('bPast').onclick = addEarlier;
+  if ($('bTips')) { $('bTips').onclick = getTips; $('tipNotes').onchange = e => { S.settings.includeNotes = e.target.checked; save(); }; }
+}
+
+async function addEarlier() {
+  const d = await askDate('Add an earlier one', 'Roughly is fine. Add as many as you remember, one at a time.', 'Add', addDays(todayStr(), -28));
+  if (!d) return;
+  if (S.starts.indexOf(d) < 0) S.starts.push(d);
+  S.starts.sort(); save(); render();
+  addEarlier();
+}
+
+function renderLog() {
+  const log = S.logs[logDate] || {};
+  const syms = DEFAULT_SYMPTOMS.concat(S.settings.customSymptoms);
+  $('view').innerHTML = `
+    <div class="card">
+      <label for="ld" style="margin-top:0">Day</label>
+      <input type="date" id="ld" value="${logDate}" max="${todayStr()}">
+      <label>Flow</label>
+      <div class="chips">${FLOWS.map(f => `<button class="chip ${log.flow === f ? 'on' : ''}" data-flow="${f}">${f}</button>`).join('')}</div>
+      <label>How it feels</label>
+      <div class="chips">${syms.map(x => `<button class="chip ${(log.symptoms || []).indexOf(x) >= 0 ? 'on' : ''}" data-sym="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <label>Add your own</label>
+      <div class="row"><input type="text" id="cs" placeholder="e.g. sore knees" style="flex:2 1 160px"><button id="csAdd" style="flex:1 1 90px">Add</button></div>
+      <label for="note">Note</label>
+      <textarea id="note" placeholder="Anything you want to remember">${esc(log.note || '')}</textarea>
+      <div class="small" style="margin-top:8px">Saved on this phone as you go.</div>
+    </div>`;
+  const update = fn => {
+    const l = S.logs[logDate] || { flow: '', symptoms: [], note: '' };
+    fn(l);
+    if (!l.flow && !(l.symptoms || []).length && !l.note) delete S.logs[logDate]; else S.logs[logDate] = l;
+    save();
+  };
+  $('ld').onchange = e => { if (e.target.value) { logDate = e.target.value; renderLog(); } };
+  $('view').querySelectorAll('[data-flow]').forEach(b => b.onclick = () => {
+    update(l => { l.flow = l.flow === b.dataset.flow ? '' : b.dataset.flow; }); renderLog();
+  });
+  $('view').querySelectorAll('[data-sym]').forEach(b => b.onclick = () => {
+    update(l => {
+      l.symptoms = l.symptoms || [];
+      const i = l.symptoms.indexOf(b.dataset.sym);
+      if (i >= 0) l.symptoms.splice(i, 1); else l.symptoms.push(b.dataset.sym);
+    }); renderLog();
+  });
+  $('csAdd').onclick = () => {
+    const v = $('cs').value.trim().slice(0, 40);
+    if (!v) return;
+    if (syms.indexOf(v) < 0) S.settings.customSymptoms.push(v);
+    update(l => { l.symptoms = l.symptoms || []; if (l.symptoms.indexOf(v) < 0) l.symptoms.push(v); });
+    renderLog();
+  };
+  $('note').oninput = e => update(l => { l.note = e.target.value; });
+}
+
+function renderHistory() {
+  const today = todayStr();
+  if (!calMonth) calMonth = today.slice(0, 7);
+  const [y, m] = calMonth.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1)), daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7; // week starts Monday
+  const sw = sharkDays(today), p = predict(S.starts);
+  let cells = '';
+  for (let i = 0; i < lead; i++) cells += '<div class="day empty"></div>';
+  for (let d = 1; d <= daysIn; d++) {
+    const ds = y + '-' + pad2(m) + '-' + pad2(d);
+    const cls = ['day', sw.has(ds) ? 'sw' : '', S.logs[ds] ? 'logged' : '', ds === today ? 'today' : '',
+      (p.kind === 'ok' && ds === p.next && diffDays(ds, today) >= 0) ? 'pred' : ''].join(' ');
+    cells += `<button class="${cls}" data-d="${ds}">${d}</button>`;
+  }
+  const label = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const rows = S.starts.slice().reverse().map((st, i, arr) => {
+    const end = S.ends[st];
+    const len = end ? plural(diffDays(end, st) + 1, 'day') : 'length not logged';
+    const prev = arr[i + 1];
+    const gap = prev ? plural(diffDays(st, prev), 'day') + ' after the one before' : 'first one logged';
+    return `<div><span>${esc(nice(st))}<br><span class="small">${esc(gap)}</span></span><span>${esc(len)}</span></div>`;
+  }).join('');
+  $('view').innerHTML = `
+    <div class="card">
+      <div class="calhead"><button id="pm" aria-label="Previous month">‹</button><strong>${esc(label)}</strong><button id="nm" aria-label="Next month">›</button></div>
+      <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<div class="dow">${x}</div>`).join('')}${cells}</div>
+      <div class="small" style="margin-top:10px">Filled = shark week. Dot = something logged. Dashed = the guess for the next start. Tap a day to edit it.</div>
+    </div>
+    <div class="card"><h2>Past shark weeks</h2><div class="list">${rows || '<span class="sub">Nothing logged yet.</span>'}</div>
+      <button id="hAdd" style="width:100%;margin-top:10px">Add an earlier one</button></div>`;
+  $('pm').onclick = () => { calMonth = dayStr(Date.UTC(y, m - 2, 1) / 86400000).slice(0, 7); renderHistory(); };
+  $('nm').onclick = () => { calMonth = dayStr(Date.UTC(y, m, 1) / 86400000).slice(0, 7); renderHistory(); };
+  $('view').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { logDate = b.dataset.d; go('log'); });
+  $('hAdd').onclick = addEarlier;
+}
+
+function allGear() { return GEAR_SUGGESTIONS.concat(S.settings.customGear); }
+
+function renderSettings() {
+  const st = S.settings;
+  $('view').innerHTML = `
+    <div class="card"><h2>Heads-up</h2>
+      <label for="hu" style="margin-top:0">Heads-up this many days before</label>
+      <select id="hu">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${n === st.headsUp ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <div class="toggle" style="margin-top:8px"><span>Phone reminders</span><input type="checkbox" id="nt" ${st.notify ? 'checked' : ''}></div>
+      <div class="small" id="ntMsg">The banner on the Home screen always works. Phone reminders are a bonus and may not always arrive, because the phone decides when apps can check in the background.</div>
+    </div>
+    <div class="card"><h2>Things I wear or use</h2>
+      <div class="small" style="margin-bottom:8px">Optional. Only used to make tips fit you.</div>
+      <div class="chips">${allGear().map(g => `<button class="chip ${st.gear.indexOf(g) >= 0 ? 'on' : ''}" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><input type="text" id="gn" placeholder="Add your own" style="flex:2 1 160px"><button id="gAdd" style="flex:1 1 90px">Add</button></div>
+    </div>
+    <div class="card"><h2>Tips from Claude (optional)</h2>
+      <div class="small">Off unless you enter a key. Each time you tap Get tips, a short summary of your recent logs is sent to Anthropic. It costs roughly 1–3 US cents per ask on the best model, much less on the cheapest. Nothing is ever sent automatically. Your key is stored only on this phone.</div>
+      <label for="ak">Anthropic API key</label>
+      <input type="password" id="ak" autocomplete="off" placeholder="${st.apiKey ? 'Key saved (hidden)' : 'Paste key here'}">
+      <div class="row" style="margin-top:8px"><button id="akSave">Save key</button><button id="akDel" class="danger" ${st.apiKey ? '' : 'disabled'}>Remove key</button></div>
+      <label for="md">Model</label>
+      <select id="md">
+        <option value="claude-opus-5-5" ${st.model === 'claude-opus-5-5' ? 'selected' : ''}>Best (Claude Opus 5.5)</option>
+        <option value="claude-haiku-5-5" ${st.model === 'claude-haiku-5-5' ? 'selected' : ''}>Cheapest (Claude Haiku 5.5)</option>
+      </select>
+    </div>
+    <div class="card"><h2>Your data</h2>
+      <div class="small">Everything stays on this phone. Nothing is uploaded.</div>
+      <div class="stack">
+        <button id="bk">Save a backup</button>
+        <button id="ld2">Load a backup</button>
+        <input type="file" id="file" accept="application/json,.json" class="hidden">
+        <button id="wipe" class="danger">Delete everything</button>
+      </div>
+    </div>`;
+  $('hu').onchange = e => { st.headsUp = +e.target.value; save(); };
+  $('nt').onchange = async e => { $('ntMsg').textContent = await setNotify(e.target.checked); e.target.checked = S.settings.notify; };
+  $('view').querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+    const i = st.gear.indexOf(b.dataset.g);
+    if (i >= 0) st.gear.splice(i, 1); else st.gear.push(b.dataset.g);
+    save(); renderSettings();
+  });
+  $('gAdd').onclick = () => {
+    const v = $('gn').value.trim().slice(0, 40);
+    if (!v) return;
+    if (allGear().indexOf(v) < 0) st.customGear.push(v);
+    if (st.gear.indexOf(v) < 0) st.gear.push(v);
+    save(); renderSettings();
+  };
+  $('akSave').onclick = () => { const v = $('ak').value.trim(); if (v) { st.apiKey = v; save(); renderSettings(); } };
+  $('akDel').onclick = () => { st.apiKey = ''; tipsText = ''; save(); renderSettings(); };
+  $('md').onchange = e => { st.model = e.target.value; save(); };
+  $('bk').onclick = () => {
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'shark-week-backup-' + todayStr() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('ld2').onclick = () => $('file').click();
+  $('file').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || !Array.isArray(data.starts)) throw new Error('bad');
+      const v = await ask('<h2 style="margin-top:0">Load this backup?</h2><p class="sub">It replaces what is on this phone now.</p>',
+        [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Load it', cls: 'primary' }]);
+      if (v.id !== 'ok') return;
+      S = normalise(data); save(); render();
+    } catch (err) {
+      await ask('<h2 style="margin-top:0">That file did not work</h2><p class="sub">It does not look like a Shark Week backup.</p>', [{ id: 'ok', label: 'OK', cls: 'primary' }]);
+    }
+    e.target.value = '';
+  };
+  $('wipe').onclick = async () => {
+    const v = await ask('<h2 style="margin-top:0">Delete everything?</h2><p class="sub">All logs, settings and your key will be removed from this phone. This cannot be undone. Maybe save a backup first.</p>',
+      [{ id: 'no', label: 'Keep it' }, { id: 'ok', label: 'Delete everything', cls: 'danger' }]);
+    if (v.id !== 'ok') return;
+    S = freshState(); tipsText = ''; save(); render();
+  };
+}
+
+// ---------- Tips from Claude ----------
+const TIPS_SYSTEM = `You give short, practical, kind comfort tips to a trans person who is tracking their shark week. Always call it "shark week".
+Rules:
+- Never mention fertility, ovulation, pregnancy, or gendered or anatomical words. Do not use words like "women", "female", "uterus", "vagina" or "breasts". If you need to refer to that part of the body, say "chest".
+- Do not give medical diagnoses.
+- Be gear-aware, using the list of things they wear or use. For example, a binder may feel tighter when bloated: suggest a looser binder, a sports top, or binding for a shorter time. On heavy flow days, maybe skip a packer. Suggest carrying supplies discreetly. Heat packs for cramps, water, and rest are all fine ideas.
+- Binder safety: never suggest binding for longer than 8 hours, and never suggest tape or bandages that are not made for binding.
+- Give 3 to 5 tips. Each tip is one or two short sentences in plain language. No headings, no bullet symbols, no bold. Put each tip on its own line.
+- If something sounds serious (very heavy flow soaking through quickly, severe pain, fainting), gently suggest checking with a doctor they trust.
+- Be warm and matter-of-fact. Do not assume how they feel about their body. If they logged dysphoria, be extra gentle.`;
+
+function buildSummary() {
+  const today = todayStr(), p = predict(S.starts), act = activeStart(today);
+  const lines = ['Today: ' + today];
+  lines.push(act ? 'Shark week is active, day ' + (diffDays(today, act) + 1) + '.' : 'Shark week is not active right now.');
+  if (p.kind === 'ok') lines.push('Predicted next start: ' + p.next + ' (range ' + p.low + ' to ' + p.high + ', based on ' + plural(p.gaps.length, 'gap') + ', so ' + (p.gaps.length < 3 ? 'not very sure' : 'fairly steady') + ').');
+  else lines.push('No prediction yet (not enough logged).');
+  for (let i = 0; i <= 7; i++) {
+    const d = addDays(today, -i), l = S.logs[d];
+    if (!l) { if (i === 0) lines.push('Today: nothing logged.'); continue; }
+    let t = (i === 0 ? 'Today' : d) + ': flow ' + (l.flow || 'not logged') + '; symptoms: ' + ((l.symptoms || []).join(', ') || 'none');
+    if (S.settings.includeNotes && l.note) t += '; note: ' + l.note;
+    lines.push(t);
+  }
+  lines.push('Things I wear or use: ' + (S.settings.gear.join(', ') || 'nothing listed'));
+  return lines.join('\n');
+}
+
+async function getTips() {
+  tipsBusy = true; tipsText = ''; renderHome();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': S.settings.apiKey,
+        'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: S.settings.model, max_tokens: 2000, output_config: { effort: 'low' },
+        system: TIPS_SYSTEM, messages: [{ role: 'user', content: buildSummary() }] })
+    });
+    if (!res.ok) {
+      tipsText = res.status === 401 ? 'That key is not working. Check it in Settings.'
+        : res.status === 429 ? 'Claude is busy right now. Try again in a little while.'
+        : 'Something went wrong. Try again later.';
+    } else {
+      const data = await res.json();
+      if (data.stop_reason === 'refusal') tipsText = "Couldn't get tips this time.";
+      else tipsText = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim()
+        || "Couldn't get tips this time.";
+    }
+  } catch (e) {
+    tipsText = 'Could not reach Claude. Check your connection and try again.';
+  }
+  tipsBusy = false;
+  if (tab === 'home') renderHome();
+}
+
+// ---------- Navigation ----------
+function go(t) { tab = t; render(); window.scrollTo(0, 0); }
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  ({ home: renderHome, log: renderLog, history: renderHistory, settings: renderSettings })[tab]();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
+
+render();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => { syncStateToCache().then(notifyIfNeeded); }).catch(() => {});
+}
+</script>
+</body>
+</html>
