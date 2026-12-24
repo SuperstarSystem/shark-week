@@ -7,11 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +36,6 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -46,6 +44,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.model.ThemeName
@@ -95,17 +94,11 @@ fun AppShell(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
     ) { padding ->
       // The keyboard covers the bottom bar; only what it covers above the bar moves the screen.
-      val between =
-          Modifier.padding(
-              top = padding.calculateTopPadding(),
-              bottom = padding.calculateBottomPadding(),
-          )
-      val direction = LocalLayoutDirection.current
-      val beside =
-          Modifier.padding(
-              start = padding.calculateStartPadding(direction),
-              end = padding.calculateEndPadding(direction),
-          )
+      // The padding is read when the content is laid out, not copied into plain values while it
+      // is composed: the bars' heights follow the window's insets, which arrive after the first
+      // composition, and a copy would lag one frame behind them, with the content under the bar.
+      val between = Modifier.padding(Between(padding))
+      val beside = Modifier.padding(Beside(padding))
       Box(Modifier.fillMaxSize().then(between).consumeWindowInsets(padding)) {
         // The tide and the fin take the whole width; only the content stays clear of the sides.
         TideBackground(look.tideLevel, look.tide, Modifier.align(Alignment.BottomCenter))
@@ -116,6 +109,30 @@ fun AppShell(
       }
     }
   }
+}
+
+/** The Scaffold's padding above and below, each read when asked for, at layout. */
+private class Between(private val padding: PaddingValues) : PaddingValues {
+  override fun calculateTopPadding() = padding.calculateTopPadding()
+
+  override fun calculateBottomPadding() = padding.calculateBottomPadding()
+
+  override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
+
+  override fun calculateRightPadding(layoutDirection: LayoutDirection) = 0.dp
+}
+
+/** The Scaffold's padding at the start and end, each read when asked for, at layout. */
+private class Beside(private val padding: PaddingValues) : PaddingValues {
+  override fun calculateTopPadding() = 0.dp
+
+  override fun calculateBottomPadding() = 0.dp
+
+  override fun calculateLeftPadding(layoutDirection: LayoutDirection) =
+      padding.calculateLeftPadding(layoutDirection)
+
+  override fun calculateRightPadding(layoutDirection: LayoutDirection) =
+      padding.calculateRightPadding(layoutDirection)
 }
 
 /**

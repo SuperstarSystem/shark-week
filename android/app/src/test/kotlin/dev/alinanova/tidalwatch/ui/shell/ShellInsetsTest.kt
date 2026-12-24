@@ -14,6 +14,7 @@ import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +23,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val CUTOUT = 150
+private const val STATUS_BAR = 120
 
 /** A phone on its side, with the camera cutout at the left, faked here. */
 @RunWith(RobolectricTestRunner::class)
@@ -57,5 +59,39 @@ class ShellInsetsTest {
     val background = picture.getPixel(1, content.top.toInt() + 1)
     assertNotEquals(background, picture.getPixel(1, low))
     assertNotEquals(background, picture.getPixel(picture.width - 2, low))
+  }
+
+  @Test
+  fun `the content is under the header in every frame after the status bar's height arrives`() {
+    lateinit var view: View
+    compose.setContent {
+      view = LocalView.current
+      AppShell(ShellLook(ThemeName.CLASSIC, tide = true, tideLevel = 1.0), Tab.HOME, {}, 0) {
+        Text("content")
+      }
+    }
+    compose.waitForIdle()
+    compose.mainClock.autoAdvance = false
+    compose.runOnUiThread {
+      view.dispatchApplyWindowInsets(
+          WindowInsets.Builder()
+              .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, STATUS_BAR, 0, 0))
+              .build()
+      )
+    }
+    // Each frame on its own, as a phone draws them: the header and the content never overlap.
+    repeat(4) {
+      compose.mainClock.advanceTimeByFrame()
+      val header = compose.onNodeWithText("Tidal Watch").fetchSemanticsNode().boundsInRoot
+      val content = compose.onNodeWithText("content").fetchSemanticsNode().boundsInRoot
+      assertTrue(
+          "frame $it: header ${header.bottom}, content ${content.top}",
+          content.top >= header.bottom,
+      )
+    }
+    compose.mainClock.autoAdvance = true
+    compose.waitForIdle()
+    val header = compose.onNodeWithText("Tidal Watch").fetchSemanticsNode().boundsInRoot
+    assertTrue(header.top >= STATUS_BAR)
   }
 }
