@@ -281,8 +281,6 @@ other.
 - **Which model:** the user picks one in Settings from the list that Anthropic gives for their key, by
   Anthropic's own names, newest first. Only models that take the low effort setting of the tips request
   are offered, because another would refuse it.
-  - A name is shown on one line, without control or formatting characters. Of more than 200 models the
-    first 200 are kept.
   - What the list says is not taken on trust: a name is shown on one line and without control or
     formatting characters, and of more than 200 models the first 200 are kept.
   - The choice is kept as a model id. A new install starts with `claude-opus-5-5`
