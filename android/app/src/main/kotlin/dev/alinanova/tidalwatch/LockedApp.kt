@@ -73,6 +73,11 @@ internal fun TakeHeld(
   LaunchedEffect(day) { held.takeLogDay()?.let(shell::openLog) }
   LaunchedEffect(file) {
     held.takeFile(lock.startedOver)?.let {
+      // A place to save or a folder picked before the app locked is not used: nothing would ask
+      // before writing there, whoever picked it. Loading a backup asks first, so it stays. The
+      // place the system made to save into is left as it is, and a folder's lasting permission is
+      // only taken below.
+      if (it.answer != FileAnswer.LOAD_FROM && lock.lockedSinceFileScreen) return@let
       when (it.answer) {
         FileAnswer.SAVE_TO -> backup.saveTo(it.address)
         FileAnswer.LOAD_FROM -> backup.open(it.address)

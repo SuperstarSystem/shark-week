@@ -3,6 +3,7 @@ package dev.alinanova.tidalwatch
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.Looper
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import dev.alinanova.tidalwatch.backup.BACKUP_PREFS_FILE_NAME
 import dev.alinanova.tidalwatch.backup.FakeDocumentsProvider
 import dev.alinanova.tidalwatch.core.backup.BackupLooked
 import dev.alinanova.tidalwatch.core.lock.GateAnswer
@@ -139,20 +141,23 @@ class LockActivityTest {
     Security.addProvider(EmptyAndroidKeyStore())
     runBlocking {
       app.container.close()
-      app.container =
-          AppContainer(
-              app,
-              secretKeys,
-              client,
-              modelsClient = HandModelsClient(),
-              pinHasher = hasher,
-              biometricGate = gate,
-              clock = { Moment(1, millis) },
-              lockFiles = lockFiles,
-          )
+      app.container = newContainer()
       container.logs.replaceAll(LOGGED)
     }
   }
+
+  /** What a new process of the app would be made of, over the same phone. */
+  private fun newContainer() =
+      AppContainer(
+          app,
+          secretKeys,
+          client,
+          modelsClient = HandModelsClient(),
+          pinHasher = hasher,
+          biometricGate = gate,
+          clock = { Moment(1, millis) },
+          lockFiles = lockFiles,
+      )
 
   @After
   fun close() {
@@ -427,6 +432,102 @@ class LockActivityTest {
     launched.recreate()
     waitFor("Settings")
     assertFalse(shown("Load this backup?"))
+  }
+
+  /** Opens a file screen from Settings and gives the code its answer comes back with. */
+  private fun openFileScreen(button: String): Int {
+    tap(button)
+    return shadowOf(window()).nextStartedActivityForResult.requestCode
+  }
+
+  /** What a picked place or folder would start is done off the main thread, so give it time. */
+  private fun settle() =
+      repeat(10) {
+        Thread.sleep(20)
+        compose.waitForIdle()
+      }
+
+  private fun unlockedSettings() {
+    lock()
+    launch()
+    waitFor(LOCKED)
+    unlock()
+    openSettings()
+  }
+
+  @Test
+  fun `a place to save picked before the app locked is not written to, and stays`() {
+    val provider = FakeDocumentsProvider.install()
+    val document = provider.put("new.json")
+    unlockedSettings()
+    val code = openFileScreen("Save a backup")
+    leaveFor(61)
+    waitFor(LOCKED)
+    answer(window().activityResultRegistry, code, document)
+
+    unlock()
+
+    settle()
+    assertTrue(provider.exists(document))
+    assertEquals("", provider.textOf(document))
+    assertFalse(shown("Backup saved."))
+  }
+
+  @Test
+  fun `a folder picked before the app locked is not taken, and no permission is kept`() {
+    val provider = FakeDocumentsProvider.install()
+    unlockedSettings()
+    val code = openFileScreen("Choose folder")
+    leaveFor(61)
+    waitFor(LOCKED)
+    answer(window().activityResultRegistry, code, provider.tree)
+
+    unlock()
+
+    settle()
+    assertFalse(File(app.noBackupFilesDir, BACKUP_PREFS_FILE_NAME).exists())
+    assertTrue(app.contentResolver.persistedUriPermissions.isEmpty())
+  }
+
+  @Test
+  fun `a place to save picked within the minute is written to`() {
+    val provider = FakeDocumentsProvider.install()
+    val document = provider.put("new.json")
+    unlockedSettings()
+    // The app has locked before, which is not since this file screen was opened.
+    leaveFor(61)
+    waitFor(LOCKED)
+    unlock()
+    val code = openFileScreen("Save a backup")
+    leaveFor(60)
+    answer(window().activityResultRegistry, code, document)
+
+    waitFor("Backup saved.")
+    assertTrue("heliotrope" in provider.textOf(document))
+  }
+
+  @Test
+  fun `a place to save picked before the process ended is dropped when a lock is on`() {
+    val provider = FakeDocumentsProvider.install()
+    val document = provider.put("new.json")
+    unlockedSettings()
+    val code = openFileScreen("Save a backup")
+    val kept = Bundle()
+    checkNotNull(activity).saveInstanceState(kept).pause().stop().destroy()
+    runBlocking {
+      app.container.close()
+      app.container = newContainer()
+    }
+    container.followTheFront(front.onStart { emit(Unit) })
+    val anew = Robolectric.buildActivity(MainActivity::class.java).create(kept).start().resume()
+    activity = anew.visible()
+    waitFor(LOCKED)
+    answer(window().activityResultRegistry, code, document)
+
+    unlock()
+
+    settle()
+    assertEquals("", provider.textOf(document))
   }
 
   @Test
