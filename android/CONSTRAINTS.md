@@ -256,6 +256,8 @@ permission back first.
 
 ## The shrunk build
 
+`ManifestTest` fails when `release` or `preview` is not shrunk: without it no rule here has any effect.
+
 Seen with the preview build on 24 December 2026, on the emulators for Android 17 (API 37,
 `tidalwatch-pixel10-api37`) and 16 (API 36, `tidalwatch-pixel6-api36`), with made-up logs.
 

@@ -20,6 +20,14 @@ class WorkflowsTest {
   private val release
     get() = workflows.getValue(RELEASE)
 
+  // The rules below, and actionlint in "mise run check", read only the .yml files.
+  @Test
+  fun everyWorkflowIsAYmlFile() {
+    val files = File("../../.github/workflows").listFiles().orEmpty()
+
+    assertEquals(emptyList<String>(), files.map { it.name }.filterNot { it.endsWith(".yml") })
+  }
+
   @Test
   fun everyActionIsPinnedToACommitWithItsVersion() {
     val files = File("../../.github/workflows").listFiles().orEmpty()

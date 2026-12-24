@@ -91,6 +91,15 @@ class ManifestTest {
     }
   }
 
+  // The rules that keep the libraries out of the system log work only in a shrunk build.
+  @Test
+  fun onlyTheDebugBuildIsNotShrunk() {
+    assertEquals("false", System.getProperty("shrunk.debug"))
+    for (buildType in BUILD_TYPES - "debug") {
+      assertEquals(buildType, "true", System.getProperty("shrunk.$buildType"))
+    }
+  }
+
   @Test
   fun noBuildAllowsClearTextTraffic() {
     for (buildType in BUILD_TYPES) {

@@ -205,13 +205,17 @@ tasks.withType<Test>().configureEach {
 // The committed pictures of the screenshot tests. "mise run screenshots" records them again.
 roborazzi { outputDir = layout.projectDirectory.dir("src/test/screenshots") }
 
-/** Tells ManifestTest whether one build type is given the made-up languages. */
-abstract class PseudoLocalesArgument : CommandLineArgumentProvider {
+/**
+ * Tells ManifestTest whether a setting, the made-up languages or shrinking, is on in a build type.
+ */
+abstract class SettingArgument : CommandLineArgumentProvider {
+  @get:Input abstract val setting: Property<String>
+
   @get:Input abstract val buildType: Property<String>
 
   @get:Input abstract val enabled: Property<Boolean>
 
-  override fun asArguments() = listOf("-DpseudoLocales.${buildType.get()}=${enabled.get()}")
+  override fun asArguments() = listOf("-D${setting.get()}.${buildType.get()}=${enabled.get()}")
 }
 
 /** Hands ManifestTest one build type's merged manifest, and makes the test task depend on it. */
@@ -230,9 +234,16 @@ androidComponents {
     val variantName = variant.name
     val mergedManifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
     val pseudoLocales = variant.pseudoLocalesEnabled
+    val shrunk = variant.isMinifyEnabled
     tasks.withType<Test>().configureEach {
       if (name == "testDebugUnitTest") {
-        val languages = objects.newInstance<PseudoLocalesArgument>()
+        val shrinking = objects.newInstance<SettingArgument>()
+        shrinking.setting.set("shrunk")
+        shrinking.buildType.set(variantName)
+        shrinking.enabled.set(shrunk)
+        jvmArgumentProviders.add(shrinking)
+        val languages = objects.newInstance<SettingArgument>()
+        languages.setting.set("pseudoLocales")
         languages.buildType.set(variantName)
         languages.enabled.set(pseudoLocales)
         jvmArgumentProviders.add(languages)

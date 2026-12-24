@@ -57,12 +57,17 @@ jobs:
         working-directory: android
         run: mise exec -- ./gradlew :app:assembleRelease
 
+      # To compare with a build of the same commit elsewhere, before saying yes to the signing job.
+      - name: Print the SHA-256 of the unsigned APK
+        run: sha256sum android/app/build/outputs/apk/release/app-release-unsigned.apk
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-unsigned
           path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
-          retention-days: 1
+          # As long as the signing job can wait for its yes.
+          retention-days: 30
 
   # The only job with the key and the right to write. It runs none of the project's code.
   sign:
@@ -144,6 +149,11 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # The yes can come days after the build, and the tag may point elsewhere by then.
+          if [ "$(gh api "repos/$REPO/commits/$TAG" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "::error::The tag $TAG no longer points at the commit that was built."
+            exit 1
+          fi
           apk="$RUNNER_TEMP/release/tidal-watch-${TAG#v}.apk"
           gh release create "$TAG" "$apk" "$apk.sha256" \
             --verify-tag \
