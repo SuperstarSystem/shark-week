@@ -8,12 +8,9 @@ on:
       - mise.toml
       - .github/workflows/android.yml
       - .github/workflows/android-release.yml
+  # No "paths" filter: the required check "check" must report on every pull request, or it stays
+  # pending and blocks the merge.
   pull_request:
-    paths:
-      - android/**
-      - mise.toml
-      - .github/workflows/android.yml
-      - .github/workflows/android-release.yml
   workflow_dispatch:
 
 permissions:
@@ -51,6 +48,14 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # A pull request into "release" is a release: a version that was not raised is red here,
+      # before the pull request can be merged. After setup-gradle, which skips restoring the cache
+      # once Gradle's own caches exist, so Gradle must not have run before it.
+      - name: Check the release version
+        if: github.base_ref == 'release'
+        working-directory: android
+        run: mise exec -- ./gradlew :app:checkReleaseVersion
 
       - run: mise run check
 

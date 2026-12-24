@@ -629,8 +629,8 @@ the words, its never-show list and a run of the checks, with no change to the co
 
 ## 10. Building and installing
 
-- **Where the code lives (decided):** this same GitHub project, SuperstarSystem/shark-week,
-  in its own `android/` folder. The web app's files stay at the top level, where GitHub Pages
+- **Where the code lives (decided):** this same GitHub project, SuperstarSystem/tidalwatch
+  (renamed from shark-week on 24 Dec 2026), in its own `android/` folder. The web app's files stay at the top level, where GitHub Pages
   serves them, until the web app is retired. The project is public, so the code is public too;
   no data, keys or personal notes ever go in it.
 - **The app's permanent ID (decided):** `dev.alinanova.tidalwatch`. It matches the developer
@@ -638,23 +638,46 @@ the words, its never-show list and a run of the checks, with no change to the co
   without losing data. Users do not normally see it.
 - **Three builds (decided 23 Dec 2026):** `debug` for building the app; `release`, the real app; and
   `preview`, the release build in every setting under its own ID (`dev.alinanova.tidalwatch.preview`)
-  and name ("Tidal Watch (preview)"), signed with the development machine's debug key. The signing key
-  comes later, so the preview is what goes on a phone until then. It cannot be in the way of the real
+  and name ("Tidal Watch (preview)"), signed with the development machine's debug key.
+  The release key exists, but until the first release the preview is what goes on a phone. It cannot be in the way of the real
   app; the logs move over by a backup. `android/INSTALLING.md` has the steps.
 - **Shrunk and silent:** `release` and `preview` are shrunk (about 6 MB instead of 78), cannot be
   debugged, and do not write to Android's system log: the calls to it are taken out of the libraries too.
   A library that writes by another way could still reach it; none was seen to.
   The list of libraries that Google Play reads is left out of the APK.
 - **Version numbers:** MAJOR.MINOR.PATCH, set by hand in one place. Android's own number is worked out
-  from it (major × 10,000 + minor × 100 + patch), so it only goes up. The first release is 1.0.0;
-  until then it is 0.x.
-- Each release: a `v` tag has GitHub run every check and build the app without the key. A second job,
-  which waits for the maintainer's yes, signs it and attaches the APK to a release. The workflow is
-  written; it waits for the key and for its protected environment.
+  from it (major × 10,000 + minor × 100 + patch), so it only goes up. There is a 0.1.0 alpha before
+  1.0 (decided 24 Dec 2026): it is the first release, with the real ID and the release key, so it
+  updates in place to every later version and the logs stay. Below 1.0.0 a release is a GitHub
+  pre-release titled "Tidal Watch 0.1.0 (alpha)"; from 1.0.0 on it is a normal release. There is no
+  `-alpha` in the version or the tag. Obtainium needs "include pre-releases" to see an alpha.
+- **A release is a pull request (decided 24 Dec 2026, the maintainer):** merging a pull request into
+  the branch `release` is the release, and everything after it is automatic. It is sized to the real
+  risks of a two-person project with a handful of phones: a release nobody asked for, a release of
+  something that fails its checks, the key leaving GitHub, and a stranger's pull request reaching the
+  key. The gate is the maintainer's merge.
+  - The branch `release` has a ruleset: a pull request is required (merge commits, no approvals), the
+    check `check` must pass, no force push, no deletion, nobody bypasses it. On a pull request into
+    `release`, `check` also runs `:app:checkReleaseVersion`, so a version that was not raised is red
+    before the merge.
+  - The environment `release` holds the four signing secrets and allows deployments only from the
+    branch `release`. No reviewers, and administrators cannot bypass it. A stranger's pull request into
+    `release` can be opened but not merged (that needs write access), and its runs get no secrets.
+  - The workflow has two jobs. `build` has no secrets and no cache: it checks the version, runs
+    `mise run check` and builds the unsigned APK. `sign`, in the environment, runs none of the project's
+    code: it signs, verifies, refuses any certificate but the release key's (the workflow holds its
+    SHA-256), and creates the tag and the GitHub release in one step.
+  - The release notes are the text of the pull request, which the maintainer edits into plain words for
+    users before merging.
+  - `mise run release-pr <version>` opens the pull request, after the checks listed in
+    `android/INSTALLING.md`. Sessions prepare the release; the maintainer releases. That sessions never
+    merge it, push to `release` or a tag, or touch the secrets is a rule in `CLAUDE.md`, which GitHub
+    does not enforce.
 - The user's phone gets it through Obtainium (an app that installs and updates straight from
   GitHub releases), or by downloading the APK.
-- **Signing key:** made once and owned by the developer account holder, who keeps a copy
-  somewhere safe offline. A copy is stored as a GitHub secret only so GitHub can build releases. Losing it means uninstalling to update, which is another reason for automatic backups.
+- **Signing key:** it exists (made on 24 Dec 2026): RSA 4096, valid until 2054. The maintainer owns it
+  and keeps copies, one offline; no session can read it. A copy is stored as a GitHub secret only so
+  GitHub can build releases. Losing it means uninstalling to update, which is another reason for automatic backups.
 - **Google's developer verification:** Google's page said on 24 Dec 2026 that it is to apply worldwide in
   2027, with no day given, and not to apps installed with `adb`, as the preview is. Plan:
   register a free "limited distribution" account and authorise the user's phone. Check Google's
@@ -723,7 +746,8 @@ wallpaper-colour proposal in section 6.
   choppier as it gets closer, strongest during it (web app v10, `tideLevel` in index.html).
   Can be switched off in Settings.
 - Renamed (web app v11): the name people see is "Tidal Watch", and the project/GitHub name is "Tidalwatch".
-  Days are still called "shark week". The repo address is still SuperstarSystem/shark-week.
+  Days are still called "shark week". The repository was renamed to SuperstarSystem/tidalwatch on 24 Dec 2026, and the web app is now at
+  https://superstarsystem.github.io/tidalwatch/.
   They may want to launch it publicly someday. Check the name against TIDAL (the music app) first.
 - App lock: wants it optional (off by default). Earlier the user chose PIN only, with no biometrics. **Changed (22 Dec 2026):**
   after the maintainer pointed out that Android's biometric lock keeps data encrypted, the user wants **fingerprint/face unlock as a
