@@ -10,7 +10,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.tips.ModelChoices
+import dev.alinanova.tidalwatch.core.tips.ModelsSentence
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import dev.alinanova.tidalwatch.ui.theme.captureGuarded
@@ -37,6 +38,7 @@ class TipsSettingsScreenshotTest(private val shot: Shot) {
       val dark: Boolean = false,
       val largeFont: Boolean = false,
       val width: Int? = null,
+      val models: ModelChoices = TipsModelLists.of(),
   ) {
     override fun toString() = "settings-card-tips-$name"
   }
@@ -58,7 +60,7 @@ class TipsSettingsScreenshotTest(private val shot: Shot) {
 
   @Test
   fun picture() {
-    val state = TipsSettingsState(shot.hasKey, onOpen = shot.hasKey, TipsModel.OPUS)
+    val state = TipsSettingsState(shot.hasKey, onOpen = shot.hasKey, shot.models)
     compose.setContent {
       TidalTheme(ThemeName.CLASSIC) {
         Surface(Modifier.testTag(TAG), color = MaterialTheme.colorScheme.background) {
@@ -74,12 +76,27 @@ class TipsSettingsScreenshotTest(private val shot: Shot) {
     @JvmStatic
     @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
     fun shots(): List<Shot> =
+        listOf(Shot("no-key", hasKey = false, models = TipsModelLists.of(emptyList()))) +
+            variants("key", TipsModelLists.of()) +
+            variants("unlisted", TipsModelLists.unlisted) +
+            variants(
+                "no-list",
+                TipsModelLists.of(emptyList(), sentence = ModelsSentence.NOT_LOADED),
+            ) +
+            variants("wrong-key", TipsModelLists.of(sentence = ModelsSentence.WRONG_KEY))
+
+    private fun variants(name: String, models: ModelChoices) =
         listOf(
-            Shot("no-key", hasKey = false),
-            Shot("key", hasKey = true),
-            Shot("key-classic-dark", hasKey = true, dark = true),
-            Shot("key-large-font", hasKey = true, largeFont = true),
-            Shot("key-narrow-large-font", hasKey = true, largeFont = true, width = 360),
+            Shot(name, hasKey = true, models = models),
+            Shot("$name-classic-dark", hasKey = true, dark = true, models = models),
+            Shot("$name-large-font", hasKey = true, largeFont = true, models = models),
+            Shot(
+                "$name-narrow-large-font",
+                hasKey = true,
+                largeFont = true,
+                width = 360,
+                models = models,
+            ),
         )
   }
 }

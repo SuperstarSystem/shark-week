@@ -10,10 +10,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -28,13 +30,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.tips.ModelChoice
+import dev.alinanova.tidalwatch.core.tips.ModelsSentence
 import dev.alinanova.tidalwatch.ui.log.NoCharacterWithCtrl
+import dev.alinanova.tidalwatch.ui.theme.LARGEST_FONT
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,6 +52,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -53,7 +62,12 @@ private const val PASTE = "Paste key here"
 private const val SAVED = "Key saved (hidden)"
 private const val ON_OPEN = "Get tips when I open the app (once a day)"
 
-private val NO_KEY = TipsSettingsState(hasKey = false, onOpen = false, TipsModel.OPUS)
+private const val NOT_LOADED = "The list of models could not be loaded."
+private const val WRONG_KEY = "That key is not working."
+
+private val NO_KEY =
+    TipsSettingsState(hasKey = false, onOpen = false, TipsModelLists.of(emptyList()))
+private val WITH_LIST = TipsSettingsState(hasKey = true, onOpen = false, TipsModelLists.of())
 
 /** The "Tips from Claude" card: what it shows, what it sends and what it keeps to itself. */
 @RunWith(RobolectricTestRunner::class)
@@ -102,7 +116,10 @@ class TipsSettingsCardTest {
     node("Remove key").assertIsNotEnabled()
     node(ON_OPEN).assertDoesNotExist()
     node("Model").assertExists()
-    node("Best (Claude Opus 5.5)").assertExists()
+    // With no list yet the stored model stands alone, under its id and not marked.
+    node(DEFAULT_TIPS_MODEL).assertExists()
+    node(NOT_LOADED).assertDoesNotExist()
+    node(WRONG_KEY).assertDoesNotExist()
   }
 
   @Test
@@ -119,32 +136,110 @@ class TipsSettingsCardTest {
     )
   }
 
-  @Test
-  fun `the three models are offered in the web app's order`() {
-    show()
+  private fun inMenu(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isPopup()))
 
+  private fun menu() =
+      compose.onAllNodes(hasClickAction() and hasAnyAncestor(isPopup())).fetchSemanticsNodes().map {
+        it.config[SemanticsProperties.Text].joinToString { text -> text.text }
+      }
+
+  private fun isAnnounced(text: String) =
+      assertEquals(
+          LiveRegionMode.Polite,
+          node(text).fetchSemanticsNode().config[SemanticsProperties.LiveRegion],
+      )
+
+  @Test
+  fun `the listed models are offered by their names, and picking one gives its id`() {
+    show(WITH_LIST)
+
+    node("Claude Opus 5.5").assertExists()
     node("Model").performClick()
-    val choices =
-        compose
-            .onAllNodes(hasClickAction() and hasAnyAncestor(isPopup()))
-            .fetchSemanticsNodes()
-            .map { it.config[SemanticsProperties.Text].joinToString { text -> text.text } }
+
+    assertEquals(TipsModelLists.list.map { it.name }, menu())
+    inMenu("Claude Opus 5.5").assertIsSelected()
+    inMenu("Claude Haiku 5.5").performClick()
+
     assertEquals(
         listOf(
-            "Best (Claude Opus 5.5)",
-            "Middle (Claude Sonnet 5.5)",
-            "Cheapest (Claude Haiku 5.5)",
+            TipsSettingsEvent.ModelChooserOpened,
+            TipsSettingsEvent.ModelPicked("claude-haiku-5-5"),
         ),
-        choices,
-    )
-    compose.onNode(hasText(choices[0]) and hasAnyAncestor(isPopup())).assertIsSelected()
-    compose.onNode(hasText(choices[2]) and hasAnyAncestor(isPopup())).performClick()
-
-    assertEquals(
-        listOf<TipsSettingsEvent>(TipsSettingsEvent.ModelPicked(TipsModel.HAIKU)),
         events,
     )
+    compose.onNode(isPopup()).assertDoesNotExist()
   }
+
+  @Test
+  fun `a stored model that is not listed is marked, in the field and in the menu`() {
+    show(WITH_LIST.copy(models = TipsModelLists.unlisted))
+    val marked = "claude-sonnet-4-6 (no longer listed)"
+
+    node(marked).assertExists()
+    node("Model").performClick()
+
+    assertEquals(listOf(marked) + TipsModelLists.list.map { it.name }, menu())
+    inMenu(marked).assertIsSelected()
+  }
+
+  @Test
+  @Config(qualifiers = "en-rUS-w360dp-h2000dp")
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `long names in the menu are not cut off, and every one can be scrolled to`() {
+    RuntimeEnvironment.setFontScale(LARGEST_FONT)
+    val many =
+        TipsModelLists.longName + List(40) { ModelChoice("claude-old-$it", "Claude Old $it") }
+    show(WITH_LIST.copy(models = TipsModelLists.of(many)))
+    node("Model").performClick()
+
+    for (model in many) {
+      val item = inMenu(model.name).performScrollTo().assertIsDisplayed()
+      val layouts = mutableListOf<TextLayoutResult>()
+      item.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+      // Not hasVisualOverflow: the layout that is asked for measures a short line as wide as it may
+      // be, so it says a name that fits has overflowed.
+      val layout = layouts.single()
+      assertFalse(model.name, layout.didOverflowHeight)
+      assertEquals(
+          model.name.length,
+          layout.getLineEnd(layout.lineCount - 1, visibleEnd = true),
+      )
+      assertFalse(model.name, layout.isLineEllipsized(layout.lineCount - 1))
+    }
+  }
+
+  @Test
+  fun `opening the chooser is told, with and without a key`() {
+    show()
+    node("Model").performClick()
+    inMenu(DEFAULT_TIPS_MODEL).performClick()
+    state = WITH_LIST
+    node("Model").performClick()
+
+    assertEquals(2, events.count { it == TipsSettingsEvent.ModelChooserOpened })
+  }
+
+  @Test
+  fun `a list that could not be loaded is said under the chooser, and announced`() {
+    val models = TipsModelLists.of(emptyList(), sentence = ModelsSentence.NOT_LOADED)
+    show(WITH_LIST.copy(models = models))
+
+    node(WRONG_KEY).assertDoesNotExist()
+    isAnnounced(NOT_LOADED)
+    assertTrue(top(NOT_LOADED) >= node("Model").fetchSemanticsNode().boundsInRoot.bottom)
+  }
+
+  @Test
+  fun `a refused key is said under the key's field, and announced`() {
+    show(WITH_LIST.copy(models = TipsModelLists.of(sentence = ModelsSentence.WRONG_KEY)))
+
+    node(NOT_LOADED).assertDoesNotExist()
+    isAnnounced(WRONG_KEY)
+    assertTrue(top(WRONG_KEY) >= field().fetchSemanticsNode().boundsInRoot.bottom)
+    assertTrue(top(WRONG_KEY) < top("Save key"))
+  }
+
+  private fun top(text: String) = node(text).fetchSemanticsNode().boundsInRoot.top
 
   @Test
   fun `Save key and the keyboard's Done hand the key over and empty the field`() {

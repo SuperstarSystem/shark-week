@@ -67,6 +67,7 @@ class TipsCardScreenshotTest(private val shot: Shot) {
     private val ask = TipsCardState(true, includeNotes = false, busy = false, "", null)
     private val told = ask.copy(includeNotes = true, tips = TIPS)
     private val failed = told.copy(sentence = TipsSentence.NOT_REACHED)
+    private val gone = told.copy(sentence = TipsSentence.NO_SUCH_MODEL)
     private val waiting = ask.copy(sentence = TipsSentence.WAITING_FOR_CONNECTION)
 
     @JvmStatic
@@ -82,6 +83,16 @@ class TipsCardScreenshotTest(private val shot: Shot) {
             Shot("failed-classic-dark", failed, dark = true),
             Shot("failed-large-font", failed, largeFont = true, height = 2400),
             Shot("failed-narrow-large-font", failed, largeFont = true, width = 360, height = 2800),
+            Shot("no-such-model", gone),
+            Shot("no-such-model-classic-dark", gone, dark = true),
+            Shot("no-such-model-large-font", gone, largeFont = true, height = 2400),
+            Shot(
+                "no-such-model-narrow-large-font",
+                gone,
+                largeFont = true,
+                width = 360,
+                height = 2800,
+            ),
         )
   }
 }

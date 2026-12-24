@@ -5,7 +5,6 @@ import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
@@ -54,7 +53,7 @@ class TipsGoldenTest {
     assertTrue(cases.isNotEmpty())
     for (case in cases) {
       val today = LocalDate.parse(case.getString("today"))
-      val model = checkNotNull(TipsModel.fromKey(case.getString("model")))
+      val model = case.getString("model")
       day.value = today
       logs.replaceAll(case.history())
       settings.replaceAll(

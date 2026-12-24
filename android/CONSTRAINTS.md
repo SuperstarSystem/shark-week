@@ -186,7 +186,7 @@ Schema version 1 may be on a phone once a build is handed out. From then on:
 allow-list. Each entry has a comment saying which plan added it and why. An entry that neither
 manifest asks for fails too.
 
-`INTERNET` is there for the tips request alone. `usesCleartextTraffic` is off, and the client refuses
+`INTERNET` is there for the tips request and the list of models alone. `usesCleartextTraffic` is off, and the client refuses
 any address but `https://api.anthropic.com`.
 
 WorkManager's own manifest asks for four permissions. `RECEIVE_BOOT_COMPLETED` stays: WorkManager does
@@ -265,22 +265,73 @@ Tried with the finished app on 23 December 2026, on the emulators for Android 16
 
 ## The tips request
 
-One POST for one tap, over `HttpsURLConnection`. These are all the headers it sends, as a server on the
-development machine received them from the platform's own HTTP code on Android 16 and 17. On 16 the key
-was still in `x-api-key`; nothing else has changed since:
+One POST for one tap, through Anthropic's Java library (anthropic-java-core 3.27.0) over the app's own
+HTTP layer on OkHttp (`tips/OkHttpTransport.kt`). These are all the headers it sends, as a server on the
+development machine received them in the unit tests. A value in code type is exactly what is sent.
+`SettingsOfTheLibraryTest` reads this table and fails when what leaves differs from it.
 
 | Header | Value | Set by |
 |---|---|---|
-| `content-type` | `application/json` | the app |
-| `Authorization` | `Bearer` and the user's key | the app |
-| `anthropic-version` | `2026-10-21` | the app |
-| `User-Agent` | `TidalWatch` | the app; Android's own names the phone's model and build |
+| `Content-Type` | `application/json` | the library |
+| `Authorization` | `Bearer` and the user's key | the library, from its `authToken` |
+| `anthropic-version` | `2026-10-21` | the app, in place of the library's |
+| `User-Agent` | `TidalWatch` | the app; the library's and OkHttp's name themselves |
+| `Accept` | `application/json` | the app |
+| `Connection` | `close` | the app: no connection is kept |
+| `Accept-Encoding` | `gzip` | OkHttp |
+| `Content-Length` | the length of the body | OkHttp |
+| `Host` | the server's name | OkHttp |
+| `X-Stainless-Lang` | `java` | the library |
+| `X-Stainless-Package-Version` | the library's version, or `unknown` | the library |
+| `X-Stainless-Kotlin-Version` | the Kotlin version the app is built with | the library |
+| `X-Stainless-Retry-Count` | `0` | the library |
+
+- **Taken out**: `X-Stainless-OS`, `X-Stainless-OS-Version`, `X-Stainless-Arch`, `X-Stainless-Runtime` and
+  `X-Stainless-Runtime-Version`, which name the phone's system, processor and runtime. The layer lets
+  only the headers above through, so one that a newer version of the library adds does not leave
+  unnoticed. No `Accept-Language` is sent.
+- **One action, one request**: the library's retries are none and OkHttp follows no redirect. An
+  attempt may begin sending only once, whatever OkHttp tries. It is also kept from trying: every answer
+  reaches it with `Retry-After: 1` (it would send again after a 408, and after a 503 that says `0`),
+  and the body cannot be sent twice.
+- **Nothing sent, or failed**: a network interceptor runs when the server is reached and before any byte
+  of the request. A failure before that means nothing left the phone. No connection is kept and only
+  HTTP/1.1 is spoken, so no request rides on a connection that may have gone stale.
+- **Several addresses**: OkHttp's retrying of a failed connection is on, which is what moves it to a
+  name's next address when one cannot be reached. `AddressesTest` holds that this sends nothing twice.
+  All the addresses share the 15 seconds to connect, so an address that never answers can use up all
+  of them, and the next one is then not tried.
+- **Behind a proxy**: if the phone uses an HTTP proxy, OkHttp first sends the proxy a `CONNECT` with
+  `Host`, `Proxy-Connection` and its own `User-Agent` (`okhttp/4.12.1`), which holds nothing of the key,
+  the user or the phone.
+- **Logs and tracing**: the library's logging is set to `OFF` (its default is read from
+  `ANTHROPIC_LOG`) and its OpenTelemetry to none. The unit tests run with `ANTHROPIC_LOG=debug`.
+- **Limits**: 15 seconds to connect and 90 for the whole answer, around the call; an answer over a
+  megabyte is not read.
+
+## The list of models
+
+A GET to `/v1/models`, asked after "Save key" and when the model chooser is opened with a key saved, and
+at no other time. It goes through the same library and the same HTTP layer as the tips request, so what
+"The tips request" says of one action and one request, of limits, logs and what is taken out holds for it
+too. There is one request for each page: the pages are of 1000, the largest the API allows, and a further
+one is asked for only when the answer says there is more. The time limit of 90 seconds is for the whole
+list. It has no body, so no `Content-Type` and no `Content-Length`, and it sends the key and nothing about
+the user. `SettingsOfTheLibraryTest` holds this table too.
+
+| Header | Value | Set by |
+|---|---|---|
+| `Authorization` | `Bearer` and the user's key | the library, from its `authToken` |
+| `anthropic-version` | `2026-10-21` | the app, in place of the library's |
+| `User-Agent` | `TidalWatch` | the app |
 | `Accept` | `application/json` | the app |
 | `Connection` | `close` | the app |
-| `Content-Length`, `Host` | | Android |
-| `Accept-Encoding` | `gzip` | Android |
-
-`connect()` sends no part of the request, so a failure there means that nothing was sent.
+| `Accept-Encoding` | `gzip` | OkHttp |
+| `Host` | the server's name | OkHttp |
+| `X-Stainless-Lang` | `java` | the library |
+| `X-Stainless-Package-Version` | the library's version, or `unknown` | the library |
+| `X-Stainless-Kotlin-Version` | the Kotlin version the app is built with | the library |
+| `X-Stainless-Retry-Count` | `0` | the library |
 
 ## Dependencies
 
@@ -346,13 +397,15 @@ was still in `x-api-key`; nothing else has changed since:
 - WorkManager 2.12.0: Android's documented way to run a job that must outlive the app and a restart.
   It brings its own Room 2.7.0 (`androidx.room`, beside the app's `androidx.room3`) and some lifecycle
   libraries. `work-runtime-ktx` is empty now, so only `work-runtime` is declared.
-- Tips go over `HttpsURLConnection`, not Anthropic's Java library (anthropic-java 3.27.0, tried on
-  23 December 2026 in a scratch copy). It had to pass every line of a list, and failed two:
-  - Nothing about the phone is sent. The library adds `X-Stainless-OS`, `X-Stainless-OS-Version`,
-    `X-Stainless-Arch`, `X-Stainless-Runtime` and `X-Stainless-Runtime-Version`, and the client
-    builder's `removeHeaders` and `replaceHeaders` do not take them out.
-  - The shrunk release build works with documented rules. It stops with "Missing class
-    com.google.auto.value.AutoValue" until a `-dontwarn` that the documentation does not give.
-
-  It would also have added 2.4 MB to the release APK (3,074,784 to 5,513,777 bytes) and 25 entries to
-  the dependency list. The manifest stayed the same, and `maxRetries(0)` did give one request.
+- Tips go through Anthropic's Java library (anthropic-java-core 3.27.0, the newest on 23 December 2026)
+  over OkHttp 4.12.1, on the maintainer's say of that day. Only the library's core is taken: its ready-made
+  OkHttp client cannot say whether anything was sent and lets OkHttp send again by itself, so the app
+  gives the library an HTTP layer of its own. OkHttp is 4.x because 5.5.1 adds a start-up entry to the
+  merged manifest; with 4.12.1 the debug and release manifests are unchanged.
+  - **Taken out of its requests**: the five headers that describe the phone (see "The tips request").
+    The builder's `removeHeaders` and `replaceHeaders` do not take them out; the HTTP layer does.
+  - **Measured**, release APK, unsigned: shrunk by R8 (tried in a scratch copy) 3,530,293 bytes before
+    and 5,889,546 with the library and OkHttp. Unshrunk, as the app is built today, 29,246,958 before
+    and 78,121,024 with them. 23 entries join the dependency list. The manifest is unchanged.
+  - **For a shrunk build**: one `-dontwarn` in `app/proguard-rules.pro`, found when the library was first
+    tried. Shrinking is not switched on, and nothing uses the file yet.

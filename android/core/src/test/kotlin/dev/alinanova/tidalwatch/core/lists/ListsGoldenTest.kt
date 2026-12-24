@@ -4,7 +4,6 @@ import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.core.tips.TIPS_SYSTEM
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -117,7 +116,7 @@ class ListsGoldenTest {
     assertEquals(web.getValue("gear").strings(), settings.gear)
     assertEquals(web.getValue("customGear").strings(), settings.customGear)
     assertEquals(web.getValue("customSymptoms").strings(), settings.customSymptoms)
-    assertEquals(TipsModel.fromKey(web.getValue("model").string()), settings.tipsModel)
+    assertEquals(web.getValue("model").string(), settings.tipsModel)
     assertEquals(web.getValue("includeNotes").jsonPrimitive.boolean, settings.includeNotes)
     assertEquals(ThemeName.fromKey(web.getValue("theme").string()), settings.theme)
     assertEquals(CheckinMode.fromKey(web.getValue("checkin").string()), settings.checkin)

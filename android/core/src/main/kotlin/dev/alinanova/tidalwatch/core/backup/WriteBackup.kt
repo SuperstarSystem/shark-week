@@ -62,7 +62,7 @@ internal fun settingsJson(settings: Settings): JsonObject = buildJsonObject {
   put(Keys.GEAR, texts(settings.gear))
   put(Keys.CUSTOM_GEAR, texts(settings.customGear))
   put(Keys.CUSTOM_SYMPTOMS, texts(settings.customSymptoms))
-  put(Keys.MODEL, settings.tipsModel.key)
+  put(Keys.MODEL, settings.tipsModel)
   put(Keys.INCLUDE_NOTES, settings.includeNotes)
   put(Keys.AUTO_TIPS, settings.tipsOnOpen)
   put(Keys.THEME, settings.theme.key)

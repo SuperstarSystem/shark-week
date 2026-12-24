@@ -4,10 +4,10 @@ import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
+import dev.alinanova.tidalwatch.core.model.SANE_MODEL_IDS
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import java.time.LocalDate
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
@@ -161,7 +161,7 @@ class WriteBackupTest {
             gear = words(),
             customGear = words(),
             customSymptoms = words(),
-            tipsModel = TipsModel.entries.random(this),
+            tipsModel = SANE_MODEL_IDS.random(this),
             includeNotes = nextBoolean(),
             tipsOnOpen = nextBoolean(),
             theme = ThemeName.entries.random(this),

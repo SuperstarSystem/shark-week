@@ -2,7 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only for the tips the user asks Claude for, and for tips on opening if switched on. -->
+    <!-- Only for the tips the user asks Claude for (and on opening, if switched on), and for the
+         list of models for the user's key. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- For the heads-up and the check-ins. Asked for when the user switches one of them on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

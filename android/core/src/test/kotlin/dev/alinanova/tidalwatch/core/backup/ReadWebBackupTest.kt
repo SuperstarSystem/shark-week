@@ -7,7 +7,6 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -266,7 +265,7 @@ class ReadWebBackupTest {
             gear = listOf("binder", "tape"),
             customGear = listOf("heat pack"),
             customSymptoms = listOf("nausea"),
-            tipsModel = TipsModel.HAIKU,
+            tipsModel = "claude-haiku-5-5",
             includeNotes = true,
             tipsOnOpen = true,
             theme = ThemeName.OCEAN,

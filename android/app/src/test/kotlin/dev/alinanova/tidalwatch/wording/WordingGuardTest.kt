@@ -46,8 +46,7 @@ class WordingGuardTest {
   fun `the texts of core include its enums and what the summary writes`() {
     val places = coreTexts().map { it.place }
 
-    for (part in
-        listOf("FlowLevel.", "ThemeName.", "CheckinMode.", "TipsModel.", "buildSummary, ")) {
+    for (part in listOf("FlowLevel.", "ThemeName.", "CheckinMode.", "buildSummary, ")) {
       assertTrue("$part in $places", places.any { it.startsWith(":core $part") })
     }
   }

@@ -11,7 +11,6 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.data.settingsFile
 import dev.alinanova.tidalwatch.di.AppContainer
 import dev.alinanova.tidalwatch.di.loadBackup
@@ -20,6 +19,7 @@ import dev.alinanova.tidalwatch.di.saveBackup
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
+import dev.alinanova.tidalwatch.tips.HandModelsClient
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.time.LocalDate
@@ -102,7 +102,7 @@ private val WEB_SETTINGS =
         gear = listOf("binder", "tape"),
         customGear = listOf("heat pack"),
         customSymptoms = listOf("nausea"),
-        tipsModel = TipsModel.HAIKU,
+        tipsModel = "claude-haiku-5-5",
         includeNotes = true,
         tipsOnOpen = true,
         theme = ThemeName.OCEAN,
@@ -115,7 +115,8 @@ class WebBackupLoadTest {
   @get:Rule val work = TestWorkManager()
 
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
-  private val container = AppContainer(app, SoftwareSecretKeys(), HandClient())
+  private val container =
+      AppContainer(app, SoftwareSecretKeys(), HandClient(), modelsClient = HandModelsClient())
   private lateinit var provider: FakeDocumentsProvider
 
   @Before

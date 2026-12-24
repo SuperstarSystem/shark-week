@@ -1,7 +1,5 @@
 package dev.alinanova.tidalwatch.tips
 
-import dev.alinanova.tidalwatch.core.model.TipsModel
-
 /** What came of asking Claude for tips. No answer holds anything of the key or of the request. */
 internal sealed interface TipsAnswer {
   /** Claude's words. */
@@ -12,6 +10,9 @@ internal sealed interface TipsAnswer {
 
   /** Claude has too much to do right now. */
   data object Busy : TipsAnswer
+
+  /** There is no such model for this key: it has been retired, or was never open to it. */
+  data object NoSuchModel : TipsAnswer
 
   /**
    * It failed. [connection] is true when the connection broke, or no readable answer came after
@@ -33,5 +34,5 @@ internal fun interface TipsClient {
    * Sends [text] to [model] with [key]: exactly one request, never a retry. The key never appears
    * in what this returns or throws. Cancelling it gives the request up.
    */
-  suspend fun ask(key: String, model: TipsModel, text: String): TipsAnswer
+  suspend fun ask(key: String, model: String, text: String): TipsAnswer
 }

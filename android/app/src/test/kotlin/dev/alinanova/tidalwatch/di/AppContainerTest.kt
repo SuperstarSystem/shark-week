@@ -15,6 +15,7 @@ import dev.alinanova.tidalwatch.keys.KEY_FILE_NAME
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
+import dev.alinanova.tidalwatch.tips.HandModelsClient
 import dev.alinanova.tidalwatch.tips.MARKER_KEY
 import dev.alinanova.tidalwatch.tips.TIPS_FILE_NAME
 import dev.alinanova.tidalwatch.tips.TipsAnswer
@@ -57,7 +58,7 @@ class AppContainerTest {
   private val client = HandClient()
 
   // Not the application's own, which opens nothing here: a test has no Android Keystore.
-  private val container = AppContainer(app, secretKeys, client)
+  private val container = AppContainer(app, secretKeys, client, modelsClient = HandModelsClient())
   private val marker = File(app.noBackupFilesDir, DELETION_MARKER_NAME)
   private val tipsFile = File(app.noBackupFilesDir, TIPS_FILE_NAME)
 

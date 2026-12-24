@@ -105,6 +105,9 @@ class TipsCardTest {
             TipsSentence.BUSY to "Claude is busy right now. Try again in a little while.",
             TipsSentence.WENT_WRONG to "Something went wrong. Try again later.",
             TipsSentence.NO_TIPS to "Couldn't get tips this time.",
+            // The app's own: the web app never says a model is gone.
+            TipsSentence.NO_SUCH_MODEL to
+                "That model is no longer available. Pick another in Settings.",
             TipsSentence.NOT_REACHED to
                 "Could not reach Claude. Check your connection and try again.",
             TipsSentence.OPENING_FAILED to

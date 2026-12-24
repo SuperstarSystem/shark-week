@@ -15,6 +15,7 @@ import dev.alinanova.tidalwatch.di.DELETION_MARKER_NAME
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
 import dev.alinanova.tidalwatch.tips.HandClient
+import dev.alinanova.tidalwatch.tips.HandModelsClient
 import java.io.File
 import java.security.Security
 import java.time.LocalDate
@@ -71,6 +72,8 @@ class ReminderWorkerTest {
   private val manager = app.getSystemService(NotificationManager::class.java)
   private val container by lazy { app.container }
 
+  private val models = HandModelsClient()
+
   /** Every notification handed over, also one that only replaced another. */
   private val alerts = CopyOnWriteArrayList<Part>()
 
@@ -89,6 +92,7 @@ class ReminderWorkerTest {
             SoftwareSecretKeys(),
             HandClient(),
             ReminderSources(app, { time }, ::workManager, ::watch),
+            models,
         )
   }
 

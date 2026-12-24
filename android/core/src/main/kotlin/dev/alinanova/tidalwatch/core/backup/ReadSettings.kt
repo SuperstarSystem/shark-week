@@ -3,7 +3,7 @@ package dev.alinanova.tidalwatch.core.backup
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.model.isModelId
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -32,7 +32,7 @@ internal fun readSettings(values: JsonObject, notes: Notes): Settings {
           customSymptoms = read.texts(Keys.CUSTOM_SYMPTOMS),
           tipsModel =
               read.value(Keys.MODEL, defaults.tipsModel) { value ->
-                value.textOrNull()?.let(TipsModel::fromKey)
+                value.textOrNull()?.takeIf(::isModelId)
               },
           includeNotes =
               read.value(Keys.INCLUDE_NOTES, defaults.includeNotes) { it.booleanOrNull() },

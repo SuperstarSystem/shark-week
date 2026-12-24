@@ -33,7 +33,7 @@ internal class Tips(
     private val writes: Writes,
     private val scope: CoroutineScope,
 ) {
-  private val slot = RequestSlot(scope)
+  private val slot = RequestSlot(scope, Progress()) { it.copy(busy = false) }
 
   val state: Flow<TipsState> =
       combine(
@@ -79,11 +79,14 @@ internal class Tips(
     }
   }
 
-  /** "Save key". A blank field is ignored. If the save fails, there is simply no new key. */
-  fun saveKey(text: String) {
+  /**
+   * "Save key". A blank field is ignored. If the save fails, there is simply no new key. [saved]
+   * runs in the queue, and only once the key really is kept.
+   */
+  fun saveKey(text: String, saved: () -> Unit = {}) {
     val key = text.trim()
     if (key.isEmpty()) return
-    writes.write { failureOf { stores.keys.save(key) } }
+    writes.write { if (failureOf { stores.keys.save(key) } == null) saved() }
   }
 
   /**
@@ -129,7 +132,7 @@ internal class Tips(
   }
 
   private suspend fun send(
-      claim: RequestSlot.Claim,
+      claim: RequestSlot<Progress>.Claim,
       prepare: suspend (LocalDate) -> Question?,
   ) {
     val question = writes.await { if (claim.isCurrent) prepare(today.first()) else null } ?: return
@@ -138,7 +141,11 @@ internal class Tips(
     writes.await { if (claim.isCurrent) settle(claim, question.mark, answer) }
   }
 
-  private suspend fun settle(claim: RequestSlot.Claim, mark: OpeningMark?, answer: TipsAnswer) {
+  private suspend fun settle(
+      claim: RequestSlot<Progress>.Claim,
+      mark: OpeningMark?,
+      answer: TipsAnswer,
+  ) {
     if (answer is TipsAnswer.Tips) {
       stores.addTips(today.first(), answer.text)
       return
@@ -148,6 +155,9 @@ internal class Tips(
     } else if (answer == TipsAnswer.NotSent) {
       stores.tips.unmarkOpened(mark)
       slot.say(claim, TipsSentence.WAITING_FOR_CONNECTION, today.first())
+    } else if (answer == TipsAnswer.NoSuchModel) {
+      // Also unasked: only the user can pick another, so it has to be said.
+      slot.say(claim, TipsSentence.NO_SUCH_MODEL, today.first())
     } else {
       slot.say(claim, TipsSentence.OPENING_FAILED, today.first())
     }
@@ -163,8 +173,11 @@ private suspend fun TipsClient.answerTo(question: Question): TipsAnswer =
       TipsAnswer.Failed(connection = false)
     }
 
-private fun RequestSlot.say(claim: RequestSlot.Claim, sentence: TipsSentence, day: LocalDate) =
-    claim.show(Progress(progress.value.busy, Said(sentence, day)))
+private fun RequestSlot<Progress>.say(
+    claim: RequestSlot<Progress>.Claim,
+    sentence: TipsSentence,
+    day: LocalDate,
+) = claim.show(Progress(progress.value.busy, Said(sentence, day)))
 
 /** The sentence after a tap. */
 private fun sentenceFor(answer: TipsAnswer): TipsSentence? =
@@ -172,6 +185,7 @@ private fun sentenceFor(answer: TipsAnswer): TipsSentence? =
       is TipsAnswer.Tips -> null
       TipsAnswer.WrongKey -> TipsSentence.WRONG_KEY
       TipsAnswer.Busy -> TipsSentence.BUSY
+      TipsAnswer.NoSuchModel -> TipsSentence.NO_SUCH_MODEL
       TipsAnswer.Declined -> TipsSentence.NO_TIPS
       TipsAnswer.NotSent -> TipsSentence.NOT_REACHED
       is TipsAnswer.Failed ->

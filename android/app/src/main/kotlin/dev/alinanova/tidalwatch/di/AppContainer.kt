@@ -10,6 +10,7 @@ import dev.alinanova.tidalwatch.backup.Backups
 import dev.alinanova.tidalwatch.backup.UserData
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
+import dev.alinanova.tidalwatch.core.tips.ModelChoices
 import dev.alinanova.tidalwatch.core.tips.TipsState
 import dev.alinanova.tidalwatch.data.DataStoreSettingsRepository
 import dev.alinanova.tidalwatch.data.LogDatabase
@@ -21,7 +22,10 @@ import dev.alinanova.tidalwatch.keys.KeystoreSecretKeys
 import dev.alinanova.tidalwatch.keys.SecretKeys
 import dev.alinanova.tidalwatch.remind.ReminderSources
 import dev.alinanova.tidalwatch.remind.Reminders
-import dev.alinanova.tidalwatch.tips.HttpTipsClient
+import dev.alinanova.tidalwatch.tips.AnthropicModelsClient
+import dev.alinanova.tidalwatch.tips.AnthropicTipsClient
+import dev.alinanova.tidalwatch.tips.ModelList
+import dev.alinanova.tidalwatch.tips.ModelsClient
 import dev.alinanova.tidalwatch.tips.Tips
 import dev.alinanova.tidalwatch.tips.TipsClient
 import dev.alinanova.tidalwatch.tips.TipsStore
@@ -48,15 +52,16 @@ internal const val DELETION_MARKER_NAME = "delete-under-way"
  * one store at a time. Building it touches no file; the database and the other files are opened
  * when they are first used, so that the app can start without waiting for the disk.
  *
- * Only tests give [secretKeys], [tipsClient] and [reminderSources]: they have no Android Keystore
- * and no network, and they set the time.
+ * Only tests give [secretKeys], [tipsClient], [reminderSources] and [modelsClient]: they have no
+ * Android Keystore and no network, and they set the time.
  */
 class AppContainer
 internal constructor(
     context: Context,
     secretKeys: SecretKeys = KeystoreSecretKeys(),
-    tipsClient: TipsClient = HttpTipsClient(),
+    tipsClient: TipsClient = AnthropicTipsClient(),
     reminderSources: ReminderSources = ReminderSources(context),
+    modelsClient: ModelsClient = AnthropicModelsClient(),
 ) {
   internal val app: Context = context.applicationContext
 
@@ -86,14 +91,9 @@ internal constructor(
 
   // Screens are given neither of these two, only what follows: they never read the key back.
   private val keys = EncryptedApiKeyStore(app, secretKeys, Dispatchers.IO)
-  private val tips =
-      Tips(
-          tipsClient,
-          TipsStores(keys, keys, TipsStore(app, scope), logs, settings),
-          today,
-          writes,
-          scope,
-      )
+  private val tipsStores = TipsStores(keys, keys, TipsStore(app, scope), logs, settings)
+  private val tips = Tips(tipsClient, tipsStores, today, writes, scope)
+  private val models = ModelList(modelsClient, tipsStores, writes, scope)
 
   private val backupFiles = BackupFiles(app, Dispatchers.IO)
   private val userData = UserData(logs, settings, setAside::standsNow)
@@ -136,6 +136,9 @@ internal constructor(
   /** What the Tips card shows. */
   val tipsState: Flow<TipsState> = tips.state
 
+  /** What the model chooser shows. */
+  val modelChoices: Flow<ModelChoices> = models.choices
+
   /** The daily job, the check and what shows a notification. */
   val reminders = Reminders(app, logs, settings, writes, scope, reminderSources)
 
@@ -147,6 +150,7 @@ internal constructor(
               { automaticBackups.cancel() },
               logs::deleteEverything,
               settings::reset,
+              { models.abandon() },
               tips::delete,
           ),
           marker = { File(app.noBackupFilesDir, DELETION_MARKER_NAME) },
@@ -171,11 +175,20 @@ internal constructor(
   /** "Get tips" and "More tips". */
   fun getTips() = tips.get()
 
-  /** "Save key". */
-  fun saveKey(text: String) = tips.saveKey(text)
+  /** "Save key", which also asks which models the key can use. */
+  fun saveKey(text: String) {
+    models.savingKey()
+    tips.saveKey(text, models::keySaved)
+  }
 
-  /** "Remove key", which takes today's tips and tips on opening with it. */
-  fun removeKey() = tips.removeKey()
+  /** "Remove key", which takes today's tips, tips on opening and the list of models with it. */
+  fun removeKey() {
+    tips.removeKey()
+    models.removeKey()
+  }
+
+  /** The model chooser was opened: with a key saved, its list is asked for again. */
+  val openModelChooser: () -> Unit = models::open
 
   /** Finishes, once for the process, a delete that the process died in. */
   suspend fun finishCutShortDelete() = opening.finishFirst()

@@ -18,8 +18,9 @@ The purpose and the rules do not change. They come from `CLAUDE.md` and are the 
 - Works from the first day with no history, and learns quietly from what is logged.
 - Never shown, anywhere, including Claude tips: fertility, ovulation, "fertile window",
   pregnancy, anatomy, "female/women's health", articles or content tabs.
-- Data stays on the phone. The only thing that ever leaves is a tips request: on a tap, or,
-  if the user switches on an optional setting, at most once a day when the app is opened.
+- Data stays on the phone. Only two requests ever leave it, each on the user's own action: the tips
+  request (on a tap, or, if the user switches on an optional setting, at most once a day when the app
+  is opened) and the list of models for the user's key, which sends the key only. See section 8.
 - The same four screens and the same wording as today. The styling follows Material Design.
 
 ## 2. What gets better
@@ -277,12 +278,35 @@ other.
   symptoms, the gear list, and notes only if "Include my notes" is ticked.
 - The instructions to Claude are carried over word for word (never-say list, binder safety,
   when to suggest a doctor).
-- Model choice stays: Opus 5.5 (default), Sonnet 5.5, Haiku 5.5.
-- **How the request is made (decided 23 Dec 2026):** a plain HTTPS request with Android's own
-  `HttpsURLConnection`, not Anthropic's Java library. The library (3.27.0) adds headers that name the
-  phone's system, its version and its processor, and offers no way to leave them out; it also needs a
-  shrinker rule that its documentation does not give. The measurements are in
-  `android/CONSTRAINTS.md`.
+- **Which model:** the user picks one in Settings from the list that Anthropic gives for their key, by
+  Anthropic's own names, newest first. Only models that take the low effort setting of the tips request
+  are offered, because another would refuse it.
+  - What the list says is not taken on trust: a name is shown on one line and without control or
+    formatting characters, and of more than 200 models the first 200 are kept.
+  - The choice is kept as a model id. A new install starts with `claude-opus-5-5`
+    (`DEFAULT_TIPS_MODEL`). The app never changes the choice by itself: another model can cost more, or
+    keep data for longer.
+  - The last list is kept in the tips file, which is in no backup, and shown at once; opening the chooser
+    fetches a fresh one. A stored choice that is not in the list stays, at the top, marked "(no longer
+    listed)". With no list the chooser has the stored choice alone, by its id, and says "The list of
+    models could not be loaded." if it was opened and the list did not come.
+  - If Anthropic answers that the model does not exist, the Tips card says "That model is no longer
+    available. Pick another in Settings."
+- **Two kinds of request, and when each is made (decided 23 Dec 2026):**
+  - **The tips**: on "Get tips" or "More tips", and once a day on opening the app if that is on.
+  - **The list of models**: right after "Save key", and when the model chooser is opened with a key saved.
+    It sends the key and nothing about the user. Never at start and never in the background.
+- **Saving a key checks it.** If the list is refused for the key, Settings says "That key is not working."
+  under the field. The key stays saved, and an unreachable or busy service says nothing: only a clear
+  refusal is told. The sentence is the first half of Home's; its other half, "Check it in Settings.", makes
+  no sense in Settings.
+- **How the requests are made (decided 23 Dec 2026):** through Anthropic's Java library, over a small HTTP
+  layer of the app's own on OkHttp. The library's ready-made client can send a request twice and cannot
+  say whether anything was sent, and the library adds headers that name the phone's system, processor and
+  runtime; the app's layer prevents the first two and takes out those headers. Every header that is sent,
+  and what the library adds to the app's size, is in `android/CONSTRAINTS.md`. This replaces the plain
+  `HttpsURLConnection` request of the same day.
+- The cost sentences in Settings name no model, because the list changes.
 - The key goes in `Authorization: Bearer`, the header that Anthropic's documentation names. The web app
   sends `x-api-key`, which the documentation now calls a legacy header. A key for a whole organization,
   rather than one workspace, would also need the workspace named in a header; the app does not support
@@ -300,7 +324,9 @@ other.
   automatic request, so that saving a key again cannot cause a second one that day.
 - Removing the key or deleting everything gives up a request under way, and an answer that still
   arrives is thrown away.
-- This is the app's only use of the internet. It talks to `api.anthropic.com` and nothing else.
+- "Remove key" and "Delete everything" also give up a list request under way and clear the kept list.
+  Loading a backup leaves the list: it belongs to the key, not to the logs.
+- These two are the app's only use of the internet. It talks to `api.anthropic.com` and nothing else.
 
 ## 9. Backups and moving over
 
@@ -317,6 +343,9 @@ other.
 - **Reading is forgiving, and says so:** what cannot be read (a date that is not on the calendar, an
   unknown flow word, a setting of the wrong kind) is dropped or set to its default, the rest is
   loaded, and the app is told what and how many. A date is never guessed.
+- **`model`** is a model id as text. Any id of a sane shape (lower-case letters, digits, dots and
+  dashes, 1 to 100 characters) is taken as it is, whether or not this build has heard of it; anything
+  else gives the default and is noted. The settings file is read the same way.
 - **Automatic:** The user picks a folder once. The app writes a fresh backup there after changes,
   at most once a day, keeping the last few.
   - **Files:** `tidal-watch-auto-<date>.json`, a name of its own, so that a backup saved by hand

@@ -23,12 +23,9 @@ class ChoiceKeysTest {
   }
 
   @Test
-  fun tipsModelsKeepTheWebAppsNames() {
-    assertEquals(
-        listOf("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"),
-        TipsModel.entries.map { it.key },
-    )
-    assertEquals(TipsModel.entries, TipsModel.entries.map { TipsModel.fromKey(it.key) })
-    assertEquals(null, TipsModel.fromKey("opus"))
+  fun theDefaultModelIsTheFirstOfTheWebAppsThree() {
+    assertEquals("claude-opus-5-5", DEFAULT_TIPS_MODEL)
+    assertEquals(DEFAULT_TIPS_MODEL, WEB_APP_MODELS.first())
+    assertEquals(DEFAULT_TIPS_MODEL, Settings().tipsModel)
   }
 }

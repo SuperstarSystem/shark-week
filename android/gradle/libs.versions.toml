@@ -39,8 +39,18 @@ androidxAnnotation = "1.10.0"
 work = "2.12.0"
 # The version WorkManager brings; declared because the scheduler waits for its futures.
 listenablefuture = "1.0"
+# Anthropic's library for tips. Only its core: the app gives it an HTTP client of its own.
+anthropic = "3.27.0"
+# Under that HTTP client. The newest 4.x on 23 Dec 2026, not 5.5.1: with 5.x the library adds a
+# start-up entry (okhttp3.internal.platform.PlatformInitializer) to the app's merged manifest.
+okhttp = "4.12.1"
+# OkHttp writes a request body through it. The version the app already ships, brought by DataStore.
+okio = "3.17.0"
 
 [libraries]
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+anthropic-java-core = { module = "com.anthropic:anthropic-java-core", version.ref = "anthropic" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 # The -ktx artifact is empty since 2.9, so it is not used.
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 listenablefuture = { module = "com.google.guava:listenablefuture", version.ref = "listenablefuture" }

@@ -23,7 +23,8 @@ data class Settings(
     /** The things the user added to the suggested ones. */
     val customGear: List<String> = emptyList(),
     val customSymptoms: List<String> = emptyList(),
-    val tipsModel: TipsModel = TipsModel.OPUS,
+    /** A model id, such as the list of models gives. */
+    val tipsModel: String = DEFAULT_TIPS_MODEL,
     val includeNotes: Boolean = false,
     val tipsOnOpen: Boolean = false,
     val theme: ThemeName = ThemeName.CLASSIC,

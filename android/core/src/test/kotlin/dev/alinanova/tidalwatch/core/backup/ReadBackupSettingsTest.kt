@@ -1,9 +1,12 @@
 package dev.alinanova.tidalwatch.core.backup
 
+import dev.alinanova.tidalwatch.core.model.BAD_MODEL_IDS
 import dev.alinanova.tidalwatch.core.model.CheckinMode
+import dev.alinanova.tidalwatch.core.model.SANE_MODEL_IDS
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.model.WEB_APP_MODELS
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -44,7 +47,7 @@ class ReadBackupSettingsTest {
             "gear" to listOf(""""binder"""", "{}", "1"),
             "customGear" to listOf("true"),
             "customSymptoms" to listOf("""{"a": 1}"""),
-            "model" to listOf(""""claude-unknown"""", "1"),
+            "model" to listOf(""""Claude Unknown"""", "1", "[]", "true", "{}"),
             "includeNotes" to listOf(""""yes"""", "0"),
             "autoTips" to listOf("[true]"),
             "theme" to listOf(""""neon"""", "7"),
@@ -66,7 +69,7 @@ class ReadBackupSettingsTest {
 
     val read = readOk(version1(settings = settings))
 
-    assertEquals(Settings(remindersOn = true, tipsModel = TipsModel.SONNET), read.data.settings)
+    assertEquals(Settings(remindersOn = true, tipsModel = "claude-sonnet-5-5"), read.data.settings)
     assertEquals(listOf(note(BackupNote.Kind.BAD_SETTING, 2)), read.notes)
   }
 
@@ -115,9 +118,32 @@ class ReadBackupSettingsTest {
       val read = readOk(version2(settings = """{"checkin": "${mode.key}"}"""))
       assertEquals(mode, read.data.settings.checkin)
     }
-    for (model in TipsModel.entries) {
-      val read = readOk(version2(settings = """{"model": "${model.key}"}"""))
+  }
+
+  @Test
+  fun anySaneModelIdIsTakenAsItIs() {
+    for (model in SANE_MODEL_IDS) {
+      val read = readOk(version2(settings = """{"model": "$model"}"""))
       assertEquals(model, read.data.settings.tipsModel)
+      assertEquals(emptyList<BackupNote>(), read.notes, model)
+    }
+  }
+
+  @Test
+  fun theWebAppsModelsLoadFromItsBackups() {
+    for (model in WEB_APP_MODELS) {
+      val read = readOk(version1(settings = """{"model": "$model"}"""))
+      assertEquals(model, read.data.settings.tipsModel)
+      assertEquals(emptyList<BackupNote>(), read.notes, model)
+    }
+  }
+
+  @Test
+  fun aModelIdOfABadShapeIsTheDefaultAndNoted() {
+    for (model in BAD_MODEL_IDS) {
+      val read = readOk(version2(settings = """{"model": ${JsonPrimitive(model)}}"""))
+      assertEquals(Settings(), read.data.settings, model)
+      assertEquals(listOf(note(BackupNote.Kind.BAD_SETTING)), read.notes, model)
     }
   }
 }

@@ -13,30 +13,37 @@ import kotlinx.coroutines.launch
 /** A sentence and the [day] it was said, after which it is gone. */
 internal data class Said(val sentence: TipsSentence, val day: LocalDate)
 
-/** What is known of the requests only while the app runs. */
+/** What is known of the tips requests only while the app runs. */
 internal data class Progress(val busy: Boolean = false, val said: Said? = null)
 
 /**
  * Room for one request at a time. Each one holds a [Claim], which stops counting when the request
  * is [abandon]ed: whatever it still does then changes nothing.
+ *
+ * [S] is what is known of the requests while the app runs: [idle] before any and after an abandon,
+ * and [ended] makes of it what is left when a request is over.
  */
-internal class RequestSlot(private val scope: CoroutineScope) {
+internal class RequestSlot<S>(
+    private val scope: CoroutineScope,
+    private val idle: S,
+    private val ended: (S) -> S = { it },
+) {
   private val lock = Any()
   private var running: Job? = null
   private var generation = 0
-  private val state = MutableStateFlow(Progress())
+  private val state = MutableStateFlow(idle)
 
-  val progress: StateFlow<Progress> = state.asStateFlow()
+  val progress: StateFlow<S> = state.asStateFlow()
 
   inner class Claim(private val mine: Int) {
     val isCurrent: Boolean
       get() = synchronized(lock) { mine == generation }
 
-    fun show(progress: Progress) = ifCurrent { state.value = progress }
+    fun show(progress: S) = ifCurrent { state.value = progress }
 
     fun free() = ifCurrent {
       running = null
-      state.value = state.value.copy(busy = false)
+      state.value = ended(state.value)
     }
 
     private fun ifCurrent(change: () -> Unit) =
@@ -68,6 +75,6 @@ internal class RequestSlot(private val scope: CoroutineScope) {
         generation++
         running?.cancel()
         running = null
-        state.value = Progress()
+        state.value = idle
       }
 }

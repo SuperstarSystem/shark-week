@@ -237,18 +237,25 @@
     <string name="tips_none">Couldn\'t get tips this time.</string>
     <string name="tips_not_reached">Could not reach Claude. Check your connection and try again.</string>
     <string name="tips_opening_failed">Today\'s tips could not be fetched. You can tap Get tips to try again.</string>
+    <!-- On the Tips card: the model picked in Settings is no longer offered for the key. -->
+    <string name="tips_no_such_model">That model is no longer available. Pick another in Settings.</string>
     <string name="tips_waiting">Today\'s tips will wait until you are online.</string>
     <string name="settings_tips_title">Tips from Claude (optional)</string>
-    <string name="settings_tips_about">Off unless you enter a key. Each time you tap Get tips, a short summary of your recent logs is sent to Anthropic. It costs roughly 1–3 US cents per ask on the best model, about 1 cent on the middle one, and much less on the cheapest. Nothing is sent automatically unless you turn on \"Get tips when I open the app\" below. Your key is stored only on this phone.</string>
+    <!-- On Settings, at the top of the "Tips from Claude" card: what tips are, what they cost and what is sent. Anthropic is the company that runs Claude. "Get tips" and "Get tips when I open the app" name a button and a switch and must match them. -->
+    <string name="settings_tips_about">Off unless you enter a key. Each time you tap Get tips, a short summary of your recent logs is sent to Anthropic. It costs a few US cents per ask on the largest models and much less on the smallest. Nothing is sent automatically unless you turn on \"Get tips when I open the app\" below. Saving a key, or opening the list of models, asks Anthropic which models your key can use. Only the key is sent. Your key is stored only on this phone.</string>
     <string name="settings_key_label">Anthropic API key</string>
     <string name="settings_key_hint">Paste key here</string>
     <string name="settings_key_saved_hint">Key saved (hidden)</string>
     <string name="settings_key_save">Save key</string>
     <string name="settings_key_remove">Remove key</string>
     <string name="settings_tips_on_open">Get tips when I open the app (once a day)</string>
-    <string name="settings_tips_on_open_about">This sends a short summary to Anthropic once a day, the first time you open the app. About 1–3 cents a day on the best model. Today\'s tips are kept on this phone so opening the app again does not ask again.</string>
+    <!-- On Settings, under the switch "Get tips when I open the app": what switching it on sends and costs. -->
+    <string name="settings_tips_on_open_about">This sends a short summary to Anthropic once a day, the first time you open the app. About the cost of one ask a day. Today\'s tips are kept on this phone so opening the app again does not ask again.</string>
     <string name="settings_model">Model</string>
-    <string name="settings_model_best">Best (Claude Opus 5.5)</string>
-    <string name="settings_model_middle">Middle (Claude Sonnet 5.5)</string>
-    <string name="settings_model_cheapest">Cheapest (Claude Haiku 5.5)</string>
+    <!-- In the list of models on Settings: the model picked before is not in the list any more. %1$s is that model's name or id. Model names are Anthropic's and are not translated. -->
+    <string name="settings_model_unlisted">%1$s (no longer listed)</string>
+    <!-- On Settings, under the list of models: it was opened and the models could not be fetched. -->
+    <string name="settings_models_not_loaded">The list of models could not be loaded.</string>
+    <!-- On Settings, under the field for the key: Anthropic refused the saved key. -->
+    <string name="settings_key_not_working">That key is not working.</string>
 </resources>

@@ -3,7 +3,6 @@ package dev.alinanova.tidalwatch.core.repo
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import java.time.LocalDate
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +20,7 @@ private val EVERY =
         gear = listOf("tape", "binder"),
         customGear = listOf("a \"thing\"\nof two lines 🌊"),
         customSymptoms = listOf("tired", "achy"),
-        tipsModel = TipsModel.HAIKU,
+        tipsModel = "claude-haiku-5-5",
         includeNotes = true,
         tipsOnOpen = true,
         theme = ThemeName.KELP,
