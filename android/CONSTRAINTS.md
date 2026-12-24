@@ -164,10 +164,11 @@ which takes no picture.
 
 ## Database schema
 
-A damaged database file is replaced by an empty one by Android itself (the framework driver's
-default error handling), without a message. This is open for the maintainer to decide. A driver that
-cannot read a file has it taken for damaged, so never open an encrypted file with the plain default
-driver.
+The app opens the database with a driver of its own (`SetAsideDriver`): a file that SQLite calls
+corrupt or not a database is moved into the no-backup folder, never deleted (`DESIGN.md` section 4).
+Do not go back to `AndroidSQLiteDriver`, which has Android delete such a file. A driver that cannot
+read a file has it taken for damaged, so never open an encrypted file with the driver as it is: ours
+would set the whole file aside and start an empty one.
 
 Schema version 1 may be on a phone once a build is handed out. From then on:
 

@@ -40,6 +40,10 @@ internal class AutomaticBench {
   val prefs = BackupPrefs(context, scope)
   val prefsFile = File(context.noBackupFilesDir, BACKUP_PREFS_FILE_NAME)
   var allowed = true
+
+  /** What [allowed] becomes once it has been asked this often; -1 for never. */
+  var holdsAfter = -1
+  private var asked = 0
   val automatic =
       AutomaticBackups(
           BackupFiles(context, Dispatchers.IO),
@@ -48,7 +52,7 @@ internal class AutomaticBench {
           writes,
           day,
           scope,
-          mayRun = { allowed },
+          mayRun = { allowed && asked++ != holdsAfter },
           cleanUpWait = 200.milliseconds,
       )
 

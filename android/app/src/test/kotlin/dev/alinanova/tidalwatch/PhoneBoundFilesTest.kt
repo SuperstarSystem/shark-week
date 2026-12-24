@@ -2,6 +2,12 @@ package dev.alinanova.tidalwatch
 
 import dev.alinanova.tidalwatch.backup.BACKUP_PREFS_FILE_NAME
 import dev.alinanova.tidalwatch.backup.FakeDocumentsProvider
+import dev.alinanova.tidalwatch.data.DATABASE_NAME
+import dev.alinanova.tidalwatch.data.RUBBISH
+import dev.alinanova.tidalwatch.data.SET_ASIDE_FOLDER
+import dev.alinanova.tidalwatch.data.SET_ASIDE_NOTE
+import dev.alinanova.tidalwatch.data.databaseFile
+import dev.alinanova.tidalwatch.data.writeRubbishDatabase
 import dev.alinanova.tidalwatch.di.AppContainer
 import dev.alinanova.tidalwatch.di.DELETION_MARKER_NAME
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
@@ -68,6 +74,20 @@ class PhoneBoundFilesTest {
           .filter { it.isFile }
           .map { it.name }
           .toList()
+
+  @Test
+  fun `a database that was set aside, and the note of it, are kept out of backups`() = runBlocking {
+    writeRubbishDatabase()
+
+    container.logs.history.first()
+
+    assertTrue("${phoneBound()}", phoneBound().containsAll(setOf(SET_ASIDE_FOLDER, SET_ASIDE_NOTE)))
+    assertTrue(SET_ASIDE_NOTE !in backedUp())
+    // The one database a backup takes is the fresh one.
+    val taken = File(app.applicationInfo.dataDir).walk().onEnter { it != app.noBackupFilesDir }
+    assertEquals(1, taken.count { it.name == DATABASE_NAME })
+    assertTrue(!databaseFile().readBytes().contentEquals(RUBBISH))
+  }
 
   @Test
   fun `the choice of the backup folder is kept out of backups`() = runBlocking {

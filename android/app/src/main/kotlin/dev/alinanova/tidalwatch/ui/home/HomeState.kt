@@ -21,6 +21,8 @@ data class HomeState(
     val quick: QuickCard,
     val fact: String,
     val sheet: HomeSheet?,
+    /** The logs could not be opened and were set aside, and the user has not said "OK" yet. */
+    val logsSetAside: Boolean = false,
 )
 
 /** The web app's status lines, in the order it tries them. */

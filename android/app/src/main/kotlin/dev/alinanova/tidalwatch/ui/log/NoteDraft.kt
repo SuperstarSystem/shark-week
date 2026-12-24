@@ -70,12 +70,16 @@ internal class NoteDraft(
     unsaved = null
     saving++
     writes.write {
-      logs.saveNote(note.day, note.text)
-      logs.afterTap(note.day, splashes)
-      // Not run once the scope has ended, when there is no draft left to drop.
-      scope.launch {
-        saving--
-        drop()
+      try {
+        logs.saveNote(note.day, note.text)
+        logs.afterTap(note.day, splashes)
+      } finally {
+        // Also for a save that failed: the text stays on the screen, as it is not what is stored.
+        // Not run once the scope has ended, when there is no draft left to drop.
+        scope.launch {
+          saving--
+          drop()
+        }
       }
     }
   }

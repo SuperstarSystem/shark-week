@@ -34,7 +34,8 @@ private val CLEAN_UP_WAIT = 5.seconds
 /**
  * The backups the app writes by itself into a folder the user chose: at most one a day, the newest
  * [AUTO_BACKUP_KEEP] kept. A write works in [scope] and outside the queue of saves, so that a slow
- * or hanging provider holds up nothing. [mayRun] is asked before each write.
+ * or hanging provider holds up nothing. [mayRun] is asked before the data is read, again after it,
+ * as that read may be what changes the answer, and before old backups are removed.
  */
 internal class AutomaticBackups(
     private val files: BackupFiles,
@@ -153,7 +154,7 @@ internal class AutomaticBackups(
     val (kept, read) = writes.await { prefs.kept.first() to data.read() }
     val mark = withContext(compute) { backupMark(read) }
     val wanted = kept.folder == folder && kept.lastOn != day && mark != kept.mark
-    return Due(day, mark, kept.begun, read).takeIf { wanted }
+    return Due(day, mark, kept.begun, read).takeIf { wanted && mayRun() }
   }
 
   /** Writes [due] into [tree], in which [listed] was found, and then removes the old backups. */
@@ -164,14 +165,13 @@ internal class AutomaticBackups(
     val name = autoBackupFileName(due.day)
     // An empty history, as after "Delete everything", must not replace a backup that may hold
     // something.
-    if (!due.data.history.holdsSomething() && others.any { it.name == name }) return
+    val kept = !due.data.history.holdsSomething() && others.any { it.name == name }
+    if (kept || !prefs.begin(folder, due.day)) return
     val text = withContext(compute) { writeBackup(due.data, due.day) }
-    if (!prefs.begin(folder, due.day)) return
     val written = files.writeNamed(tree, others, name, text) ?: return
     // An empty history must not push out the backups that hold something.
-    if (prefs.record(folder, due.day, due.mark) && due.data.history.holdsSomething()) {
-      files.removeOld(others, written)
-    }
+    val recorded = prefs.record(folder, due.day, due.mark)
+    if (recorded && due.data.history.holdsSomething() && mayRun()) files.removeOld(others, written)
   }
 }
 

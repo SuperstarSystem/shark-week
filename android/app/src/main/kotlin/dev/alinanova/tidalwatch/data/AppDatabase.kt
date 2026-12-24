@@ -7,7 +7,6 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 
 internal const val DATABASE_NAME = "tidalwatch.db"
@@ -66,12 +65,13 @@ private object SyncEveryWrite : RoomDatabase.Callback() {
  * The one place that builds the database. It takes the driver, so that the database can be
  * encrypted later without changing who uses it. By default it is the phone's own SQLite.
  *
- * A file that its driver cannot read is taken for a damaged one, and Android's own handling deletes
- * it and starts an empty one. So an encrypted file must never be opened with this plain default.
+ * A file that its driver cannot read is taken for a damaged one, and is set aside, with an empty
+ * one in its place (see [SetAsideDriver]). So an encrypted file must never be opened with this
+ * plain default.
  */
 internal fun appDatabase(
     context: Context,
-    driver: SQLiteDriver = AndroidSQLiteDriver(),
+    driver: SQLiteDriver = SetAsideDriver(SetAside(context)),
 ): AppDatabase =
     Room.databaseBuilder<AppDatabase>(context.applicationContext, DATABASE_NAME)
         .setDriver(driver)

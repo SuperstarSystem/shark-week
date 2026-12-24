@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.alinanova.tidalwatch.remind.Part
 import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
+import dev.alinanova.tidalwatch.ui.home.SetAsideNotice
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
 import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
@@ -33,7 +34,8 @@ fun AppContainer.shellFactory(showLogDay: (LocalDate) -> Unit): ViewModelProvide
 /** Makes Home's view model. */
 fun AppContainer.homeFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
-    HomeViewModel(logs, settings, today, writes, splashes, createSavedStateHandle())
+    val setAside = SetAsideNotice(logsSetAside, ::dismissLogsSetAside)
+    HomeViewModel(logs, settings, today, writes, splashes, createSavedStateHandle(), setAside)
   }
 }
 

@@ -52,6 +52,9 @@
     <string name="button_log_today">Log today</string>
     <string name="button_log_today_edit">Log today (edit)</string>
     <string name="button_add_earlier">Add an earlier one</string>
+    <!-- Home, above everything else, when the stored logs were found to be damaged. They are kept
+         elsewhere on the phone and the app has started with none. Shown until "OK". -->
+    <string name="logs_set_aside">Your logs could not be opened. They have been set aside, and you can load a backup in Settings.</string>
     <string name="quick_title">How\'s today?</string>
     <string name="quick_title_active">How\'s the water today? 🌊</string>
     <string name="chip_more">More…</string>

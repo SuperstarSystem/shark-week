@@ -15,6 +15,9 @@ sealed interface HomeEvent {
 
   data object AddEarlierTapped : HomeEvent
 
+  /** "OK" under the sentence that the logs were set aside. */
+  data object SetAsideOkTapped : HomeEvent
+
   data class CheckTapped(val day: LocalDate) : HomeEvent
 
   data class FlowTapped(val day: LocalDate, val level: FlowLevel) : HomeEvent

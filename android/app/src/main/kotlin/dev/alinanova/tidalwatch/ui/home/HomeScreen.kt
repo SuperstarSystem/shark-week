@@ -51,7 +51,11 @@ fun HomeScreen(
         Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      StatusCard(state)
+      // One item, so that the sentence takes no room while there is none.
+      Column {
+        SetAsideCard(state.logsSetAside) { onEvent(HomeEvent.SetAsideOkTapped) }
+        StatusCard(state)
+      }
       state.startCard?.let { StartCardView(it, onEvent) }
       Buttons(state, onEvent)
       QuickCardView(state, onEvent)

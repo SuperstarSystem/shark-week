@@ -161,6 +161,31 @@ class AutomaticBackupsTest {
   }
 
   @Test
+  fun `a hold that the read itself brings on writes nothing`() = test {
+    choose()
+    // Allowed when asked before the read, not when asked after it.
+    holdsAfter = 1
+
+    leave()
+
+    assertEquals(emptyList<String>(), documents())
+    assertEquals(null, kept().lastOn)
+  }
+
+  @Test
+  fun `a hold that comes on during the write removes nothing`() = test {
+    choose()
+    leave()
+    repeat(4) { nextDay() }
+    // Each leave that writes asks three times, and the last is before old files are removed.
+    holdsAfter = 5 * 3 + 2
+
+    nextDay()
+
+    assertEquals((0L..5L).map(::auto), documents())
+  }
+
+  @Test
   fun `a file cut short by the end of the process is removed and not counted`() = test {
     choose()
     leave()

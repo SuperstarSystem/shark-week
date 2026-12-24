@@ -79,8 +79,26 @@ taps cannot lose one.
 overwritten, and the write-ahead log is emptied. Restoring a backup, which replaces everything,
 does the same for what was there before.
 
-A damaged database file is replaced by an empty one by Android itself, without a message. Whether
-that is what the app should do is open for the maintainer to decide.
+**A damaged database is set aside, never deleted** (the maintainer's decision). Damaged means that
+SQLite calls the file corrupt or not a database; a busy or locked database, one that cannot be
+opened, a full disk and a failed read are not damage. Android's own handling would delete it, so the
+app opens it with a handler of its own.
+
+- **Where it goes:** `set-aside` in the no-backup folder, with its `-wal` and `-journal` files. One
+  set at most: a newer one replaces the whole older one. `-shm` is deleted. When the file's header
+  itself is damaged, SQLite may already have dropped the log before the app is told.
+- **A move cut short** is finished before the database is opened again, so that a fresh database
+  never finds an old log beside it.
+- **Files that cannot be moved** stay where they are and no fresh database takes their place. The
+  screens wait, with nothing on them, and the app tries again every half minute.
+- **While the app runs** it goes on with the fresh database. A save that met the damage is lost and
+  not made again; a failed save never stops the app. Loading a backup and "Delete everything" are
+  repeated on the fresh database, as they replace everything anyway.
+- **The sentence on Home,** above the other cards: "Your logs could not be opened. They have been set
+  aside, and you can load a backup in Settings." It stays, also over restarts, until "OK" or until a
+  backup has been loaded. Until then no automatic backup is written or removed, so that a history
+  that started over does not push out the good ones.
+- There is no way in the app to open a set-aside file. "Delete everything" removes it.
 
 ### Settings (DataStore)
 
@@ -113,7 +131,8 @@ asks for it again.
 
 ### Delete everything
 
-It clears the logs, the settings, the API key with its Keystore key, and today's tips. It forgets the
+It clears the logs, the settings, the API key with its Keystore key, today's tips and a set-aside
+database. It forgets the
 backup folder and gives the permission for it back; an automatic backup under way is stopped first and
 given a few seconds to remove its half file. The backup files themselves stay: they are the user's,
 outside the app. A marker file in

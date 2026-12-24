@@ -34,6 +34,7 @@ internal class Backups(
     private val today: Flow<LocalDate>,
     private val automatic: AutomaticBackups,
     private val compute: CoroutineContext = Dispatchers.Default,
+    private val logsReplaced: suspend () -> Unit = {},
 ) {
   /** Writes the logs and the settings into [document]; true when they are saved. */
   suspend fun save(document: Uri): Boolean {
@@ -69,8 +70,13 @@ internal class Backups(
     automatic.cancel()
     // Before the logs change, so that an answer about the old ones is not kept.
     tips.giveUpRequest()
-    if (replaceLogs(looked.data.history)) replaceTheRest(looked.data)
-    else BackupLoaded.NOTHING_CHANGED
+    if (replaceLogs(looked.data.history)) {
+      // A failure here does not undo the load.
+      failureOf { logsReplaced() }
+      replaceTheRest(looked.data)
+    } else {
+      BackupLoaded.NOTHING_CHANGED
+    }
   }
 
   /**
