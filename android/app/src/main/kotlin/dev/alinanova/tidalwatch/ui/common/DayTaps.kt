@@ -37,7 +37,7 @@ suspend fun LogRepository.saveNote(day: LocalDate, note: String) =
  * still logged. Gives the history with the change in it.
  */
 suspend fun LogRepository.afterTap(day: LocalDate, splashes: Splashes): History {
-  val history = read()
+  val history = readAfterSave()
   if (day in history.logs) splashes.show()
   return history
 }

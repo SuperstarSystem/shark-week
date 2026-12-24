@@ -18,13 +18,15 @@ internal fun logState(
     asked: String?,
 ): LogState {
   val log = history.logs[days.shown]
+  val draft = typed?.takeIf { it.day == days.shown }
   return LogState(
       day = days.shown,
       today = days.today,
       flow = log?.flow,
       symptoms = DEFAULT_SYMPTOMS + chosen.customSymptoms,
       selected = log?.symptoms.orEmpty().toSet(),
-      note = typed?.takeIf { it.day == days.shown }?.text ?: log?.note.orEmpty(),
+      note = draft?.text ?: log?.note.orEmpty(),
+      noteUnkept = draft?.unkept == true,
       question = asked?.let { startedQuestion(history, LocalDate.parse(it)) },
   )
 }

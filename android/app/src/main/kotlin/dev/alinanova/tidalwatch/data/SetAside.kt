@@ -55,6 +55,11 @@ internal class SetAside(private val database: () -> File, private val noBackup: 
 
   private val changes = MutableStateFlow(0)
 
+  /** How many moves have been finished while the app ran. */
+  @Volatile
+  var moves = 0
+    private set
+
   /**
    * A database was found damaged and its move could not even be marked, so only this remembers it.
    * Without that the fresh database's open would meet the damage again at once, over and over.
@@ -131,6 +136,7 @@ internal class SetAside(private val database: () -> File, private val noBackup: 
     Files.deleteIfExists(beside("-shm").toPath())
     // Last, and it must work: a mark left behind would move the fresh database next time.
     Files.delete(file(SET_ASIDE_UNDER_WAY).toPath())
+    moves++
   }
 
   private fun moving(block: () -> Unit) =

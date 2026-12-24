@@ -14,6 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.ui.common.AddYourOwn
@@ -55,11 +58,7 @@ fun LogScreen(state: LogState, onEvent: (LogEvent) -> Unit, modifier: Modifier =
             { onEvent(LogEvent.SymptomAdded(state.day, it)) },
         )
         NoteField(state, onEvent)
-        Text(
-            stringResource(R.string.log_saved),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Saved(state.noteUnkept)
       }
     }
   }
@@ -71,6 +70,18 @@ fun LogScreen(state: LogState, onEvent: (LogEvent) -> Unit, modifier: Modifier =
         { onEvent(LogEvent.SheetClosed(question)) },
     )
   }
+}
+
+/** That nothing needs a save button, or in its place that the note above could not be saved. */
+@Composable
+private fun Saved(noteUnkept: Boolean) {
+  val colors = MaterialTheme.colorScheme
+  Text(
+      stringResource(if (noteUnkept) R.string.save_failed else R.string.log_saved),
+      Modifier.semantics { if (noteUnkept) liveRegion = LiveRegionMode.Polite },
+      color = if (noteUnkept) colors.error else colors.onSurfaceVariant,
+      style = MaterialTheme.typography.bodyMedium,
+  )
 }
 
 @Composable

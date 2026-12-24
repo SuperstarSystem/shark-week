@@ -38,6 +38,7 @@ class LogScreenshotTest(private val shot: Shot) {
       val height: Int? = null,
       /** For a narrow phone. */
       val width: Int? = null,
+      val dark: Boolean = false,
   ) {
     override fun toString() = "log-$name"
   }
@@ -48,6 +49,7 @@ class LogScreenshotTest(private val shot: Shot) {
   val screen =
       object : ExternalResource() {
         override fun before() {
+          if (shot.dark) RuntimeEnvironment.setQualifiers("+night")
           shot.width?.let { RuntimeEnvironment.setQualifiers("+w${it}dp") }
           shot.height?.let { RuntimeEnvironment.setQualifiers("+h${it}dp") }
         }
@@ -94,6 +96,9 @@ class LogScreenshotTest(private val shot: Shot) {
             Shot("typical", LogStates.typical, height = TALL),
             Shot("busy", LogStates.busy, height = 1600),
             Shot("large-font", LogStates.typical, largeFont = true, height = 1700),
+            Shot("note-unkept", LogStates.unkept, height = TALL),
+            Shot("note-unkept-dark", LogStates.unkept, height = TALL, dark = true),
+            Shot("note-unkept-large-font", LogStates.unkept, largeFont = true, height = 1700),
             // Symptoms of 40 characters have to wrap inside their chips here.
             Shot(
                 "busy-narrow-large-font",

@@ -7,6 +7,7 @@ import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.addEarlier
+import dev.alinanova.tidalwatch.ui.common.readOrNull
 import dev.alinanova.tidalwatch.ui.common.saveRange
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
@@ -94,7 +94,7 @@ class HistoryViewModel(
   /** Forgets an edit of a shark week that is gone, so that the sheet does not come back. */
   private suspend fun closeStaleSheet() {
     val key = sheetKey.value ?: return
-    val gone = sheetOf(key, logs.history.first()) == null
-    if (gone && sheetKey.value == key) open(null)
+    val history = logs.readOrNull() ?: return
+    if (sheetOf(key, history) == null && sheetKey.value == key) open(null)
   }
 }

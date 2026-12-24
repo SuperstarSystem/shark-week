@@ -9,6 +9,7 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.data.DATABASE_NAME
+import dev.alinanova.tidalwatch.data.LONG_HISTORY
 import dev.alinanova.tidalwatch.data.SET_ASIDE_COMING
 import dev.alinanova.tidalwatch.data.SET_ASIDE_FOLDER
 import dev.alinanova.tidalwatch.data.SET_ASIDE_NOTE
@@ -41,6 +42,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -105,6 +107,19 @@ class DamagedDatabaseInAppTest {
 
     until { seen == true }
     watching.cancel()
+  }
+
+  @Test
+  fun `a save that meets the damage is not told as a full disk`() = test {
+    writeDatabaseWithADamagedPage()
+
+    // Day by day until one of them meets the damaged pages.
+    container.writes
+        .write { LONG_HISTORY.logs.keys.forEach { day -> container.logs.updateDay(day) { it } } }
+        .join()
+
+    assertTrue(said())
+    assertNull(container.failures.waiting.value)
   }
 
   @Test

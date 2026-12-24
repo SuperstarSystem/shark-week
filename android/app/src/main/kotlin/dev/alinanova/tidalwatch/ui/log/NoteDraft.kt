@@ -9,7 +9,9 @@ import dev.alinanova.tidalwatch.ui.common.saveNote
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,8 +20,8 @@ import kotlinx.coroutines.launch
 /** While the note is being typed it is saved this often. */
 private const val NOTE_MILLIS = 300L
 
-/** A note as typed, for the day it was typed on. */
-internal data class Note(val day: LocalDate, val text: String)
+/** A note as typed, for the day it was typed on; [unkept] once saving it has failed. */
+internal data class Note(val day: LocalDate, val text: String, val unkept: Boolean = false)
 
 /**
  * The note as it is being typed: saved every so often, and shown over what is stored until the two
@@ -50,7 +52,8 @@ internal class NoteDraft(
 
   fun type(note: Note) {
     if (unsaved?.let { it.day != note.day } == true) saveNow()
-    draft.value = note
+    // The mark stays while the same day is typed on, until a save works.
+    draft.value = note.copy(unkept = draft.value?.let { it.day == note.day && it.unkept } == true)
     unsaved = note
     // Not restarted by the next key, so that a long stretch of typing is saved along the way.
     if (wait == null) {
@@ -70,18 +73,35 @@ internal class NoteDraft(
     unsaved = null
     saving++
     writes.write {
+      // Said under the note, not by the queue: the text stays there, and must not look kept.
+      var kept = false
       try {
         logs.saveNote(note.day, note.text)
-        logs.afterTap(note.day, splashes)
-      } finally {
-        // Also for a save that failed: the text stays on the screen, as it is not what is stored.
-        // Not run once the scope has ended, when there is no draft left to drop.
-        scope.launch {
-          saving--
-          drop()
-        }
+        kept = true
+      } catch (expected: Exception) {
+        // Not caught when it is the queue itself that is being stopped.
+        currentCoroutineContext().ensureActive()
       }
+      // Not run once the scope has ended, when there is no draft left to drop.
+      scope.launch {
+        saving--
+        mark(note.day, unkept = !kept)
+        drop()
+      }
+      if (kept) logs.afterTap(note.day, splashes)
     }
+  }
+
+  /** Everything has been deleted: what was typed goes too, kept or not. */
+  fun forget() {
+    wait?.cancel()
+    wait = null
+    unsaved = null
+    draft.value = null
+  }
+
+  private fun mark(day: LocalDate, unkept: Boolean) {
+    draft.value = draft.value?.let { if (it.day == day) it.copy(unkept = unkept) else it }
   }
 
   /** What the repository now holds. */

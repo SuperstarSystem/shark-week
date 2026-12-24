@@ -53,6 +53,8 @@ private class TroubledLogs(private val inner: LogRepository) : LogRepository by 
     emit(inner.history.first())
   }
 
+  override suspend fun read(): History = history.first()
+
   override suspend fun replaceAll(history: History) {
     gate?.await()
     if (failsBefore) throw IOException("made up")

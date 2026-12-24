@@ -96,13 +96,39 @@ app opens it with a handler of its own.
   is read inside the queue of saves (a tap, a check, a backup, tips) is read once and fails, so
   that "Delete everything", which clears this state, never waits behind it.
 - **While the app runs** it goes on with the fresh database. A save that met the damage is lost and
-  not made again; a failed save never stops the app. Loading a backup and "Delete everything" are
+  not made again; a failed save never stops the app. It gets no message of its own: the sentence
+  below says what happened, and "out of space" would not be true. A note under way stays in its
+  field with the line under it. Loading a backup and "Delete everything" are
   repeated on the fresh database, as they replace everything anyway.
 - **The sentence on Home,** above the other cards: "Your logs could not be opened. They have been set
   aside, and you can load a backup in Settings." It stays, also over restarts, until "OK" or until a
   backup has been loaded. Until then no automatic backup is written or removed, so that a history
   that started over does not push out the good ones.
 - There is no way in the app to open a set-aside file. "Delete everything" removes it.
+
+### When a save or a read fails
+
+Decided on 23 and 24 Dec 2026 under the maintainer's "go with your recommendations" (open to review
+later). The web app has no words for this. The app stays open and says so; nothing is tried in a
+loop, and the error is never written anywhere.
+
+- **A save the user asked for:** "That could not be saved. Your phone may be out of space." In a
+  snackbar, above the bottom bar and above the keyboard. The screens show what is stored.
+- **The note in Log:** the typed text stays in its field, and the same sentence stands under it,
+  where "Saved on this phone as you go." was. It goes when a later save of that day's note works.
+  It belongs to the day: another day does not show it. Typing on another day lets the unkept text
+  go, and so does the process ending; the day then shows what is stored.
+- **A read of the logs:** "Your logs could not be read just now." A tap that was saved and then
+  could not be read back says this, not the one above. The screens go on showing what they had, and
+  read again after the next save and when they are next opened. Before there is anything to show,
+  the sentence is over the empty background.
+- **A damaged database that cannot be moved** is as before: the screens wait and try again, with no
+  sentence.
+- **One sentence at a time,** the newest. While a sheet or a dialog is in front, the snackbar would
+  be hidden behind it, so it waits until that has gone. Nothing that fails while the app is away is
+  kept, and nothing is said on the lock screen.
+- **Nothing is said** for work nobody asked for (the daily check, the automatic backup). Saving and
+  loading a backup, "Delete everything", the tips and the lock keep the words they have.
 
 ### Settings (DataStore)
 

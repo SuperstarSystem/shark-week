@@ -12,6 +12,7 @@ import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.addEarlier
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
+import dev.alinanova.tidalwatch.ui.common.readOrNull
 import dev.alinanova.tidalwatch.ui.common.startedQuestion
 import dev.alinanova.tidalwatch.ui.common.toggleFlow
 import dev.alinanova.tidalwatch.ui.common.toggleSymptom
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -117,7 +117,8 @@ class HomeViewModel(
   private suspend fun closeStaleQuestion() {
     val key = sheetKey.value ?: return
     val day = askedDay(key) ?: return
-    val gone = startedQuestion(logs.history.first(), day) == null
+    val history = logs.readOrNull()
+    val gone = history != null && startedQuestion(history, day) == null
     if (gone && sheetKey.value == key) open(null)
   }
 }

@@ -11,9 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -98,6 +100,15 @@ class LogScreenTest {
     field(NOTE_FIELD).assertTextContains("Anything you want to remember")
     compose.onNode(hasText("Day") and hasText("Wed, Mar 20")).assertExists()
     node("Saved on this phone as you go.").assertExists()
+  }
+
+  @Test
+  fun `a note that was not kept is announced, and nothing says that it was saved`() {
+    show(LogStates.unkept)
+
+    node("That could not be saved. Your phone may be out of space.")
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    node("Saved on this phone as you go.").assertDoesNotExist()
   }
 
   @Test

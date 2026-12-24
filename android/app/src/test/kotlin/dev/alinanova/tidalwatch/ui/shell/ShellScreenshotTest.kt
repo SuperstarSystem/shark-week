@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.ThemeName
+import dev.alinanova.tidalwatch.ui.common.Failure
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.captureGuarded
 import dev.alinanova.tidalwatch.ui.theme.fontSizeRule
@@ -32,13 +33,16 @@ class ShellScreenshotTest(private val shot: Shot) {
       val dark: Boolean,
       val narrowLargeFont: Boolean = false,
       val level: Double? = null,
+      /** With a failure to say. */
+      val failure: Failure? = null,
   ) {
     override fun toString() =
         "shell-" +
             theme.key +
             (if (dark) "-dark" else "-light") +
             (if (narrowLargeFont) "-narrow-large-font" else "") +
-            (level?.let { "-tide-${(it * 100).toInt()}" } ?: "")
+            (level?.let { "-tide-${(it * 100).toInt()}" } ?: "") +
+            (failure?.let { "-${it.name.lowercase()}-failed" } ?: "")
   }
 
   @get:Rule(order = 0) val fontSize = fontSizeRule { shot.narrowLargeFont }
@@ -64,12 +68,14 @@ class ShellScreenshotTest(private val shot: Shot) {
           Tab.HOME,
           {},
           splashes = 0,
+          notice = ShellNotice(shot.failure) {},
       ) {}
     }
 
     compose.captureGuarded("$shot.png")
 
     val tabs = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+    // A snackbar has nothing to tap.
     assertEquals(Tab.entries.size, tabs.size)
     with(density) {
       for (tab in tabs) {
@@ -101,6 +107,9 @@ class ShellScreenshotTest(private val shot: Shot) {
             Shot(ThemeName.CLASSIC, dark = true),
             Shot(ThemeName.TRANS, dark = true),
             Shot(ThemeName.CLASSIC, dark = false, narrowLargeFont = true),
+            Shot(ThemeName.CLASSIC, dark = false, failure = Failure.SAVE),
+            Shot(ThemeName.CLASSIC, dark = true, failure = Failure.READ),
+            Shot(ThemeName.CLASSIC, dark = false, narrowLargeFont = true, failure = Failure.SAVE),
         ) + LEVELS.map { Shot(ThemeName.CLASSIC, dark = false, level = it) }
   }
 }

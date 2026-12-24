@@ -5,6 +5,19 @@ import dev.alinanova.tidalwatch.core.model.History
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
+/** Reading what the user has logged. */
+interface LogReads {
+  /** Everything logged: the current state when collection begins, then again after each change. */
+  val history: Flow<History>
+
+  /**
+   * Everything logged, as it is now, read once. It fails with the error when the logs cannot be
+   * read, where [history] may wait. Use it inside the queue of saves: a wait there holds up every
+   * save, and "Delete everything" too, which may be what would end it.
+   */
+  suspend fun read(): History
+}
+
 /**
  * What the user has logged. A change is kept by the time its function returns, and [history] then
  * emits the new state. A call that changes nothing need not emit.
@@ -17,17 +30,7 @@ import kotlinx.coroutines.flow.Flow
  * A repeat is dropped and the first one kept. A day with nothing logged ([DayLog.isEmpty]) is not
  * kept. Both hold wherever days come in: [saveDay], [updateDay] and [replaceAll].
  */
-interface LogRepository {
-  /** Everything logged: the current state when collection begins, then again after each change. */
-  val history: Flow<History>
-
-  /**
-   * Everything logged, as it is now, read once. It fails with the error when the logs cannot be
-   * read, where [history] may wait. Use it inside the queue of saves: a wait there holds up every
-   * save, and "Delete everything" too, which may be what would end it.
-   */
-  suspend fun read(): History
-
+interface LogRepository : LogReads {
   /**
    * Keeps [log] as the log of its date, in place of the one before. A log that is empty
    * ([DayLog.isEmpty]) removes the day instead: a stored empty day would count as logged for

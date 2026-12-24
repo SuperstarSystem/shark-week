@@ -17,6 +17,8 @@ data class LogState(
     val note: String,
     /** The "did shark week start?" sheet, when it is open. */
     val question: StartedQuestion?,
+    /** True when the note as shown could not be saved. */
+    val noteUnkept: Boolean = false,
 )
 
 /** Today, and the day Log is on. */

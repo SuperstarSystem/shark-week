@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import dev.alinanova.tidalwatch.core.model.ThemeName
+import dev.alinanova.tidalwatch.ui.common.Failure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -91,6 +92,42 @@ class AppShellTest {
       }
     }
     assertEquals("both with labels and without", setOf(true, false), seen)
+  }
+
+  @Test
+  fun `a failure is said at the bottom, once, above the bar`() {
+    val failure = mutableStateOf<Failure?>(null)
+    val said = mutableListOf<Failure>()
+    compose.setContent {
+      AppShell(
+          LOADED,
+          Tab.HOME,
+          {},
+          splashes = 0,
+          notice = ShellNotice(failure.value) { said += it },
+      ) {}
+    }
+    val sentence = "That could not be saved. Your phone may be out of space."
+    compose.onNodeWithText(sentence).assertDoesNotExist()
+
+    failure.value = Failure.SAVE
+    compose.waitForIdle()
+
+    val shown = compose.onNodeWithText(sentence).fetchSemanticsNode().boundsInRoot
+    val bar = compose.onNodeWithText("Home").fetchSemanticsNode().boundsInRoot
+    assertTrue("$shown $bar", shown.bottom <= bar.top)
+
+    compose.mainClock.advanceTimeBy(60_000)
+    assertEquals(listOf(Failure.SAVE), said)
+  }
+
+  @Test
+  fun `a failed read is said also before there is anything to show`() {
+    compose.setContent {
+      AppShell(null, Tab.HOME, {}, 0, notice = ShellNotice(Failure.READ) {}) {}
+    }
+
+    compose.onNodeWithText("Your logs could not be read just now.").assertExists()
   }
 
   @Test

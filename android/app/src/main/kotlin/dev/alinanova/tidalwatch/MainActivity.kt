@@ -61,6 +61,7 @@ import dev.alinanova.tidalwatch.ui.settings.TipsSettingsCard
 import dev.alinanova.tidalwatch.ui.settings.TipsSettingsState
 import dev.alinanova.tidalwatch.ui.settings.TipsSettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.AppShell
+import dev.alinanova.tidalwatch.ui.shell.ShellNotice
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
 import dev.alinanova.tidalwatch.ui.shell.Tab
 import dev.alinanova.tidalwatch.words.InTheWordsDirection
@@ -191,6 +192,7 @@ class MainActivity : ComponentActivity() {
   @Composable
   private fun App() {
     val splashes = (application as TidalWatchApp).container.splashes
+    val failures = (application as TidalWatchApp).container.failures
     val look by shellModel.look.collectAsStateWithLifecycle()
     // Every screen's state, so that no tab is ever shown empty, or as it last was.
     val home = homeModel.state.collectAsStateWithLifecycle()
@@ -214,7 +216,14 @@ class MainActivity : ComponentActivity() {
     }
     val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
     val splashCount by splashes.count.collectAsStateWithLifecycle()
-    AppShell(look.takeIf { ready }, tab, shellModel.shell::select, splashCount) { shown ->
+    val failure by failures.waiting.collectAsStateWithLifecycle()
+    AppShell(
+        look.takeIf { ready },
+        tab,
+        shellModel.shell::select,
+        splashCount,
+        notice = ShellNotice(failure, failures::said),
+    ) { shown ->
       when (shown) {
         Tab.HOME ->
             home.value?.let { HomeScreen(it, ::onHomeEvent, tips = { HomeTips(tipsCard.value) }) }

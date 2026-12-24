@@ -129,6 +129,10 @@
     <string name="log_note_hint">Anything you want to remember</string>
     <!-- Bottom of the Log screen: nothing needs a save button. -->
     <string name="log_saved">Saved on this phone as you go.</string>
+    <!-- Said when something the user did could not be kept on the phone: a short message at the bottom of the screen, and under the note on Log, where it takes the place of log_saved. Two short sentences. -->
+    <string name="save_failed">That could not be saved. Your phone may be out of space.</string>
+    <!-- Short message at the bottom of the screen when what was logged could not be read from the phone. -->
+    <string name="read_failed">Your logs could not be read just now.</string>
     <!-- The arrow on the button for the month before. A symbol: not translated, it mirrors by itself right to left. -->
     <string name="history_previous_arrow" translatable="false">‹</string>
     <!-- The arrow on the button for the month after. A symbol: not translated. -->

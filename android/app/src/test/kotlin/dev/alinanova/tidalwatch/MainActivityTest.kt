@@ -25,6 +25,7 @@ import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
 import dev.alinanova.tidalwatch.remind.TestWorkManager
+import dev.alinanova.tidalwatch.ui.common.Failure
 import dev.alinanova.tidalwatch.ui.history.fullDate
 import java.security.Security
 import java.time.Duration
@@ -92,6 +93,22 @@ class MainActivityTest {
       compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isNotEmpty()
     }
     tab(name).performClick()
+  }
+
+  @Test
+  fun `a failure is said over the screen that is up`() {
+    openTab("Log")
+    // The snackbar waits for a window that is in front, which Robolectric says only when told.
+    activity.windowFocusChanged(true)
+
+    container.failures.say(Failure.SAVE)
+
+    compose.waitUntil(TIMEOUT_MILLIS) {
+      compose
+          .onAllNodes(hasText("That could not be saved. Your phone may be out of space."))
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+    }
   }
 
   private fun history(): History = runBlocking { container.logs.history.first() }

@@ -80,13 +80,16 @@ internal class Tips(
   }
 
   /**
-   * "Save key". A blank field is ignored. If the save fails, there is simply no new key. [saved]
-   * runs in the queue, and only once the key really is kept.
+   * "Save key". A blank field is ignored. If the save fails, there is no new key, and the queue has
+   * it said. [saved] runs in the queue, and only once the key really is kept.
    */
   fun saveKey(text: String, saved: () -> Unit = {}) {
     val key = text.trim()
     if (key.isEmpty()) return
-    writes.write { if (failureOf { stores.keys.save(key) } == null) saved() }
+    writes.write {
+      stores.keys.save(key)
+      saved()
+    }
   }
 
   /**
@@ -97,11 +100,16 @@ internal class Tips(
   fun removeKey() {
     slot.abandon()
     writes.write {
-      failureOf { stores.keys.remove() }
-      // Again, for a request that was started since and read the key before it went.
-      slot.abandon()
-      failureOf { stores.tips.clearTips() }
-      failureOf { stores.settings.update { it.copy(tipsOnOpen = false) } }
+      val failures =
+          listOfNotNull(
+              failureOf { stores.keys.remove() },
+              // Again, for a request that was started since and read the key before it went.
+              failureOf { slot.abandon() },
+              failureOf { stores.tips.clearTips() },
+              failureOf { stores.settings.update { it.copy(tipsOnOpen = false) } },
+          )
+      // Each step was tried; the queue has the first failure said.
+      failures.firstOrNull()?.let { throw it }
     }
   }
 

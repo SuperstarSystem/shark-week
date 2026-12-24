@@ -41,8 +41,10 @@ import dev.alinanova.tidalwatch.tips.Tips
 import dev.alinanova.tidalwatch.tips.TipsClient
 import dev.alinanova.tidalwatch.tips.TipsStore
 import dev.alinanova.tidalwatch.tips.TipsStores
+import dev.alinanova.tidalwatch.ui.common.Failures
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
+import dev.alinanova.tidalwatch.ui.common.tellingUnread
 import dev.alinanova.tidalwatch.words.answerLanguage
 import java.io.File
 import java.time.LocalDate
@@ -53,7 +55,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
@@ -102,7 +106,18 @@ internal constructor(
   val today: Flow<LocalDate> =
       todayFlow(ZonedDateTime::now, ProcessLifecycleOwner.get().lifecycle.toFront())
 
-  val writes = Writes(scope)
+  /** What went wrong and is still to be said. */
+  val failures = Failures()
+
+  val writes = Writes(scope, failures) { setAside.moves }
+
+  /** The logs as the screens watch them: a read that fails is said, and does not end the app. */
+  internal val screenLogs: LogRepository = logs.tellingUnread(failures, writes.done)
+
+  private val erasures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+  /** Emits after "Delete everything", for what a screen holds that is not stored. */
+  internal val erased: Flow<Unit> = erasures
   val splashes = Splashes()
 
   /** The installed app's version name. */
@@ -217,6 +232,7 @@ internal constructor(
   init {
     onDeleteEverything(automaticBackups::forget)
     onDeleteEverything(reminders::delete)
+    onDeleteEverything { erasures.tryEmit(Unit) }
     // After the logs: deleting them may be what finds a damaged database and sets it aside.
     onDeleteEverything { setAside.removeAll() }
   }
@@ -249,7 +265,7 @@ internal constructor(
   internal fun followTheFront(
       toFront: Flow<Unit> = ProcessLifecycleOwner.get().lifecycle.toFront()
   ) {
-    scope.launch { opening.follow(toFront) }
+    scope.launch { opening.follow(toFront.onEach { failures.cameBack() }) }
   }
 
   /**
@@ -259,6 +275,7 @@ internal constructor(
   internal fun followTheBack(toBack: Flow<Unit> = ProcessLifecycleOwner.get().lifecycle.toBack()) {
     scope.launch {
       toBack.collect {
+        failures.wentAway()
         finishCutShortDelete()
         backups.automatic()
       }
