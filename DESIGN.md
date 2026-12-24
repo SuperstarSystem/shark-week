@@ -331,6 +331,8 @@ the words, its never-show list and a run of the checks, with no change to the co
   setting. There is no chooser in the app.
 - **Plurals** go by the language the words are in, not the phone's: a phone in a language that is not
   shipped shows English, and must not say "1 days". Each folder of words names its language.
+- **Direction** follows the words, not the phone: a phone in a right to left language that is not
+  shipped shows English, laid out left to right.
 - **Dates, digits and the first day of the week** come from the phone's language and region. An app
   language with no region takes the phone's.
 - **Never-show words, per language.** A language with no list of its own fails the build. Each folder

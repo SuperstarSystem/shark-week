@@ -21,6 +21,7 @@ import dev.alinanova.tidalwatch.ui.settings.HeadsUpCard
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import dev.alinanova.tidalwatch.ui.theme.captureGuarded
+import dev.alinanova.tidalwatch.words.InTheWordsDirection
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -86,9 +87,12 @@ class LocaleDigitsTest {
 
   @Test
   fun `the calendar and the past weeks`() {
+    // As the app's root lays it out: English words, so left to right on this phone too.
     show {
-      Surface(color = MaterialTheme.colorScheme.background) {
-        HistoryScreen(historyStateOf(HistoryMonths.typical), {})
+      InTheWordsDirection {
+        Surface(color = MaterialTheme.colorScheme.background) {
+          HistoryScreen(historyStateOf(HistoryMonths.typical), {})
+        }
       }
     }
 
