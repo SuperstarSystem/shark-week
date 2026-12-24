@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.backup.BackupCardState
 import dev.alinanova.tidalwatch.core.backup.BackupLooked
+import dev.alinanova.tidalwatch.core.lists.DEFAULT_SYMPTOMS
+import dev.alinanova.tidalwatch.core.lists.GEAR_SUGGESTIONS
 import dev.alinanova.tidalwatch.core.lock.ForgotQuestion
 import dev.alinanova.tidalwatch.core.lock.LockCardState
 import dev.alinanova.tidalwatch.core.lock.LockSentence
@@ -104,15 +106,15 @@ private const val FOLDER = "Backups"
 
 /**
  * What the made-up data of these screens says in the user's own words, or in Claude's. None of it
- * is the app's, so none of it is translated.
+ * is the app's, so none of it is translated. The built-in keys are the app's: shown raw, one is a
+ * missing label.
  */
 internal val NOT_THE_APPS_WORDS: List<String>
   get() =
-      LogStates.busy.symptoms - LogStates.empty.symptoms.toSet() +
+      (LogStates.busy.symptoms - LogStates.empty.symptoms.toSet() +
           listOf(LogStates.typical.note, LogStates.busy.note, TIPS, FOLDER, "heat pad") +
-          listOf("back pain") +
           HomeHistories.busy.logs.values.flatMap { it.symptoms }.filter { ' ' in it } +
-          TipsModelLists.list.map { it.name }
+          TipsModelLists.list.map { it.name }) - (DEFAULT_SYMPTOMS + GEAR_SUGGESTIONS).toSet()
 
 private val TODAY = LocalDate.of(2024, 3, 20)
 private val WEEK = SharkWeek(LocalDate.of(2024, 2, 12), LocalDate.of(2024, 2, 16))
