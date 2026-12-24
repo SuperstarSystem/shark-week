@@ -511,7 +511,8 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   the build cache off. GitHub's runner has not been compared: another processor could round soft
   edges differently. If it does, loosen the comparator only as far as the measured difference.
 - differ 0.3.0: the comparator that Roborazzi brings, declared to set it to an exact match.
-- Gradle's 2 GB heap was enough; it is unchanged.
+- Gradle's 2 GB heap was enough for this build alone. Since 24 Dec 2026 it is 3 GB, as a clean debug
+  build comes within 60 MB of 2 GB, and on GitHub the builds after the checks crawled.
 - Room 3.0.3 with KSP 2.3.16 builds with Kotlin 2.5.0 and the Android Gradle Plugin's built-in Kotlin,
   on the phone's own SQLite (`AndroidSQLiteDriver` from sqlite-framework 2.7.1). No kapt, no fallback.
 - Room under Robolectric at API 36: a database file is written, closed and opened again in one test.
