@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import okhttp3.Authenticator
 import okhttp3.ConnectionPool
 import okhttp3.CookieJar
+import okhttp3.Dns
 import okhttp3.Headers
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -52,19 +53,23 @@ private val SENT_HEADERS =
     )
 
 /**
- * OkHttp with everything off that would send a request again, follow an answer elsewhere or keep
- * something of it.
+ * OkHttp with everything off that would follow an answer elsewhere or keep something of it.
+ *
+ * Its retrying of a failed connection is on, because that is also what moves it on to a name's next
+ * address when one cannot be reached. It does not make a request go twice: [Attempt] lets sending
+ * begin once, and [OkHttpTransport] asks it before the first byte of every try.
  *
  * No connection is kept for a later request: one that the server had closed in the meantime would
  * fail only after sending had begun, which is a different answer from "nothing was sent", and might
  * tempt a resend. Every request connects afresh and says so. Only HTTP/1.1 is spoken: HTTP/2 has
  * resends of its own.
  */
-internal fun appOkHttp(limits: TimeLimits): OkHttpClient =
+internal fun appOkHttp(limits: TimeLimits, dns: Dns = Dns.SYSTEM): OkHttpClient =
     OkHttpClient.Builder()
+        .dns(dns)
         .protocols(listOf(Protocol.HTTP_1_1))
         .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
-        .retryOnConnectionFailure(false)
+        .retryOnConnectionFailure(true)
         .followRedirects(false)
         .followSslRedirects(false)
         .cookieJar(CookieJar.NO_COOKIES)
@@ -79,8 +84,8 @@ internal fun appOkHttp(limits: TimeLimits): OkHttpClient =
 
 /**
  * The HTTP layer under Anthropic's library, for one request: the library's own cannot say whether
- * anything was sent, and OkHttp by itself sends a request again after some answers. It goes to the
- * backend's address and nowhere else, and reads the whole answer, up to a megabyte, before the
+ * anything was sent, and OkHttp by itself would send a request again after some answers. It goes to
+ * the backend's address and nowhere else, and reads the whole answer, up to a megabyte, before the
  * library sees it.
  */
 internal class OkHttpTransport(
@@ -96,7 +101,6 @@ internal class OkHttpTransport(
     val call = client.newCall(outgoing(backend.authorizeRequest(backend.prepareRequest(request))))
     attempt.call = call
     return call.execute().use { answer ->
-      attempt.status = answer.code
       val body =
           answer.body?.byteStream()?.readAtMost(MAX_ANSWER_BYTES) { attempt.isWanted }
               ?: throw IOException("No answer to read")
@@ -141,8 +145,11 @@ internal class OkHttpTransport(
     kept["Accept"] = "application/json"
     kept["Connection"] = "close"
     val answer = chain.proceed(request.newBuilder().headers(kept.build()).build())
-    // OkHttp sends the request again by itself after a 503 that says "Retry-After: 0".
-    return answer.newBuilder().removeHeader("Retry-After").build()
+    // Noted here, where the answer arrives, so that nothing OkHttp does next can lose it.
+    attempt.status = answer.code
+    // OkHttp would send the request again by itself after a 408, and after a 503 that says
+    // "Retry-After: 0". Told to wait, it leaves both alone.
+    return answer.newBuilder().header("Retry-After", "1").build()
   }
 }
 

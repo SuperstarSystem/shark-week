@@ -16,6 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Dns
 
 private const val HOST = "api.anthropic.com"
 private const val HTTPS_PORT = 443
@@ -60,17 +61,20 @@ internal fun clientOptions(backend: AnthropicBackend, transport: HttpClient): Cl
 
 /**
  * One request at a time through Anthropic's library, within the overall limits. [beforeSending]
- * runs when the server has been reached and nothing has been sent.
+ * runs when the server has been reached and nothing has been sent. [dns] is for tests of a name
+ * with several addresses; the app's own client takes the system's, and whatever the addresses, only
+ * a server with a certificate for the name in [base] is talked to.
  */
 internal class AnthropicCalls(
     val base: URL,
     private val limits: TimeLimits,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val beforeSending: () -> Unit = {},
+    dns: Dns = Dns.SYSTEM,
 ) {
   // Not a child of the caller: a name lookup cannot be interrupted, and nobody should wait for it.
   private val requests = CoroutineScope(SupervisorJob() + dispatcher)
-  private val http by lazy { appOkHttp(limits) }
+  private val http by lazy { appOkHttp(limits, dns) }
 
   /**
    * Makes the one request that [ask] makes of the client it is given. Nothing is thrown of what

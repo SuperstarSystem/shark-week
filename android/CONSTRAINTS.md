@@ -290,13 +290,16 @@ development machine received them in the unit tests. A value in code type is exa
   `X-Stainless-Runtime-Version`, which name the phone's system, processor and runtime. The layer lets
   only the headers above through, so one that a newer version of the library adds does not leave
   unnoticed. No `Accept-Language` is sent.
-- **One action, one request**: the library's retries are none. OkHttp's retries and redirects are off,
-  `Retry-After` is hidden from it (it would send again after a 503 that says `0`), the body cannot be
-  sent twice, and an attempt may begin sending only once.
+- **One action, one request**: the library's retries are none and OkHttp follows no redirect. An
+  attempt may begin sending only once, whatever OkHttp tries. It is also kept from trying: every answer
+  reaches it with `Retry-After: 1` (it would send again after a 408, and after a 503 that says `0`),
+  and the body cannot be sent twice.
 - **Nothing sent, or failed**: a network interceptor runs when the server is reached and before any byte
   of the request. A failure before that means nothing left the phone. No connection is kept and only
   HTTP/1.1 is spoken, so no request rides on a connection that may have gone stale.
-- **Only one address**: with OkHttp's retries off, only the first address a name resolves to is tried.
+- **Several addresses**: OkHttp's retrying of a failed connection is on, which is what moves it to a
+  name's next address when one cannot be reached. `AddressesTest` holds that this sends nothing twice.
+  All the addresses share the 15 seconds to connect.
 - **Logs and tracing**: the library's logging is set to `OFF` (its default is read from
   `ANTHROPIC_LOG`) and its OpenTelemetry to none. The unit tests run with `ANTHROPIC_LOG=debug`.
 - **Limits**: 15 seconds to connect and 90 for the whole answer, around the call; an answer over a

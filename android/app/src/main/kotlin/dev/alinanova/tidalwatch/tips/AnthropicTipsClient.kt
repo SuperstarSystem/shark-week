@@ -65,7 +65,7 @@ internal class AnthropicTipsClient private constructor(private val calls: Anthro
 }
 
 /** Field by field what the web app sends; a golden test compares them. */
-private fun tipsParams(model: TipsModel, text: String): MessageCreateParams =
+internal fun tipsParams(model: TipsModel, text: String): MessageCreateParams =
     MessageCreateParams.builder()
         .model(model.key)
         .maxTokens(MAX_TOKENS)

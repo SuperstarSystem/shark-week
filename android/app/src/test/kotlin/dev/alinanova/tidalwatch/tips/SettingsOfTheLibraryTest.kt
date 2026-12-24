@@ -10,6 +10,7 @@ import java.io.PrintStream
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -111,7 +112,8 @@ class SettingsOfTheLibraryTest {
     assertEquals(LogLevel.OFF, options.logLevel)
     assertEquals(OpenTelemetryOptions.ofEnabled(false), options.openTelemetry)
     assertEquals(0, options.maxRetries)
-    assertFalse(http.retryOnConnectionFailure)
+    // On, to reach a name's other addresses; AddressesTest holds that nothing is sent twice.
+    assertTrue(http.retryOnConnectionFailure)
     assertFalse(http.followRedirects)
     assertFalse(http.followSslRedirects)
     assertEquals(null, http.cache)
