@@ -364,7 +364,9 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
   pride-flag themes and the base ones, each built as a proper Material colour set. "Match my
   wallpaper" (Material You) can be one more choice in the list, not the default. Light and
   dark follow the phone. The dark sets are the web app's own colours, and so is Classic's light
-  set. The web app has no light look for the other six, so theirs are generated from each theme's
+  set, except that its muted and accent colours are slightly darker for readability, so that
+  every text pair reaches 4.5 to 1 (muted #5b6f7f to #586b7b, accent #1f7f86 to #1c747b; decided
+  23 Dec 2026). Classic dark's snackbar action uses the same accent. The web app has no light look for the other six, so theirs are generated from each theme's
   accent with Material's tonal algorithm; Trans and Non-binary take a second flag colour (pink,
   purple) the same way. The values are constants in `ui.theme`, and a test generates them again.
   Nobody tunes one by hand.
