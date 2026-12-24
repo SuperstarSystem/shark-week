@@ -2,6 +2,9 @@ package dev.alinanova.tidalwatch.tips
 
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 
 /** One request the [HandClient] was given, and the answer it waits for. */
 internal class Asked(val key: String, val model: String, val text: String) {
@@ -9,7 +12,11 @@ internal class Asked(val key: String, val model: String, val text: String) {
 }
 
 /** One request for the list that the [HandModelsClient] was given. */
-internal class AskedList(val key: String) {
+internal class AskedList(
+    val key: String,
+    /** The request's own coroutine. It completes when the answer has been dealt with. */
+    val job: Job,
+) {
   val answer = CompletableDeferred<ModelsAnswer>()
 }
 
@@ -18,7 +25,7 @@ internal class HandModelsClient : ModelsClient {
   val asked = CopyOnWriteArrayList<AskedList>()
 
   override suspend fun list(key: String): ModelsAnswer {
-    val request = AskedList(key)
+    val request = AskedList(key, currentCoroutineContext().job)
     asked += request
     return request.answer.await()
   }
