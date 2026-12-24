@@ -2,9 +2,9 @@ package dev.alinanova.tidalwatch.core.backup
 
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.History
+import dev.alinanova.tidalwatch.core.model.SANE_MODEL_IDS
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,7 +22,7 @@ private val EVERY =
         gear = listOf("tape", "binder"),
         customGear = listOf("a \"thing\"\nof two lines 🌊 [{"),
         customSymptoms = listOf("tired", "achy"),
-        tipsModel = TipsModel.HAIKU,
+        tipsModel = "claude-haiku-5-5",
         includeNotes = true,
         tipsOnOpen = true,
         theme = ThemeName.KELP,
@@ -34,6 +34,14 @@ class SettingsJsonTest {
   fun everySettingComesBack() {
     assertEquals(EVERY, settingsFromJson(settingsToJson(EVERY)))
     assertEquals(Settings(), settingsFromJson(settingsToJson(Settings())))
+  }
+
+  @Test
+  fun anySaneModelIdComesBack() {
+    for (model in SANE_MODEL_IDS) {
+      val settings = Settings(tipsModel = model)
+      assertEquals(settings, settingsFromJson(settingsToJson(settings)), model)
+    }
   }
 
   @Test

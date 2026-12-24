@@ -1,6 +1,6 @@
 package dev.alinanova.tidalwatch.tips
 
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
@@ -18,7 +18,7 @@ private const val MEGABYTE = 1024 * 1024
 internal val LIMITS = TimeLimits(connect = 5.seconds, whole = 10.seconds)
 
 internal fun AnthropicTipsClient.ask(key: String = MARKER_KEY) = runBlocking {
-  ask(key, TipsModel.OPUS, "made up")
+  ask(key, DEFAULT_TIPS_MODEL, "made up")
 }
 
 /** The sentence the web app has for each answer. */
@@ -62,7 +62,7 @@ class AnthropicTipsClientTest {
   fun `one POST with these headers and the web app's body`() {
     val expected = golden.getJSONObject("request")
     val case = golden.getJSONArray("cases").getJSONObject(0)
-    val model = checkNotNull(TipsModel.fromKey(case.getString("model")))
+    val model = case.getString("model")
 
     FakeServer().use { server ->
       runBlocking {

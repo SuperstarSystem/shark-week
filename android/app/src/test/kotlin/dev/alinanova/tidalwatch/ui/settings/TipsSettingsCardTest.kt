@@ -32,8 +32,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
+import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.ui.log.NoCharacterWithCtrl
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import org.junit.Assert.assertEquals
@@ -53,7 +53,7 @@ private const val PASTE = "Paste key here"
 private const val SAVED = "Key saved (hidden)"
 private const val ON_OPEN = "Get tips when I open the app (once a day)"
 
-private val NO_KEY = TipsSettingsState(hasKey = false, onOpen = false, TipsModel.OPUS)
+private val NO_KEY = TipsSettingsState(hasKey = false, onOpen = false, DEFAULT_TIPS_MODEL)
 
 /** The "Tips from Claude" card: what it shows, what it sends and what it keeps to itself. */
 @RunWith(RobolectricTestRunner::class)
@@ -141,9 +141,19 @@ class TipsSettingsCardTest {
     compose.onNode(hasText(choices[2]) and hasAnyAncestor(isPopup())).performClick()
 
     assertEquals(
-        listOf<TipsSettingsEvent>(TipsSettingsEvent.ModelPicked(TipsModel.HAIKU)),
+        listOf<TipsSettingsEvent>(TipsSettingsEvent.ModelPicked("claude-haiku-5-5")),
         events,
     )
+  }
+
+  @Test
+  fun `a stored model that is none of the three is shown and offered by its id`() {
+    show(NO_KEY.copy(model = "claude-next-9"))
+
+    node("claude-next-9").performClick()
+
+    compose.onNode(hasText("claude-next-9") and hasAnyAncestor(isPopup())).assertIsSelected()
+    compose.onNode(hasText("Best (Claude Opus 5.5)") and hasAnyAncestor(isPopup())).assertExists()
   }
 
   @Test

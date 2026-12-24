@@ -1,7 +1,5 @@
 package dev.alinanova.tidalwatch.tips
 
-import dev.alinanova.tidalwatch.core.model.TipsModel
-
 /** What came of asking Claude for tips. No answer holds anything of the key or of the request. */
 internal sealed interface TipsAnswer {
   /** Claude's words. */
@@ -33,5 +31,5 @@ internal fun interface TipsClient {
    * Sends [text] to [model] with [key]: exactly one request, never a retry. The key never appears
    * in what this returns or throws. Cancelling it gives the request up.
    */
-  suspend fun ask(key: String, model: TipsModel, text: String): TipsAnswer
+  suspend fun ask(key: String, model: String, text: String): TipsAnswer
 }

@@ -1,7 +1,7 @@
 package dev.alinanova.tidalwatch.core.tips
 
 import dev.alinanova.tidalwatch.core.goldenCases
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.model.WEB_APP_MODELS
 import dev.alinanova.tidalwatch.core.string
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
@@ -30,8 +30,8 @@ class TipsRequestTextGoldenTest {
             }
             .toSet()
 
-    assertEquals(TipsModel.entries.map { it.key }.toSet(), seen.map { it.first }.toSet())
-    assertTrue(seen.size == TipsModel.entries.size * 2 * 2) { "$seen" }
+    assertEquals(WEB_APP_MODELS.toSet(), seen.map { it.first }.toSet())
+    assertTrue(seen.size == WEB_APP_MODELS.size * 2 * 2) { "$seen" }
   }
 
   @TestFactory

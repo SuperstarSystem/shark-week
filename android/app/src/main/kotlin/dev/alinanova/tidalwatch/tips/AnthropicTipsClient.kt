@@ -4,7 +4,6 @@ import com.anthropic.models.messages.Message
 import com.anthropic.models.messages.MessageCreateParams
 import com.anthropic.models.messages.OutputConfig
 import com.anthropic.models.messages.StopReason
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.core.tips.TIPS_SYSTEM
 import java.net.URL
 import kotlin.jvm.optionals.getOrNull
@@ -32,7 +31,7 @@ internal class AnthropicTipsClient private constructor(private val calls: Anthro
   val address: URL
     get() = URL("${calls.base}$MESSAGES_PATH")
 
-  override suspend fun ask(key: String, model: TipsModel, text: String): TipsAnswer {
+  override suspend fun ask(key: String, model: String, text: String): TipsAnswer {
     val params = tipsParams(model, text)
     // Read within the call, so that an answer the library cannot make sense of is a broken one. A
     // body of just `null` gives no message at all.
@@ -65,9 +64,9 @@ internal class AnthropicTipsClient private constructor(private val calls: Anthro
 }
 
 /** Field by field what the web app sends; a golden test compares them. */
-internal fun tipsParams(model: TipsModel, text: String): MessageCreateParams =
+internal fun tipsParams(model: String, text: String): MessageCreateParams =
     MessageCreateParams.builder()
-        .model(model.key)
+        .model(model)
         .maxTokens(MAX_TOKENS)
         .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
         .system(TIPS_SYSTEM)

@@ -1,6 +1,5 @@
 package dev.alinanova.tidalwatch.tips
 
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.core.repo.ApiKeyReader
 import dev.alinanova.tidalwatch.core.repo.ApiKeyStore
 import dev.alinanova.tidalwatch.core.repo.LogRepository
@@ -25,7 +24,7 @@ internal class TipsStores(
  */
 internal class Question(
     val key: String,
-    val model: TipsModel,
+    val model: String,
     val text: String,
     val mark: OpeningMark? = null,
 )

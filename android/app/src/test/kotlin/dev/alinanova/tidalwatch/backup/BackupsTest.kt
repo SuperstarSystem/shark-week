@@ -14,7 +14,6 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.di.AppContainer
 import dev.alinanova.tidalwatch.di.loadBackup
 import dev.alinanova.tidalwatch.di.lookAtBackup
@@ -86,7 +85,7 @@ private val EVERY_SETTING =
         gear = listOf("cup", "heat pack"),
         customGear = listOf("heat pack"),
         customSymptoms = listOf("sleepy"),
-        tipsModel = TipsModel.entries.last(),
+        tipsModel = "claude-haiku-5-5",
         includeNotes = true,
         tipsOnOpen = true,
         theme = ThemeName.OCEAN,

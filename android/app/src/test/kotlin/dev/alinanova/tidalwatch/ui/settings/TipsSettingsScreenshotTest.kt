@@ -9,8 +9,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import dev.alinanova.tidalwatch.ui.theme.captureGuarded
@@ -58,7 +58,7 @@ class TipsSettingsScreenshotTest(private val shot: Shot) {
 
   @Test
   fun picture() {
-    val state = TipsSettingsState(shot.hasKey, onOpen = shot.hasKey, TipsModel.OPUS)
+    val state = TipsSettingsState(shot.hasKey, onOpen = shot.hasKey, DEFAULT_TIPS_MODEL)
     compose.setContent {
       TidalTheme(ThemeName.CLASSIC) {
         Surface(Modifier.testTag(TAG), color = MaterialTheme.colorScheme.background) {

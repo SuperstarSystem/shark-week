@@ -1,6 +1,5 @@
 package dev.alinanova.tidalwatch.tips
 
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -20,7 +19,7 @@ class TipsRequestGoldenTest {
       val client = AnthropicTipsClient.forTest(server.url, LIMITS)
       for (index in 0 until cases.length()) {
         val case = cases.getJSONObject(index)
-        val model = checkNotNull(TipsModel.fromKey(case.getString("model")))
+        val model = case.getString("model")
 
         runBlocking { client.ask(MARKER_KEY, model, case.getString("userMessage")) }
 

@@ -1,6 +1,6 @@
 package dev.alinanova.tidalwatch.tips
 
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -70,7 +70,7 @@ class AnthropicTipsClientTimingTest {
           val client = AnthropicTipsClient.forTest(server.url, LIMITS)
           val start = TimeSource.Monotonic.markNow()
           runBlocking {
-            val asking = async(Dispatchers.IO) { client.ask(MARKER_KEY, TipsModel.OPUS, "x") }
+            val asking = async(Dispatchers.IO) { client.ask(MARKER_KEY, DEFAULT_TIPS_MODEL, "x") }
             assertTrue(server.asked.await(WAIT_SECONDS, TimeUnit.SECONDS))
             asking.cancelAndJoin()
           }
@@ -116,7 +116,7 @@ class AnthropicTipsClientTimingTest {
   fun `cancelling before sending begins sends nothing`() {
     heldBeforeSending(LIMITS) { client, held ->
       coroutineScope {
-        val asking = async(Dispatchers.IO) { client.ask(MARKER_KEY, TipsModel.OPUS, "x") }
+        val asking = async(Dispatchers.IO) { client.ask(MARKER_KEY, DEFAULT_TIPS_MODEL, "x") }
         assertTrue(held.await(WAIT_SECONDS, TimeUnit.SECONDS))
         asking.cancelAndJoin()
       }
@@ -126,14 +126,14 @@ class AnthropicTipsClientTimingTest {
   @Test
   fun `running out of time to connect sends nothing`() {
     heldBeforeSending(TimeLimits(connect = 500.milliseconds, whole = 10.seconds)) { client, _ ->
-      assertEquals(TipsAnswer.NotSent, client.ask(MARKER_KEY, TipsModel.OPUS, "x"))
+      assertEquals(TipsAnswer.NotSent, client.ask(MARKER_KEY, DEFAULT_TIPS_MODEL, "x"))
     }
   }
 
   @Test
   fun `running out of all time before sending sends nothing`() {
     heldBeforeSending(TimeLimits(connect = 10.seconds, whole = 500.milliseconds)) { client, _ ->
-      assertEquals(TipsAnswer.NotSent, client.ask(MARKER_KEY, TipsModel.OPUS, "x"))
+      assertEquals(TipsAnswer.NotSent, client.ask(MARKER_KEY, DEFAULT_TIPS_MODEL, "x"))
     }
   }
 }

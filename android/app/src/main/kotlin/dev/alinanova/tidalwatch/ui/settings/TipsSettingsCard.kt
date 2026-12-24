@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.ui.common.ButtonRow
 import dev.alinanova.tidalwatch.ui.common.SelectField
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
@@ -40,9 +39,10 @@ fun TipsSettingsCard(
     }
     SelectField(
         stringResource(R.string.settings_model),
-        TipsModel.entries,
+        // A stored id that is none of the three is offered too, as itself.
+        (MODEL_NAMES.keys + state.model).toList(),
         state.model,
-        name = { stringResource(modelName(it)) },
+        name = { id -> MODEL_NAMES[id]?.let { stringResource(it) } ?: id },
         onPick = { onEvent(TipsSettingsEvent.ModelPicked(it)) },
         modifier = Modifier.fillMaxWidth(),
     )
@@ -90,9 +90,9 @@ private fun TextFieldState.forget() {
   undoState.clearHistory()
 }
 
-private fun modelName(model: TipsModel) =
-    when (model) {
-      TipsModel.OPUS -> R.string.settings_model_best
-      TipsModel.SONNET -> R.string.settings_model_middle
-      TipsModel.HAIKU -> R.string.settings_model_cheapest
-    }
+private val MODEL_NAMES =
+    mapOf(
+        "claude-opus-5-5" to R.string.settings_model_best,
+        "claude-sonnet-5-5" to R.string.settings_model_middle,
+        "claude-haiku-5-5" to R.string.settings_model_cheapest,
+    )

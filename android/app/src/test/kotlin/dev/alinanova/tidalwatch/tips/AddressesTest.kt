@@ -1,7 +1,7 @@
 package dev.alinanova.tidalwatch.tips
 
 import com.anthropic.client.AnthropicClient
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import java.net.InetAddress
 import java.net.URL
 import java.util.concurrent.CountDownLatch
@@ -36,7 +36,7 @@ class AddressesTest {
   private val reached = AtomicInteger()
 
   private val post: (AnthropicClient) -> Unit = { client ->
-    client.messages().create(tipsParams(TipsModel.OPUS, "made up"))
+    client.messages().create(tipsParams(DEFAULT_TIPS_MODEL, "made up"))
   }
   private val get: (AnthropicClient) -> Unit = { client -> client.models().list() }
 

@@ -15,7 +15,6 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.core.tips.buildSummary
 import java.time.LocalDate
 import kotlin.reflect.KProperty0
@@ -55,7 +54,6 @@ private fun enumTexts(): List<GuardedText> =
             FlowLevel.entries.map { "FlowLevel.$it" to it.key },
             ThemeName.entries.map { "ThemeName.$it" to it.label },
             CheckinMode.entries.map { "CheckinMode.$it" to it.label },
-            TipsModel.entries.map { "TipsModel.$it" to it.key },
         )
         .flatten()
         .map { (name, text) -> GuardedText(":core $name", text) }

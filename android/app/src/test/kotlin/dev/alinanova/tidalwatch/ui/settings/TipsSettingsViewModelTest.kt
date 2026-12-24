@@ -1,7 +1,7 @@
 package dev.alinanova.tidalwatch.ui.settings
 
+import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import dev.alinanova.tidalwatch.core.model.Settings
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
 import dev.alinanova.tidalwatch.ui.common.Writes
 import kotlinx.coroutines.CoroutineScope
@@ -45,12 +45,12 @@ class TipsSettingsViewModelTest {
   @Test
   fun `it shows whether there is a key, and what is kept`() = runTest {
     val model = model()
-    assertEquals(TipsSettingsState(false, false, TipsModel.OPUS), model.state.value)
+    assertEquals(TipsSettingsState(false, false, DEFAULT_TIPS_MODEL), model.state.value)
 
     hasKey.value = true
-    settings.update { it.copy(tipsOnOpen = true, tipsModel = TipsModel.HAIKU) }
+    settings.update { it.copy(tipsOnOpen = true, tipsModel = "claude-haiku-5-5") }
 
-    assertEquals(TipsSettingsState(true, true, TipsModel.HAIKU), model.state.value)
+    assertEquals(TipsSettingsState(true, true, "claude-haiku-5-5"), model.state.value)
   }
 
   @Test
@@ -88,13 +88,13 @@ class TipsSettingsViewModelTest {
     val model = model()
 
     model.onEvent(TipsSettingsEvent.OnOpenSet(true))
-    model.onEvent(TipsSettingsEvent.ModelPicked(TipsModel.SONNET))
+    model.onEvent(TipsSettingsEvent.ModelPicked("claude-sonnet-5-5"))
 
     assertEquals(
-        Settings(tipsOnOpen = true, tipsModel = TipsModel.SONNET),
+        Settings(tipsOnOpen = true, tipsModel = "claude-sonnet-5-5"),
         settings.settings.first(),
     )
     model.onEvent(TipsSettingsEvent.OnOpenSet(false))
-    assertEquals(Settings(tipsModel = TipsModel.SONNET), settings.settings.first())
+    assertEquals(Settings(tipsModel = "claude-sonnet-5-5"), settings.settings.first())
   }
 }

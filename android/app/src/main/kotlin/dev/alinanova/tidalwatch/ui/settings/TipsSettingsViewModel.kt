@@ -2,7 +2,6 @@ package dev.alinanova.tidalwatch.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Writes
@@ -13,7 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /** What the "Tips from Claude" card shows. It never holds the key, only whether there is one. */
-data class TipsSettingsState(val hasKey: Boolean, val onOpen: Boolean, val model: TipsModel)
+data class TipsSettingsState(val hasKey: Boolean, val onOpen: Boolean, val model: String)
 
 /**
  * What the user does on the card. Saving a key is not here: see [TipsSettingsViewModel.saveKey].
@@ -25,7 +24,7 @@ sealed interface TipsSettingsEvent {
   /** "Get tips when I open the app". */
   data class OnOpenSet(val on: Boolean) : TipsSettingsEvent
 
-  data class ModelPicked(val model: TipsModel) : TipsSettingsEvent
+  data class ModelPicked(val model: String) : TipsSettingsEvent
 }
 
 /** The web app's "Tips from Claude (optional)" card. [save] and [remove] return at once. */

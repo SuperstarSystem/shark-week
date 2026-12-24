@@ -3,7 +3,7 @@ package dev.alinanova.tidalwatch.tips
 import com.anthropic.backends.AnthropicBackend
 import com.anthropic.core.LogLevel
 import com.anthropic.core.opentelemetry.OpenTelemetryOptions
-import dev.alinanova.tidalwatch.core.model.TipsModel
+import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
@@ -46,7 +46,8 @@ class SettingsOfTheLibraryTest {
   private fun sent(): Received =
       FakeServer().use { server ->
         runBlocking {
-          AnthropicTipsClient.forTest(server.url, LIMITS).ask(MARKER_KEY, TipsModel.OPUS, SUMMARY)
+          AnthropicTipsClient.forTest(server.url, LIMITS)
+              .ask(MARKER_KEY, DEFAULT_TIPS_MODEL, SUMMARY)
         }
         server.requests.single()
       }

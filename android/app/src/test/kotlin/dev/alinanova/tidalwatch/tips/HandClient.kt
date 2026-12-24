@@ -1,10 +1,9 @@
 package dev.alinanova.tidalwatch.tips
 
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import kotlinx.coroutines.CompletableDeferred
 
 /** One request the [HandClient] was given, and the answer it waits for. */
-internal class Asked(val key: String, val model: TipsModel, val text: String) {
+internal class Asked(val key: String, val model: String, val text: String) {
   val answer = CompletableDeferred<TipsAnswer>()
 }
 
@@ -15,7 +14,7 @@ internal class HandClient : TipsClient {
   /** Runs when a request arrives, before it waits. */
   var arrived: suspend () -> Unit = {}
 
-  override suspend fun ask(key: String, model: TipsModel, text: String): TipsAnswer {
+  override suspend fun ask(key: String, model: String, text: String): TipsAnswer {
     val request = Asked(key, model, text)
     asked += request
     arrived()

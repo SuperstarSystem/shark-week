@@ -317,6 +317,9 @@ other.
 - **Reading is forgiving, and says so:** what cannot be read (a date that is not on the calendar, an
   unknown flow word, a setting of the wrong kind) is dropped or set to its default, the rest is
   loaded, and the app is told what and how many. A date is never guessed.
+- **`model`** is a model id as text. Any id of a sane shape (lower-case letters, digits, dots and
+  dashes, 1 to 100 characters) is taken as it is, whether or not this build has heard of it; anything
+  else gives the default and is noted. The settings file is read the same way.
 - **Automatic:** The user picks a folder once. The app writes a fresh backup there after changes,
   at most once a day, keeping the last few.
   - **Files:** `tidal-watch-auto-<date>.json`, a name of its own, so that a backup saved by hand

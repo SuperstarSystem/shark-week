@@ -4,7 +4,6 @@ import dev.alinanova.tidalwatch.core.backup.settingsToJson
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
-import dev.alinanova.tidalwatch.core.model.TipsModel
 import dev.alinanova.tidalwatch.core.repo.SettingsRepositoryContract
 import java.io.IOException
 import java.security.InvalidKeyException
@@ -37,7 +36,7 @@ private val EVERY =
         gear = listOf("tape", "binder"),
         customGear = listOf("a \"thing\"\nof two lines 🌊"),
         customSymptoms = listOf("tired", "achy"),
-        tipsModel = TipsModel.HAIKU,
+        tipsModel = "claude-haiku-5-5",
         includeNotes = true,
         tipsOnOpen = true,
         theme = ThemeName.KELP,
