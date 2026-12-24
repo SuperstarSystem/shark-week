@@ -1,6 +1,6 @@
 package dev.alinanova.tidalwatch.tips
 
-import dev.alinanova.tidalwatch.core.model.Settings
+import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.core.tips.ModelChoices
 import dev.alinanova.tidalwatch.core.tips.ModelsSentence
 import dev.alinanova.tidalwatch.core.tips.modelChoices
@@ -23,12 +23,15 @@ private val READ_AGAIN = 1.seconds
  * The list of models the user's key can ask. It is asked for when a key has just been saved and
  * when the model chooser is opened, and at no other time. One request at a time, run in [scope].
  *
- * As with [Tips], the key is read in the [writes] queue, the request runs outside it, and its
- * answer is kept in the queue again, only if the key has not been removed or replaced in between.
+ * [screenSettings] are what the screens are given: see `tellingUnread`. As with [Tips], the key is
+ * read in the [writes] queue, the request runs outside it, and its answer is kept in the queue
+ * again, only if the key has not been removed or replaced in between.
  */
 internal class ModelList(
     private val client: ModelsClient,
     private val stores: TipsStores,
+    /** The settings as the screens have them: a file that cannot be read is said, not retried. */
+    private val screenSettings: SettingsRepository,
     private val writes: Writes,
     scope: CoroutineScope,
 ) {
@@ -46,14 +49,10 @@ internal class ModelList(
                     delay(READ_AGAIN)
                     true
                   },
-              // A file that cannot be read shows the default, and is looked at again.
-              stores.settings.settings
-                  .map { it.tipsModel }
-                  .retryWhen { _, _ ->
-                    emit(Settings().tipsModel)
-                    delay(READ_AGAIN)
-                    true
-                  },
+              // A file that cannot be read shows the default, said once, and is looked at again
+              // only
+              // after the next save or when the chooser is next watched.
+              screenSettings.settings.map { it.tipsModel },
               slot.progress,
               ::modelChoices,
           )

@@ -5,9 +5,12 @@ import dev.alinanova.tidalwatch.core.repo.ApiKeyStore
 import dev.alinanova.tidalwatch.core.tips.ModelChoice
 import dev.alinanova.tidalwatch.core.tips.ModelChoices
 import dev.alinanova.tidalwatch.core.tips.ModelsSentence
+import dev.alinanova.tidalwatch.ui.common.Failure
 import java.io.File
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,6 +54,18 @@ private suspend fun TipsBench.sentence() = choices().sentence
 /** When the list is asked for, what becomes of its answer and what the chooser then shows. */
 @RunWith(RobolectricTestRunner::class)
 class ModelListTest {
+  @Test
+  fun `settings that cannot be read are said once and not read again and again`() = bench {
+    settings.broken = true
+    val watching = scope.launch { list.choices.collect {} }
+    pass(10.seconds)
+
+    assertEquals(Failure.SETTINGS_READ, failures.waiting.value)
+    assertEquals(1, settings.reads)
+    watching.cancel()
+    assertEquals(DEFAULT_TIPS_MODEL, list.choices.first().stored)
+  }
+
   @Test
   fun `saving a key asks once, and the list is kept`() = bench {
     saveKey()

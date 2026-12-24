@@ -144,7 +144,7 @@ internal constructor(
   private val tipsStores =
       TipsStores(keys, keys, TipsStore(app, scope), logs, settings, app::answerLanguage)
   private val tips = Tips(tipsClient, tipsStores, today, writes, scope)
-  private val models = ModelList(modelsClient, tipsStores, writes, scope)
+  private val models = ModelList(modelsClient, tipsStores, screenSettings, writes, scope)
 
   private val backupFiles = BackupFiles(app, Dispatchers.IO)
   private val userData = UserData(logs, settings, setAside::standsNow)
