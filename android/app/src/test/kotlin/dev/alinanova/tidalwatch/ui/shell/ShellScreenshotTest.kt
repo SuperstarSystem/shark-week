@@ -44,7 +44,7 @@ class ShellScreenshotTest(private val shot: Shot) {
             (if (dark) "-dark" else "-light") +
             (if (narrowLargeFont) "-narrow-large-font" else "") +
             (level?.let { "-tide-${(it * 100).toInt()}" } ?: "") +
-            (failure?.let { "-${it.name.lowercase()}-failed" } ?: "") +
+            (failure?.let { "-${it.name.lowercase().replace('_', '-')}-failed" } ?: "") +
             (if (logsUnread) "-logs-unread" else "")
   }
 
