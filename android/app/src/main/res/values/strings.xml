@@ -225,8 +225,8 @@
     <string name="settings_gear_add_hint">Add your own</string>
     <!-- Settings: heading of the card about backups and deleting. -->
     <string name="settings_data_title">Your data</string>
-    <!-- Under "Your data". True of the app: nothing leaves the phone by itself. -->
-    <string name="settings_data_about">Everything stays on this phone. Nothing is uploaded.</string>
+    <!-- Under "Your data". Has to stay true: a backup, the user's own or the phone's, takes the logs off the phone, and asking for tips sends a summary of them. -->
+    <string name="settings_data_about">Your logs stay on this phone, apart from backups and what is sent for tips.</string>
     <!-- Settings, "Your data": the button that saves all logs and settings into a file. -->
     <string name="button_save_backup">Save a backup</string>
     <!-- Settings, "Your data": the button that replaces what is on the phone with a saved file. -->

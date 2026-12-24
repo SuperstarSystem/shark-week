@@ -21,6 +21,10 @@ The purpose and the rules do not change. They come from `CLAUDE.md` and are the 
 - Data stays on the phone. Only two requests ever leave it, each on the user's own action: the tips
   request (on a tap, or, if the user switches on an optional setting, at most once a day when the app
   is opened) and the list of models for the user's key, which sends the key only. See section 8.
+  Backups also take the logs off the phone: a file or folder of the user's choosing, which may be
+  with a cloud service, and the phone's own backup. So the "Your data" card says "Your logs stay on
+  this phone, apart from backups and what is sent for tips.", not the web app's "Everything stays on
+  this phone. Nothing is uploaded." (24 Dec 2026).
 - The same four screens and the same wording as today. The styling follows Material Design.
 
 ## 2. What gets better
