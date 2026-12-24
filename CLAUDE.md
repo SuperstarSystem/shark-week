@@ -27,7 +27,10 @@ section 2 and `DESIGN.md` win, always.
 - The never-show list in section 2.3 applies to every screen, notification, tip, store text
   and screenshot.
 - Private by default: no analytics, crash reporting, ads, accounts or third-party services.
-  The only network call is the tips request the user asked for.
+  The only network calls go to `api.anthropic.com`, on the user's own action: the tips
+  request, and the list of models for the user's key (the key only, nothing about the
+  user). The maintainer added the second on 23 Dec 2026; it amends `HANDOFF.md` section 2,
+  point 4.
 - No streaks and no guilt. Predictions are worded as guesses.
 - Small and simple: nothing that is not in `DESIGN.md` or the web app.
 - No names or personal details of real people in any file, plan, commit message or issue.
