@@ -33,7 +33,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private val READ_AGAIN = 1.seconds
 
-/** The longest that "Delete everything" waits for a cancelled write to clean up. */
+/** The longest that a folder is waited for, before it is forgotten, to take a half file away. */
 private val CLEAN_UP_WAIT = 5.seconds
 
 /**
@@ -111,7 +111,10 @@ internal class AutomaticBackups(
     }
   }
 
-  /** Backups go to [tree] from now on; false, with the choice as before, when it cannot be used. */
+  /**
+   * Backups go to [tree] from now on; false, with the choice as before, when it cannot be used. A
+   * half file in the folder before is removed, if that is another one.
+   */
   suspend fun choose(tree: Uri): Boolean {
     if (!files.keep(tree)) return false
     var chosen = false
@@ -119,7 +122,8 @@ internal class AutomaticBackups(
       val old = prefs.kept.first().folder
       val name = files.folderName(tree)
       if (name != null) {
-        cancel()
+        // The day of an unfinished write is remembered only for the same folder.
+        if (old == tree.toString()) cancel() else stopAndRemoveHalfFile()
         prefs.choose(tree.toString(), name)
         chosen = true
         gone.value = null
@@ -131,9 +135,9 @@ internal class AutomaticBackups(
     return chosen
   }
 
-  /** "Turn off". The backup files stay where they are. */
+  /** "Turn off". The backup files stay where they are, save a half one. */
   suspend fun turnOff() {
-    cancel()
+    stopAndRemoveHalfFile()
     failureOf {
       val old = prefs.kept.first().folder
       prefs.clear()
@@ -142,18 +146,40 @@ internal class AutomaticBackups(
   }
 
   /**
-   * For "Delete everything": stops a write, waits a little for it to remove its half file, which
-   * needs the permission, then gives the permission back and forgets the folder. The backup files
-   * stay. It throws when the folder could not be forgotten.
+   * For "Delete everything": stops a write and removes a half file, which needs the permission,
+   * then gives the permission back and forgets the folder. The backup files stay. It throws when
+   * the folder could not be forgotten.
    */
   suspend fun forget() {
     // Cancelled once more: one may have started since the delete began, and it waits in the queue
     // behind this step.
-    val job = synchronized(this) { running }
-    job?.cancel()
-    withTimeoutOrNull(cleanUpWait) { job?.join() }
+    stopAndRemoveHalfFile()
     files.releaseAll()
     prefs.clear()
+  }
+
+  /**
+   * Stops a write under way, lets it clean up, and then removes the half file of a write that was
+   * cut short, as the folder and the day of that write are about to be forgotten. It waits no
+   * longer than [cleanUpWait]: a provider may never answer, and a call to it cannot be stopped.
+   */
+  private suspend fun stopAndRemoveHalfFile() {
+    val job = synchronized(this) { running }
+    job?.cancel()
+    val tidied = scope.launch {
+      job?.join()
+      failureOf { removeHalfFile() }
+    }
+    if (withTimeoutOrNull(cleanUpWait) { tidied.join() } == null) tidied.cancel()
+  }
+
+  /** As the next backup would, but of whatever day the unfinished write was. */
+  private suspend fun removeHalfFile() {
+    val kept = prefs.kept.first()
+    val folder = kept.folder ?: return
+    val begun = kept.begun ?: return
+    val tree = folder.toUri()
+    files.list(tree)?.let { files.withoutHalfFile(it, begun, compute) }
   }
 
   private suspend fun write(folder: String) {

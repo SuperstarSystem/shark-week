@@ -193,9 +193,9 @@ asks for it again.
 
 It clears the logs, the settings, the API key with its Keystore key, today's tips and a set-aside
 database. It forgets the
-backup folder and gives the permission for it back; an automatic backup under way is stopped first and
-given a few seconds to remove its half file. The backup files themselves stay: they are the user's,
-outside the app. A marker file in
+backup folder and gives the permission for it back; an automatic backup under way is stopped first,
+and the half file of one that was cut short is removed (section 9), with a few seconds for both. The
+backup files themselves stay: they are the user's, outside the app. A marker file in
 the no-backup folder is there while it runs. If the app is stopped part way, the marker is found the
 next time the app comes to the front, and the delete is run again before any screen is shown. A delete
 in which a step failed leaves no marker: the question comes back, and the user may decide to keep
@@ -570,6 +570,11 @@ the words, its never-show list and a run of the checks, with no change to the co
     no new permission. Today's file is used again if it is there. A write that fails or is cut short
     records nothing and is tried the next time; a half file left by the end of the process is removed
     before it can count among the 5.
+  - **Before the folder is forgotten** ("Delete everything", "Turn off", another folder) that half
+    file is looked for too, as its day is forgotten with the folder. Only the file of the day whose
+    write did not finish is removed, and only if it is clearly not a whole backup. The app waits a
+    few seconds at most; a folder that does not answer or cannot remove the file keeps it, and the
+    rest goes on.
   - **What counts as a change:** anything in the logs or settings except the days of the last
     heads-up and check-in, which reminders move by themselves. Otherwise a quiet week would push out
     older backups with copies of the same logs.
