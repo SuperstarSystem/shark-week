@@ -1,19 +1,11 @@
 package dev.alinanova.tidalwatch.ui.theme
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharkWeekColorsTest {
-  private fun contrast(a: Color, b: Color): Double {
-    val hi = maxOf(a.luminance(), b.luminance()) + 0.05
-    val lo = minOf(a.luminance(), b.luminance()) + 0.05
-    return (hi / lo).toDouble()
-  }
-
   @Test
   fun a_red_wallpapers_primary_is_close_to_a_flow_shade() {
     for (dark in listOf(false, true)) {
@@ -29,9 +21,22 @@ class SharkWeekColorsTest {
       val scheme = wallpaperScheme(RED_SEED, dark)
       val colors = sharkWeekColors(scheme)
       val far = FixedFlowColors.distanceFromShades(colors.fill)
-      assertTrue("dark=$dark, $far", far >= FLOW_DISTANCE)
+      // Dark red has no role 30 away that also shows on the card: the best is 26, against 4.
+      assertTrue("dark=$dark, $far", far >= if (dark) 25.0 else FLOW_DISTANCE)
       assertNotEquals(scheme.primary, colors.fill)
       assertTrue(contrast(colors.fill, colors.onFill) >= 4.5)
+    }
+  }
+
+  @Test
+  fun with_a_red_wallpaper_the_fill_reads_on_the_day_and_the_card_behind_it() {
+    for (dark in listOf(false, true)) {
+      val scheme = wallpaperScheme(RED_SEED, dark)
+      val fill = sharkWeekColors(scheme).fill
+      for (behind in listOf(scheme.surface, scheme.surfaceContainerLow)) {
+        val ratio = contrast(fill, behind)
+        assertTrue("dark=$dark, $ratio", ratio >= EDGE_CONTRAST)
+      }
     }
   }
 

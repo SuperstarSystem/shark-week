@@ -373,11 +373,14 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
 - **Calendar flow shades** are the one exception: they stay fixed (pale to deep red, darker
   is heavier) so they always mean the same thing. Each shade is checked for readable contrast.
 - **Shark-week fill on the calendar** is the theme's primary colour, unless that is within 30
-  (CIE76 delta E) of a flow shade, as a red wallpaper's is. Then it, and the border it gives a
-  shaded day, come from the first of tertiary, secondary, their containers and the inverse
-  surface that is 30 or more from every shade (else the farthest), with that role's own "on"
-  colour for the number. The shades stay fixed. Decided by the maintainer on 23 Dec 2026, written
-  24 Dec 2026 (`sharkWeekColors` in `ui.theme`).
+  (CIE76 delta E) of a flow shade, as a red wallpaper's is, or under 3 to 1 against the day and
+  card behind it. Then it, and the border it gives a shaded day, come from the first of tertiary,
+  secondary, their containers and the inverse surface that is 30 or more from every shade and 3 to
+  1 on the card; failing that the one with 3 to 1 that is farthest from the shades (dark red: the
+  tertiary, 26 away). The border cannot be 3 to 1 against every shade, which run from pale to deep,
+  so against them it has the colour distance. Each role's own "on" colour is used for the number.
+  The shades stay fixed. Decided by the maintainer on 23 Dec 2026, written 24 Dec 2026
+  (`sharkWeekColors` in `ui.theme`).
 - Standard Material text sizes, which also respect the phone's font-size setting.
 - Draws edge to edge and supports the back gesture preview, as current Android expects.
 - No navigation library: the app's shell remembers the selected tab, and Log its day. Back goes to

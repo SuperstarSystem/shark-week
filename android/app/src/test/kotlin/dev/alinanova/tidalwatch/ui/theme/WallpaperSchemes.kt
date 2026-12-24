@@ -48,6 +48,7 @@ internal fun wallpaperScheme(seed: Long, dark: Boolean): ColorScheme {
       onSurfaceVariant = color(tonal.onSurfaceVariant),
       inverseSurface = color(tonal.inverseSurface),
       inverseOnSurface = color(tonal.inverseOnSurface),
+      surfaceContainerLow = color(tonal.surfaceContainerLow),
       outline = color(tonal.outline),
       outlineVariant = color(tonal.outlineVariant),
   )
