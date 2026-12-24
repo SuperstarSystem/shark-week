@@ -113,15 +113,19 @@ suspend fun LogRepository.readOrNull(): History? =
 
 /**
  * These logs, for the screens: a [LogRepository.history] that fails says so, once, and gives
- * nothing more, so that the screen goes on showing what it has. [Failures.unread] is true until it
- * reads again. It is collected again after the next of [saves], and when a screen next starts to
- * watch it: nothing tries in a loop.
+ * nothing more, so that the screen goes on showing what it has. Where nothing has been read yet
+ * there is nothing to go on showing, and the screen says so in place of its content, with no
+ * snackbar as well. [Failures.unread] is true until it reads again. It is collected again after the
+ * next of [saves], and when a screen next starts to watch it: nothing tries in a loop.
  */
 fun LogRepository.tellingUnread(failures: Failures, saves: StateFlow<Int>): LogRepository {
   val logs = this
   return object : LogRepository by logs {
     override val history: Flow<History> = flow {
       var told = false
+      // Whether a read has worked: before that the screens have nothing to go on showing, and say
+      // the sentence in place of their content, so a snackbar would say it twice.
+      var shown = false
       var before = saves.value
 
       fun reading(again: Boolean) {
@@ -133,11 +137,14 @@ fun LogRepository.tellingUnread(failures: Failures, saves: StateFlow<Int>): LogR
         emitAll(
             logs.history
                 .onStart { before = saves.value }
-                .onEach { reading(again = true) }
+                .onEach {
+                  shown = true
+                  reading(again = true)
+                }
                 .retryWhen { cause, _ ->
                   // An Error is not a failed read, and goes on up.
                   if (cause !is Exception) return@retryWhen false
-                  if (!told) failures.say(Failure.READ)
+                  if (!told && shown) failures.say(Failure.READ)
                   reading(again = false)
                   saves.first { it != before }
                   true

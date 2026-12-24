@@ -148,7 +148,8 @@ loop, and the error is never written anywhere.
   (the logs have not been read since the app started, as with a note too big for one read of the
   database), the tabs are shown all the same, and Home, Log and History each show the sentence
   where their content would be, for as long as the read fails, not only for a few seconds as a
-  snackbar. Settings opens as usual, so that "Load a backup" or "Delete everything" can mend it.
+  snackbar (the sentence is not also said as a snackbar then: it would be twice on one screen).
+  Settings opens as usual, so that "Load a backup" or "Delete everything" can mend it.
   Both are saves, and a save makes the logs be read again: the content then takes the sentence's
   place at once, with no restart. Opening the app again with the same damage gives the same
   screens and the sentence again, never an empty screen. The tide behind them is the one of an

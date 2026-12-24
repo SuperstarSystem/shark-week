@@ -3,8 +3,10 @@ package dev.alinanova.tidalwatch
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,7 +20,6 @@ import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.HandModelsClient
-import dev.alinanova.tidalwatch.ui.common.Failure
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -118,8 +120,11 @@ class UnreadLogsActivityTest {
       tab(name).performClick()
       waitFor(SAD)
     }
-    // The failure is also said once, over the screen, and then gone; the sentence in place stays.
-    assertTrue(container.failures.waiting.value in listOf(null, Failure.READ))
+    // Nothing was ever shown, so the sentence is in place of the content and not also a snackbar.
+    assertNull(container.failures.waiting.value)
+    tab("Home").performClick()
+    waitFor(SAD)
+    compose.onAllNodesWithText(SAD).assertCountEquals(1)
     tab("Settings").performClick()
     compose.onNodeWithText("Delete everything").performScrollTo().assertExists()
   }

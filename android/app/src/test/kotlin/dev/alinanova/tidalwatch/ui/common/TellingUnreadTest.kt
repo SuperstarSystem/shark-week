@@ -48,6 +48,17 @@ class TellingUnreadTest {
   }
 
   @Test
+  fun `logs that were never read say it by the sentence in place, not as well as a snackbar`() =
+      runTest {
+        logs.broken.value = true
+        watch()
+
+        assertNull(failures.waiting.value)
+        assertEquals(true, failures.unread.first())
+        assertEquals(emptyList<History>(), seen)
+      }
+
+  @Test
   fun `it is read again after the next save, and a later failure is said again`() = runTest {
     watch()
     logs.broken.value = true
