@@ -55,13 +55,16 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
 
 ## Git
 
-- Sessions never push a tag, never start or approve the "Android release" workflow or a
-  deployment to the `release` environment, and never read or set its secrets. A release is
-  the maintainer's own act (`android/INSTALLING.md`). Nothing on GitHub stops a session
-  that pushes as the maintainer from doing these, so this rule is what does.
-- Sessions do not push. swarmd pushes `main` to `origin` after each merge (`[forge]` in
-  `.swarm.toml`), and a push to `main` goes live on the Pages site at once. Worker branches
-  are never pushed. The maintainer owns everything else on GitHub.
+- A release is a pull request into the protected branch `release`, and merging it is the
+  release (`android/INSTALLING.md`). When the maintainer asks for a release, a session may
+  raise the version on `main` and run `mise run release-pr <version>`, which creates the
+  branch `release-candidate/<version>` on GitHub and opens the pull request. A session
+  never merges or approves that pull request, never pushes to `release`, never pushes a
+  tag, and never reads or sets the secrets of the `release` environment. GitHub does not
+  stop a session that acts as the maintainer from merging, so this rule is what does.
+- Otherwise sessions do not push. swarmd pushes `main` to `origin` after each merge
+  (`[forge]` in `.swarm.toml`), and a push to `main` goes live on the Pages site at once.
+  Worker branches are never pushed. The maintainer owns everything else on GitHub.
 - `origin/main` moves underneath the Android work. Run `git fetch origin` before starting a
   job and before merging, and bring `origin/main` in with a merge. Never rebase or rewrite
   `main`.
