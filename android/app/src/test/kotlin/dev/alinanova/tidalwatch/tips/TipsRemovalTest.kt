@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.tips
 
 import dev.alinanova.tidalwatch.core.repo.ApiKeyStore
 import dev.alinanova.tidalwatch.core.tips.TipsState
+import dev.alinanova.tidalwatch.ui.common.Failure
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -110,6 +111,24 @@ class TipsRemovalTest {
     reply("Late.")
 
     assertGone(openedOn = null)
+  }
+
+  @Test
+  fun `a key that cannot be removed is said, and the other steps still run`() = bench {
+    withKey(tipsOnOpen = true).open()
+    reply("One.")
+    val stuck =
+        object : ApiKeyStore by keys {
+          override suspend fun remove() = throw IOException("stuck")
+        }
+    val failing = Tips(client, TipsStores(stuck, keys, store, logs, settings), day, writes, scope)
+
+    failing.removeKey()
+    settle()
+
+    assertEquals(Failure.SAVE, failures.waiting.value)
+    assertEquals("", kept().tips)
+    assertFalse(settings.settings.first().tipsOnOpen)
   }
 
   @Test

@@ -141,7 +141,8 @@ loop, and the error is never written anywhere.
   be hidden behind it, so it waits until that has gone. Nothing that fails while the app is away is
   kept, and nothing is said on the lock screen.
 - **Nothing is said** for work nobody asked for (the daily check, the automatic backup). Saving and
-  loading a backup, "Delete everything", the tips and the lock keep the words they have.
+  loading a backup, "Delete everything", the tips and the lock keep the words they have. Saving or
+  removing the key is a save like any other, and says the sentence for a save.
 
 ### Settings (DataStore)
 

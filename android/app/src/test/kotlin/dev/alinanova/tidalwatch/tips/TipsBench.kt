@@ -7,6 +7,7 @@ import dev.alinanova.tidalwatch.core.repo.FakeLogRepository
 import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.core.tips.TipsState
+import dev.alinanova.tidalwatch.ui.common.Failures
 import dev.alinanova.tidalwatch.ui.common.Writes
 import java.io.IOException
 import java.time.LocalDate
@@ -51,7 +52,8 @@ internal class TipsBench(private val test: TestScope) {
   val store = TipsStore(context, scope)
   val day = MutableStateFlow(TODAY)
   val client = HandClient()
-  val writes = Writes(scope)
+  val failures = Failures()
+  val writes = Writes(scope, failures)
   private val stores = TipsStores(keys, keys, store, logs, settings)
   val tips = Tips(client, stores, day, writes, scope)
   val modelsClient = HandModelsClient()
