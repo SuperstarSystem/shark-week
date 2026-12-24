@@ -17,7 +17,7 @@ private const val MEGABYTE = 1024 * 1024
 
 internal val LIMITS = TimeLimits(connect = 5.seconds, whole = 10.seconds)
 
-internal fun HttpTipsClient.ask(key: String = MARKER_KEY) = runBlocking {
+internal fun AnthropicTipsClient.ask(key: String = MARKER_KEY) = runBlocking {
   ask(key, TipsModel.OPUS, "made up")
 }
 
@@ -35,7 +35,7 @@ private fun TipsAnswer.webText(): String =
     }
 
 /** JSON as maps and lists, which can be compared. */
-private fun plain(json: Any): Any =
+internal fun plain(json: Any): Any =
     when (json) {
       is JSONObject -> json.keys().asSequence().associateWith { plain(json.get(it)) }
       is JSONArray -> List(json.length()) { plain(json.get(it)) }
@@ -44,7 +44,7 @@ private fun plain(json: Any): Any =
 
 /** What goes out and what each kind of answer is taken for, against request.json. */
 @RunWith(RobolectricTestRunner::class)
-class HttpTipsClientTest {
+class AnthropicTipsClientTest {
   private val golden =
       JSONObject(checkNotNull(javaClass.getResource("/golden/request.json")).readText())
 
@@ -52,7 +52,7 @@ class HttpTipsClientTest {
     it.send(response)
   }
       .use { server ->
-        val answer = HttpTipsClient.forTest(server.url, LIMITS).ask()
+        val answer = AnthropicTipsClient.forTest(server.url, LIMITS).ask()
         assertEquals(1, server.requests.size)
         assertFalse(answer.toString(), MARKER_KEY in answer.toString())
         answer
@@ -66,7 +66,7 @@ class HttpTipsClientTest {
 
     FakeServer().use { server ->
       runBlocking {
-        HttpTipsClient.forTest(server.url, LIMITS)
+        AnthropicTipsClient.forTest(server.url, LIMITS)
             .ask(MARKER_KEY, model, case.getString("userMessage"))
       }
 
@@ -76,7 +76,7 @@ class HttpTipsClientTest {
       val web = expected.getJSONObject("headers")
       val wanted =
           mapOf(
-              "content-type" to web.getString("content-type"),
+              "content-type" to "application/json",
               // Not the web app's x-api-key, which the documentation now calls a legacy header.
               "authorization" to "Bearer $MARKER_KEY",
               "anthropic-version" to web.getString("anthropic-version"),
@@ -86,10 +86,9 @@ class HttpTipsClientTest {
               "host" to "127.0.0.1:${server.url.port}",
               "content-length" to sent.body.encodeToByteArray().size.toString(),
           )
-      // The JVM's own HTTP adds these two to say "no caches"; Android's does not.
-      val got = sent.headers.filterNot { it.first == "cache-control" || it.first == "pragma" }
-      assertEquals(wanted, got.toMap())
-      assertEquals("a header sent twice: ${sent.headers}", wanted.size, got.size)
+      val got = sent.headers.toMap()
+      for ((name, value) in wanted) assertEquals(name, value, got[name])
+      assertEquals("a header sent twice: ${sent.headers}", got.size, sent.headers.size)
       assertEquals(plain(case.getJSONObject("body")), plain(JSONObject(sent.body)))
     }
   }
@@ -111,7 +110,7 @@ class HttpTipsClientTest {
   private fun askNobody(): TipsAnswer {
     val server = FakeServer()
     server.close()
-    return HttpTipsClient.forTest(server.url, LIMITS).ask()
+    return AnthropicTipsClient.forTest(server.url, LIMITS).ask()
   }
 
   @Test
@@ -123,7 +122,7 @@ class HttpTipsClientTest {
   fun `a connection dropped after the request is a failure, and is not tried again`() {
     FakeServer {}
         .use { server ->
-          val answer = HttpTipsClient.forTest(server.url, LIMITS).ask()
+          val answer = AnthropicTipsClient.forTest(server.url, LIMITS).ask()
 
           assertEquals(TipsAnswer.Failed(connection = true), answer)
           Thread.sleep(300)
@@ -178,7 +177,7 @@ class HttpTipsClientTest {
   @Test
   fun `a key that cannot be a header is refused without sending`() {
     FakeServer().use { server ->
-      val client = HttpTipsClient.forTest(server.url, LIMITS)
+      val client = AnthropicTipsClient.forTest(server.url, LIMITS)
 
       for (bad in listOf("$MARKER_KEY\nx: y", "$MARKER_KEY\r", "${MARKER_KEY}é", "a" + Char(0))) {
         assertEquals(TipsAnswer.WrongKey, client.ask(bad))
@@ -191,7 +190,7 @@ class HttpTipsClientTest {
 
   @Test
   fun `the app's own client goes to Anthropic over https only`() {
-    assertEquals("https://api.anthropic.com/v1/messages", HttpTipsClient().address.toString())
+    assertEquals("https://api.anthropic.com/v1/messages", AnthropicTipsClient().address.toString())
     anthropicOnly("https://api.anthropic.com:443/v1/messages")
     val refused =
         listOf(

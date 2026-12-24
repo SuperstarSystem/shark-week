@@ -117,7 +117,18 @@ tasks.named { it == "koverVerify" }.configureEach { dependsOn("koverVerifyDebug"
 // target stay on 17.
 val testLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 
-tasks.withType<Test>().configureEach { javaLauncher = testLauncher }
+tasks.withType<Test>().configureEach {
+  javaLauncher = testLauncher
+  // Anthropic's library takes its logging from this unless told otherwise: the tests run with it
+  // on,
+  // so that they show it is told.
+  environment("ANTHROPIC_LOG", "debug")
+  // A test compares the headers that leave with the table in this file.
+  inputs
+      .file(rootProject.file("CONSTRAINTS.md"))
+      .withPropertyName("constraints")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+}
 
 // The committed pictures of the screenshot tests. "mise run screenshots" records them again.
 roborazzi { outputDir = layout.projectDirectory.dir("src/test/screenshots") }
@@ -202,6 +213,9 @@ dependencies {
   implementation(libs.androidx.sqlite)
   implementation(libs.androidx.sqlite.framework)
   implementation(libs.androidx.work.runtime)
+  implementation(libs.anthropic.java.core)
+  implementation(libs.okhttp)
+  implementation(libs.okio)
   implementation(platform(libs.compose.bom))
   implementation(libs.compose.animation.core)
   implementation(libs.compose.foundation)

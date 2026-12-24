@@ -20,13 +20,13 @@ import org.junit.Test
 private const val WAIT_SECONDS = 5L
 
 /** Time limits and giving up, against a server that is slow or silent. */
-class HttpTipsClientTimingTest {
+class AnthropicTipsClientTimingTest {
   private val short = TimeLimits(connect = 5.seconds, whole = 1.seconds)
 
   private fun assertGivesUp(server: FakeServer) {
     val start = TimeSource.Monotonic.markNow()
 
-    val answer = HttpTipsClient.forTest(server.url, short).ask()
+    val answer = AnthropicTipsClient.forTest(server.url, short).ask()
 
     assertEquals(TipsAnswer.Failed(connection = true), answer)
     assertTrue("${start.elapsedNow()}", start.elapsedNow() < 4.seconds)
@@ -67,7 +67,7 @@ class HttpTipsClientTimingTest {
   fun `cancelling while waiting closes the connection`() {
     FakeServer { it.awaitClose() }
         .use { server ->
-          val client = HttpTipsClient.forTest(server.url, LIMITS)
+          val client = AnthropicTipsClient.forTest(server.url, LIMITS)
           val start = TimeSource.Monotonic.markNow()
           runBlocking {
             val asking = async(Dispatchers.IO) { client.ask(MARKER_KEY, TipsModel.OPUS, "x") }
@@ -86,14 +86,14 @@ class HttpTipsClientTimingTest {
    */
   private fun heldBeforeSending(
       limits: TimeLimits,
-      giveUp: suspend (client: HttpTipsClient, held: CountDownLatch) -> Unit,
+      giveUp: suspend (client: AnthropicTipsClient, held: CountDownLatch) -> Unit,
   ) {
     val held = CountDownLatch(1)
     val release = CountDownLatch(1)
     val threads = Executors.newCachedThreadPool()
     FakeServer().use { server ->
       val client =
-          HttpTipsClient.forTest(server.url, limits, threads.asCoroutineDispatcher()) {
+          AnthropicTipsClient.forTest(server.url, limits, threads.asCoroutineDispatcher()) {
             held.countDown()
             release.await(WAIT_SECONDS, TimeUnit.SECONDS)
           }

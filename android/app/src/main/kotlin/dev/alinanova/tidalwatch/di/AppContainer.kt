@@ -21,7 +21,7 @@ import dev.alinanova.tidalwatch.keys.KeystoreSecretKeys
 import dev.alinanova.tidalwatch.keys.SecretKeys
 import dev.alinanova.tidalwatch.remind.ReminderSources
 import dev.alinanova.tidalwatch.remind.Reminders
-import dev.alinanova.tidalwatch.tips.HttpTipsClient
+import dev.alinanova.tidalwatch.tips.AnthropicTipsClient
 import dev.alinanova.tidalwatch.tips.Tips
 import dev.alinanova.tidalwatch.tips.TipsClient
 import dev.alinanova.tidalwatch.tips.TipsStore
@@ -55,7 +55,7 @@ class AppContainer
 internal constructor(
     context: Context,
     secretKeys: SecretKeys = KeystoreSecretKeys(),
-    tipsClient: TipsClient = HttpTipsClient(),
+    tipsClient: TipsClient = AnthropicTipsClient(),
     reminderSources: ReminderSources = ReminderSources(context),
 ) {
   internal val app: Context = context.applicationContext
