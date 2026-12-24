@@ -3,6 +3,7 @@
      for Polish, which has more plural forms than English. A word is the English one after a "ż", so
      that a test can tell which language it reads. The content rules hold here too. -->
 <resources>
+    <string name="words_language" translatable="false">pl</string>
     <string name="symptom_cramps">żcramps</string>
     <string name="symptom_bloating">żbloating</string>
     <string name="symptom_back_pain">żback pain</string>

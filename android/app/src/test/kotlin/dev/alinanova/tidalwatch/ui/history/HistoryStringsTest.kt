@@ -2,7 +2,7 @@ package dev.alinanova.tidalwatch.ui.history
 
 import android.content.Context
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.ui.common.englishPlural
+import dev.alinanova.tidalwatch.ui.common.plural
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
@@ -28,24 +28,24 @@ class HistoryStringsTest {
 
   @Test
   fun `how long it lasted`() {
-    assertEquals(days, counts.map { words.englishPlural(R.plurals.history_length, it, it) })
+    assertEquals(days, counts.map { words.plural(R.plurals.history_length, it, it) })
   }
 
   @Test
   fun `how long after the one before`() {
     assertEquals(
         days.map { "$it after the one before" },
-        counts.map { words.englishPlural(R.plurals.history_after, it, it) },
+        counts.map { words.plural(R.plurals.history_after, it, it) },
     )
   }
 
   @Test
   @Config(qualifiers = "ja")
   fun `one day is one day on a phone in a language with a single form`() {
-    assertEquals("1 day", words.englishPlural(R.plurals.history_length, 1, 1))
+    assertEquals("1 day", words.plural(R.plurals.history_length, 1, 1))
     assertEquals(
         "1 day after the one before",
-        words.englishPlural(R.plurals.history_after, 1, 1),
+        words.plural(R.plurals.history_after, 1, 1),
     )
   }
 

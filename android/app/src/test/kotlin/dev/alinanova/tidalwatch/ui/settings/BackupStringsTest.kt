@@ -2,7 +2,7 @@ package dev.alinanova.tidalwatch.ui.settings
 
 import android.content.Context
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.ui.common.englishPlural
+import dev.alinanova.tidalwatch.ui.common.plural
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +25,7 @@ class BackupStringsTest {
   private fun check(plural: Int, one: String, several: String) =
       assertEquals(
           listOf(one, several),
-          listOf(1, 2).map { words.englishPlural(plural, it, it) },
+          listOf(1, 2).map { words.plural(plural, it, it) },
       )
 
   @Test

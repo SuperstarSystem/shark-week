@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
-import dev.alinanova.tidalwatch.ui.common.englishPluralResource
 import dev.alinanova.tidalwatch.ui.common.niceDate
+import dev.alinanova.tidalwatch.ui.common.pluralWords
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 
 /** The web app's "Past shark weeks" card. */
@@ -78,10 +78,10 @@ private fun PastRow(week: PastSharkWeek, onClick: () -> Unit) {
       week.end?.let { stringResource(R.string.history_range, start, niceDate(it).unbroken()) }
           ?: start
   val gap =
-      week.daysAfterPrevious?.let { englishPluralResource(R.plurals.history_after, it, it) }
+      week.daysAfterPrevious?.let { pluralWords(R.plurals.history_after, it, it) }
           ?: stringResource(R.string.history_first)
   val length =
-      week.length?.let { englishPluralResource(R.plurals.history_length, it, it) }
+      week.length?.let { pluralWords(R.plurals.history_length, it, it) }
           ?: stringResource(R.string.history_no_length)
   FlowRow(
       Modifier.fillMaxWidth()

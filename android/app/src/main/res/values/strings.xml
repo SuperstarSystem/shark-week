@@ -24,6 +24,8 @@
     <string name="ask_edit_intro">Change the days, or remove it if it was a mistake.</string>
     <string name="ask_started_title">Did shark week start? 🦈</string>
     <string name="ask_started_intro">You logged %1$s. Want to count this as the start? You can change the day.</string>
+    <!-- Home's headline during shark week. %1$s is which day it is, counted from 1: the number of
+         this day, not a number of days, so there are no plural forms. -->
     <string name="status_active">Shark week day %1$s</string>
     <string name="status_active_sub">Started %1$s.</string>
     <string name="status_long_ago">Not sure about the next one yet.</string>
@@ -32,7 +34,12 @@
         <item quantity="one">About %1$d day until the next shark week</item>
         <item quantity="other">About %1$d days until the next shark week</item>
     </plurals>
-    <string name="status_ahead_sub">(maybe %1$s–%2$s days). Only a guess from what you have logged.</string>
+    <!-- Home, under "About %1$d days until the next shark week": the range of the guess. %1$s is the
+         fewest days, %2$s the most. The form follows %2$s, the most. -->
+    <plurals name="status_ahead_sub">
+        <item quantity="one">(maybe %1$s–%2$s days). Only a guess from what you have logged.</item>
+        <item quantity="other">(maybe %1$s–%2$s days). Only a guess from what you have logged.</item>
+    </plurals>
     <string name="status_today">Shark week might start today</string>
     <string name="status_today_sub">Only a guess. Log it when it really starts.</string>
     <string name="status_late">A little later than the guess</string>
@@ -134,7 +141,9 @@
     <string name="ask_load_title">Load this backup?</string>
     <!-- Under that title: loading replaces the logs and settings, it does not add to them. -->
     <string name="ask_load_intro">It replaces what is on this phone now.</string>
-    <!-- What the chosen file holds. %1$s is backup_shark_weeks, %2$s is backup_logged_days. -->
+    <!-- What the chosen file holds. %1$s is backup_shark_weeks, %2$s is backup_logged_days: each is a
+         count with its word, in its own plural form. They are used nowhere else, so give them the
+         grammatical form this sentence needs. -->
     <string name="ask_load_holds">It holds %1$s and %2$s.</string>
     <!-- Part of ask_load_holds: how many times shark week is in the file. -->
     <plurals name="backup_shark_weeks">
@@ -280,8 +289,11 @@
     </plurals>
     <!-- On the lock screen: the wait after wrong PINs is over. -->
     <string name="lock_try_again_now">You can try again now.</string>
-    <!-- On the lock screen: OK was tapped with too few digits. -->
-    <string name="lock_too_short">The PIN has at least 4 digits.</string>
+    <!-- On the lock screen: OK was tapped with too few digits. %1$d is the fewest a PIN may have. -->
+    <plurals name="lock_too_short">
+        <item quantity="one">The PIN has at least %1$d digit.</item>
+        <item quantity="other">The PIN has at least %1$d digits.</item>
+    </plurals>
     <!-- On the lock screen: the phone failed while checking the PIN, which counts as no try. -->
     <string name="lock_not_checked">The PIN could not be checked just now. Try again.</string>
     <!-- On the lock screen: fingerprint or face failed or was cancelled. "The button" is "Use fingerprint or face". -->
@@ -294,7 +306,7 @@
     <string name="button_forgot_pin">Forgot PIN?</string>
     <!-- Button on the lock screen when there is no PIN, only fingerprint or face. -->
     <string name="button_cannot_unlock">Can\'t unlock?</string>
-    <!-- After "Forgot PIN?". Followed by the sentences of lock_way_back. -->
+    <!-- After "Forgot PIN?". Followed by the sentences of lock_way_back: see lock_explanation. -->
     <string name="lock_forgot_explain">A PIN cannot be recovered, not even by the app.</string>
     <!-- After "Forgot PIN?" and after "Can't unlock?", following their first sentence. -->
     <string name="lock_way_back">The only way back in is to delete everything on this phone and start over. After that you can load a backup, if you saved one.</string>
@@ -302,6 +314,12 @@
     <string name="lock_forgot_biometric">You can also open the app with your fingerprint or face and set a new PIN in Settings.</string>
     <!-- After "Can't unlock?". Followed by the sentences of lock_way_back. -->
     <string name="lock_cannot_unlock">The app cannot unlock for you without your fingerprint, your face or your phone\'s screen lock.</string>
+    <!-- The explanation after "Forgot PIN?" or "Can't unlock?". %1$s and %2$s are whole sentences:
+         lock_forgot_explain or lock_cannot_unlock, then lock_way_back. Only what goes between them
+         is to be translated. -->
+    <string name="lock_explanation">%1$s %2$s</string>
+    <!-- The same with a third whole sentence, %3$s: lock_forgot_biometric. -->
+    <string name="lock_explanation_and_more">%1$s %2$s %3$s</string>
     <!-- Button: close the explanation and go back to the lock screen. -->
     <string name="button_keep_trying">Keep trying</string>
     <!-- Button: asks for confirmation before everything on the phone is deleted. -->
@@ -334,8 +352,12 @@
     <string name="app_lock_current_intro">It is asked for before the lock is changed.</string>
     <!-- Heading of the sheet where a new PIN is typed. -->
     <string name="app_lock_new_title">Choose a PIN</string>
-    <!-- Under "Choose a PIN". "OK" is the key of the number pad. -->
-    <string name="app_lock_new_intro">Type 4 to 8 digits, then tap OK.</string>
+    <!-- Under "Choose a PIN". "OK" is the key of the number pad. %1$d is the fewest digits, %2$d the
+         most. The form follows %2$d, the most. -->
+    <plurals name="app_lock_new_intro">
+        <item quantity="one">Type %1$d to %2$d digit, then tap OK.</item>
+        <item quantity="other">Type %1$d to %2$d digits, then tap OK.</item>
+    </plurals>
     <!-- Heading of the sheet where the new PIN is typed a second time. -->
     <string name="app_lock_again_title">Type it again</string>
     <!-- Under "Type it again". -->

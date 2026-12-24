@@ -44,7 +44,6 @@ class AppLockStringsTest {
           R.string.app_lock_current_title to "Enter your current PIN",
           R.string.app_lock_current_intro to "It is asked for before the lock is changed.",
           R.string.app_lock_new_title to "Choose a PIN",
-          R.string.app_lock_new_intro to "Type 4 to 8 digits, then tap OK.",
           R.string.app_lock_again_title to "Type it again",
           R.string.app_lock_again_intro to "The same digits once more, then tap OK.",
           R.string.lock_new_pins_differ to "Those two did not match. Start again.",

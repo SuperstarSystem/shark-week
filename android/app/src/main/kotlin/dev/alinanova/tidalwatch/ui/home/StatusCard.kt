@@ -15,8 +15,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.ui.common.englishPluralResource
 import dev.alinanova.tidalwatch.ui.common.niceDate
+import dev.alinanova.tidalwatch.ui.common.pluralWords
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.words.Message
 import dev.alinanova.tidalwatch.words.ReminderKind
@@ -41,7 +41,7 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
       Sub(sub)
       state.hintBefore?.let {
         Sub(
-            englishPluralResource(
+            pluralWords(
                 R.plurals.hint_before,
                 it.offset,
                 symptomLabel(it.name),
@@ -71,9 +71,10 @@ private fun words(status: HomeStatus): Pair<String, String> =
           stringResource(R.string.status_active, status.day.toString()) to
               stringResource(R.string.status_active_sub, niceDate(status.started))
       is HomeStatus.Ahead ->
-          englishPluralResource(R.plurals.status_ahead, status.days, status.days) to
-              stringResource(
-                  R.string.status_ahead_sub,
+          pluralWords(R.plurals.status_ahead, status.days, status.days) to
+              pluralWords(
+                  R.plurals.status_ahead_sub,
+                  status.high,
                   status.low.toString(),
                   status.high.toString(),
               )
