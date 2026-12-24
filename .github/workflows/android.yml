@@ -42,19 +42,20 @@ jobs:
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
 
-      # A pull request into "release" is a release: a version that was not raised is red here,
-      # before the pull request can be merged.
-      - name: Check the release version
-        if: github.base_ref == 'release'
-        working-directory: android
-        run: mise exec -- ./gradlew :app:checkReleaseVersion
-
       # Keeps Gradle's downloads between runs, as a refused download from Maven Central fails a run.
       # "basic" is the action's open-source (MIT) cache; the default one is not. Only main saves.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # A pull request into "release" is a release: a version that was not raised is red here,
+      # before the pull request can be merged. After setup-gradle, which skips restoring the cache
+      # once Gradle's own caches exist, so Gradle must not have run before it.
+      - name: Check the release version
+        if: github.base_ref == 'release'
+        working-directory: android
+        run: mise exec -- ./gradlew :app:checkReleaseVersion
 
       - run: mise run check
 

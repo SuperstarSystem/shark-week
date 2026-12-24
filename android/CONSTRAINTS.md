@@ -246,15 +246,23 @@ permission back first.
 
 - **Versions.** `appVersion` in `app/build.gradle.kts` is the one place a version is set, as
   MAJOR.MINOR.PATCH; `versionCode` is major × 10,000 + minor × 100 + patch. Another form, a leading
-  zero, a minor or patch over 99, or 0.0.0 fails the build. `:app:checkReleaseTag
-  -PreleaseTag=vX.Y.Z` fails unless the tag is this version's and its code is above that of every
-  other `v*` tag in the repository. `VersionTest` holds both.
+  zero, a minor or patch over 99, or 0.0.0 fails the build. `:app:checkReleaseVersion` fails unless the
+  version is above every `v*` tag and its own tag does not exist. Below 1.0.0 a release is a
+  pre-release titled "Tidal Watch X.Y.Z (alpha)". `-PreleaseOutput=<file>` appends the version, the
+  tag, whether it is a pre-release and the title, for the workflow. It runs in the release workflow and
+  on every pull request into `release`. `VersionTest` holds both.
 - **Keep rules.** `KeepRulesTest` reads every `src/*/keepRules`: each rule has a comment directly
   above it, none keeps every class, and none switches off shrinking or silences every warning.
 - **Workflows.** `WorkflowsTest` reads `.github/workflows`: every action is pinned to a commit with
   its version; in the release workflow only the `sign` job reads secrets (only into environment
   variables), may write and uses the `release` environment; no step prints a secret or traces its
-  shell; the job that builds restores no cache; no other workflow reads secrets.
+  shell; the job that builds restores no cache; no other workflow reads secrets. The release workflow
+  starts only on a push to `release`, and its concurrency never cancels a run that has started. The
+  `sign` job compares the signing certificate's SHA-256 with a constant. The notes reach `gh` as a file
+  (`--notes-file`, never `--notes`), and no `run:` script holds a `${{ }}` expression. Only the `sign`
+  job has `pull-requests`, and only to read. `android.yml` has no `paths` filter on `pull_request`, so
+  its check reports on every pull request, and it runs the version check, after `setup-gradle`, on a
+  pull request into `release`.
 
 ## The shrunk build
 

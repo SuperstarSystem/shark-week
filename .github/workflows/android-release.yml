@@ -189,8 +189,9 @@ jobs:
           cd "$RUNNER_TEMP/release"
           sha256sum "tidal-watch-$VERSION.apk" > "tidal-watch-$VERSION.apk.sha256"
 
-      # The notes are the body of the release pull request, which was merged as this commit. The
-      # text goes by file only, never through the workflow's expressions or a command line.
+      # The notes are the body of the release pull request, which was merged as this commit, less
+      # its HTML comments: what is only for the reviewer. The text goes by file only, never
+      # through the workflow's expressions or a command line.
       - name: Write the release notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -226,3 +227,10 @@ jobs:
           fi
           # This makes the tag, at the commit that was built.
           gh release create "$TAG" "$apk" "$apk.sha256" "${args[@]}"
+          # Someone may have made the tag between the check above and the create: then the release
+          # sits on another commit. An API error fails the step too.
+          tagged="$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq .object.sha)"
+          if [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::The tag $TAG does not point at the commit that was built. Delete the release and the tag, and look into how that came about."
+            exit 1
+          fi

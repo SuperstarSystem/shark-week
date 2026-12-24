@@ -17,9 +17,10 @@ fail() {
   exit 1
 }
 
-# MAJOR.MINOR.PATCH, no leading zeros, minor and patch up to 99, above 0.0.0.
+# MAJOR.MINOR.PATCH, no leading zeros, major up to 99999 (as in Versions.codeOf), minor and patch
+# up to 99, above 0.0.0.
 valid_version() {
-  [[ "$1" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || return 1
+  [[ "$1" =~ ^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || return 1
   [[ "$1" != "0.0.0" ]]
 }
 
@@ -37,7 +38,7 @@ valid_version "$version" || fail "'$version' is not a version. $usage"
 number="$(number_of "$version")"
 branch="release-candidate/$version"
 
-# 2. Bring in main, release and the tags.
+# 2. Bring in main and release. The tags are not fetched: step 4 reads them with ls-remote.
 git fetch --quiet origin main release || fail "could not fetch main and release from origin."
 
 # 3. The version on origin/main must be the one asked for.
@@ -63,12 +64,11 @@ done <<<"$tags"
 [ -z "$(git ls-remote --heads origin "refs/heads/$branch")" ] ||
   fail "the branch $branch exists on origin already; remove it or open its pull request by hand."
 
-# 7. The repository, as GitHub names it (RELEASE_PR_REPO is for the tests). Needed by step 6.
-repo="${RELEASE_PR_REPO:-}"
-[ -n "$repo" ] || repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+# 6. The repository, as GitHub names it.
+repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 [ -n "$repo" ] || fail "could not find the name of the repository."
 
-# 6. No other pull request into release may be open.
+# 7. No other pull request into release may be open.
 open_prs="$(gh pr list --repo "$repo" --base release --state open --json number,url \
   --jq '.[] | "#\(.number) \(.url)"')"
 [ -z "$open_prs" ] ||
@@ -80,24 +80,40 @@ gh api --method POST "repos/$repo/git/refs" \
   -f ref="refs/heads/$branch" -f sha="$sha" >/dev/null ||
   fail "could not create the branch $branch."
 
-# 9. The pull request text.
+# 9. The pull request text. Its visible part is what the release notes become: the workflow
+# removes the HTML comment, which holds what is only for the reviewer.
 body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
 if [[ "$version" == 0.* ]]; then
-  kind="an alpha, published as a pre-release"
+  summary="Tidal Watch $version, an alpha for trying out."
 else
-  kind="a release"
+  summary="Tidal Watch $version."
 fi
+# Three dots: what merging origin/main into release would change, not what release has besides.
+workflows="$(git diff --name-only origin/release...origin/main -- .github)"
 {
-  echo "Merging this pull request publishes Tidal Watch $version, $kind."
+  echo "$summary"
   echo
   echo "## What is in it"
   echo
   git log --first-parent --reverse --format=%s origin/release..origin/main |
     sed -n 's/^Merge \(ALI-[0-9][0-9]*\): /- \1: /p'
   echo
-  echo "<!-- This text becomes the release notes users read. Edit it into plain words for users,"
-  echo "and keep to the product's wording rules (HANDOFF.md section 2) before merging. -->"
+  echo "<!--"
+  echo "For the reviewer. This comment is removed from the release notes."
+  echo
+  echo "Merging this pull request publishes Tidal Watch $version."
+  echo "The text above becomes the release notes users read: edit it into plain words for users,"
+  echo "and keep to the product's wording rules (HANDOFF.md section 2) before merging."
+  echo
+  echo "Files under .github/ changed since the last release:"
+  if [ -n "$workflows" ]; then
+    sed 's/^/- /' <<<"$workflows"
+  else
+    echo "none"
+  fi
+  echo "Read any workflow change first: it runs with the release, on the branch release."
+  echo "-->"
 } >"$body"
 
 # 10. Open the pull request.

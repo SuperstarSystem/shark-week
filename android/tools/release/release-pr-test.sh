@@ -111,7 +111,7 @@ setup 0.2.0
 run
 check_refusal "no argument" "usage"
 
-for bad in 1.0 01.0.0 v1.0.0 0.0.0 1.100.0; do
+for bad in 1.0 01.0.0 v1.0.0 0.0.0 1.100.0 100000.0.0; do
   setup 0.2.0
   run "$bad"
   check_refusal "malformed version $bad" "usage"
@@ -146,6 +146,10 @@ setup 0.2.0
 echo "#4 https://example.invalid/Owner/repo/pull/4" >"$case_dir/open-prs"
 run 0.2.0
 check_refusal "another pull request into release is open" "pull/4"
+# The fake answers whatever the arguments are, so the log must show what was asked.
+ok=1
+grep -q 'pr list .*--base release --state open' "$case_dir/gh.log" || ok=0
+report "the open pull requests asked for are those into release" "$ok"
 
 # --- Success ---
 
@@ -155,6 +159,11 @@ merge_commit "Merge ALI-101: first plan"
 merge_commit "Merge main into ALI-102"
 merge_commit "Merge remote-tracking branch 'origin/main' into x"
 merge_commit "Merge ALI-102: second plan, with: a colon"
+mkdir -p "$case_dir/work/.github/workflows"
+echo "name: x" >"$case_dir/work/.github/workflows/x.yml"
+git -C "$case_dir/work" add .
+git -C "$case_dir/work" commit -q -m "a workflow change"
+git -C "$case_dir/work" push -q origin main
 sha="$(git -C "$case_dir/work" rev-parse origin/main)"
 run 0.2.0
 ok=1
@@ -165,22 +174,30 @@ grep -q "api --method POST repos/Owner/repo/git/refs -f ref=refs/heads/release-c
 [ "$(grep -c 'pr create' "$case_dir/gh.log")" -eq 1 ] || ok=0
 grep -q 'pr create --repo Owner/repo --base release --head release-candidate/0.2.0 --title Release 0.2.0' "$case_dir/gh.log" || ok=0
 body="$case_dir/body.md"
-[ "$(grep -c '^- ' "$body")" -eq 2 ] || ok=0
-[ "$(grep '^- ' "$body" | head -n 1)" = "- ALI-101: first plan" ] || ok=0
-[ "$(grep '^- ' "$body" | tail -n 1)" = "- ALI-102: second plan, with: a colon" ] || ok=0
+[ "$(grep -c '^- ALI-' "$body")" -eq 2 ] || ok=0
+[ "$(grep '^- ALI-' "$body" | head -n 1)" = "- ALI-101: first plan" ] || ok=0
+[ "$(grep '^- ALI-' "$body" | tail -n 1)" = "- ALI-102: second plan, with: a colon" ] || ok=0
 grep -q "Merge main\|remote-tracking" "$body" && ok=0
-grep -q "alpha, published as a pre-release" "$body" || ok=0
-grep -q "release notes" "$body" || ok=0
-report "success for 0.2.0 (branch, pull request, notes, alpha)" "$ok"
+[ "$(head -n 1 "$body")" = "Tidal Watch 0.2.0, an alpha for trying out." ] || ok=0
+# What is only for the reviewer is inside the one comment, which is the end of the text.
+[ "$(grep -c '^<!--' "$body")" -eq 1 ] || ok=0
+[ "$(tail -n 1 "$body")" = "-->" ] || ok=0
+visible="$(perl -0pe 's/<!--.*?-->//gs' "$body")"
+grep -q "publishes\|release notes\|workflow" <<<"$visible" && ok=0
+sed -n '/^<!--/,$p' "$body" | grep -q "publishes Tidal Watch 0.2.0" || ok=0
+sed -n '/^<!--/,$p' "$body" | grep -q "release notes users read" || ok=0
+sed -n '/^<!--/,$p' "$body" | grep -qx -- "- .github/workflows/x.yml" || ok=0
+report "success for 0.2.0 (branch, pull request, notes, alpha, workflow list)" "$ok"
 
 setup 1.0.0
 merge_commit "Merge ALI-9: a plan"
 run 1.0.0
 ok=1
 [ "$status" -eq 0 ] || ok=0
-grep -q "Tidal Watch 1.0.0" "$case_dir/body.md" || ok=0
+[ "$(head -n 1 "$case_dir/body.md")" = "Tidal Watch 1.0.0." ] || ok=0
 grep -q "alpha\|pre-release" "$case_dir/body.md" && ok=0
-report "success for 1.0.0 (not an alpha)" "$ok"
+sed -n '/^<!--/,$p' "$case_dir/body.md" | grep -qx "none" || ok=0
+report "success for 1.0.0 (not an alpha, no workflow change)" "$ok"
 
 # --- The pull request fails after the branch was made ---
 

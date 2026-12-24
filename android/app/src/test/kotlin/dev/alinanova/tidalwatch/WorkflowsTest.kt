@@ -147,13 +147,17 @@ class WorkflowsTest {
         android.dropWhile { it != "on:" }.drop(1).takeWhile { it.isEmpty() || it.startsWith(" ") }
     val pullRequest =
         on.dropWhile { it != "  pull_request:" }.drop(1).takeWhile { it.startsWith("    ") }
-    val step =
-        jobsOf(android).getValue("check").dropWhile { "name: Check the release version" !in it }
+    val check = jobsOf(android).getValue("check")
+    val start = check.indexOfFirst { "name: Check the release version" in it }
+    val step = check.drop(start).drop(1).takeWhile { !it.trimStart().startsWith("- ") }
 
     assertTrue("  pull_request:" in on)
     assertEquals(emptyList<String>(), pullRequest)
-    assertEquals("        if: github.base_ref == 'release'", step[1])
-    assertTrue("checkReleaseVersion" in step[3])
+    assertTrue(start >= 0)
+    assertTrue("        if: github.base_ref == 'release'" in step)
+    assertTrue(step.any { "checkReleaseVersion" in it })
+    // Gradle's cache is restored before Gradle first runs: setup-gradle skips it otherwise.
+    assertTrue(check.indexOfFirst { "gradle/actions/setup-gradle@" in it } in 0 until start)
   }
 
   /** The lines of every script: a "run: |" block by its indentation, and a one-line "run:". */

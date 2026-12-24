@@ -117,8 +117,9 @@ the maintainer's own merge is the gate.
 
 Only the two collaborators. On a public repository anyone can open a pull request into any branch, and
 no rule can forbid that for one branch. But merging needs write access, which only the two collaborators
-have, so a stranger's pull request into `release` can only sit there. Its runs of `android.yml` get no
-secrets, because the environment allows only the branch `release`.
+have, so a stranger's pull request into `release` can only sit there. It gets no secrets, for three
+reasons: GitHub gives runs of pull requests from forks no secrets; `android.yml` names no environment;
+and the environment `release` admits only the branch `release`, which a pull request's merge ref is not.
 
 GitHub's ruleset documentation (read on 24 December 2026) lets a bypass list name roles, teams and apps,
 not people, and "Restrict updates" limits pushes, not who merges. So on a repository owned by a user,
@@ -140,20 +141,24 @@ pull request into `release` is open.
    `:app:checkReleaseVersion`, so a version that was not raised is red before the pull request can be
    merged.
 4. The maintainer reviews and merges it, with a merge commit. What to look at, in this order:
-   1. Any change to `.github/workflows/android-release.yml`. A run on `release` uses the workflow file as
-      it is on `release`, which is the merged pull request's own copy. So a change to the release
-      workflow is reviewed in the pull request that first uses it.
+   1. Any change under `.github/`, and to `WorkflowsTest.kt`, the test that guards it. A run on `release`
+      uses the workflow files as they are on `release`, which are the merged pull request's own copies,
+      and any workflow can name the environment `release` and reach the key on a push to `release`, not
+      only `android-release.yml`. So a workflow change is reviewed in the pull request that first uses
+      it. The pull request's text lists the `.github` files changed since the last release.
    2. That `check` is green.
    3. The version.
-   4. The pull request's text. It becomes the release notes that users read, so edit it into plain words
-      for users. The wording rules in `HANDOFF.md` section 2 apply: "shark week", and nothing from the
-      never-show list.
+   4. The pull request's text. Its visible part becomes the release notes that users read, so edit it
+      into plain words for users. The wording rules in `HANDOFF.md` section 2 apply: "shark week", and
+      nothing from the never-show list. What is only for the reviewer is in an HTML comment at the end,
+      which the workflow removes from the release notes.
 5. The merge pushes to `release` and starts "Android release". The job `build` has no secrets and no
    cache: it checks the version, runs `mise run check` and builds the unsigned APK. The job `sign` runs
    in the `release` environment and none of the project's code. It signs with `apksigner`, verifies the
    signature, refuses unless the certificate is the release key's, writes the SHA-256 file, and copies
    the pull request's text into the release notes, followed by a line on how to install. It then makes
-   the tag `v0.1.0` at the built commit and the GitHub release in one `gh release create`. Below 1.0.0
+   the tag `v0.1.0` at the built commit and the GitHub release in one `gh release create`, and then
+   reads the tag back: the run fails unless the tag points at the commit it built. Below 1.0.0
    the release is a pre-release titled "Tidal Watch 0.1.0 (alpha)"; from 1.0.0 it is a normal release.
    The version and the tag never carry `-alpha`. A few minutes after the merge, the signed APK is on the
    release.
@@ -166,6 +171,13 @@ trigger back.
 If it fails before it publishes, run the failed jobs again from the run's page: that is safe. After it
 has published, a run again fails on the tag that exists, as it should. A new release needs a higher
 version, so go back to step 1.
+
+To abandon a release that failed, delete its run (`gh run delete <id>`), so nobody can run it again
+later. That version then needs a new pull request, or is skipped.
+
+After it publishes, the workflow reads the tag back. If it does not point at the commit that was built
+(someone made the tag between the check and the release), the run fails with an error and the release
+sits on another commit: delete the release and the tag, and look into how that came about.
 
 ### Google's developer verification
 
