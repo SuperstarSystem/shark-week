@@ -290,15 +290,41 @@
         <item quantity="one">The end of %1$d shark week could not be read and was left out.</item>
         <item quantity="other">The ends of %1$d shark weeks could not be read and were left out.</item>
     </plurals>
+    <!-- After a load: shark weeks the file listed more than once, with different last days. -->
+    <plurals name="backup_double_starts">
+        <item quantity="one">%1$d shark week was in the file more than once. Only the last entry was kept.</item>
+        <item quantity="other">%1$d shark weeks were in the file more than once. Only the last entry for each was kept.</item>
+    </plurals>
+    <!-- After a load: days the file listed more than once, with different things logged. -->
+    <plurals name="backup_double_days">
+        <item quantity="one">%1$d day was in the file more than once. Only the last entry was kept.</item>
+        <item quantity="other">%1$d days were in the file more than once. Only the last entry for each was kept.</item>
+    </plurals>
     <!-- After a load: days that are there, but without how heavy the flow was. -->
     <plurals name="backup_unknown_flows">
         <item quantity="one">The flow of %1$d day could not be read and was left out.</item>
         <item quantity="other">The flow of %1$d days could not be read and was left out.</item>
     </plurals>
+    <!-- After a load: days that are there, but without some or all of their symptoms. -->
+    <plurals name="backup_bad_symptoms">
+        <item quantity="one">Some symptoms of %1$d day could not be read and were left out.</item>
+        <item quantity="other">Some symptoms of %1$d days could not be read and were left out.</item>
+    </plurals>
+    <!-- After a load: days that are there, but without their note. -->
+    <plurals name="backup_bad_notes">
+        <item quantity="one">The note of %1$d day could not be read and was left out.</item>
+        <item quantity="other">The notes of %1$d days could not be read and were left out.</item>
+    </plurals>
     <!-- After a load: days that are there, but whose note was too long, so its end was cut off. -->
     <plurals name="backup_long_notes">
         <item quantity="one">%1$d note was longer than the app keeps and was shortened.</item>
         <item quantity="other">%1$d notes were longer than the app keeps and were shortened.</item>
+    </plurals>
+    <!-- After a load: the user's answers that a day did not begin a shark week ("Not yet"), which
+         could not be read, so the app may ask about that day again. -->
+    <plurals name="backup_bad_not_starts">
+        <item quantity="one">%1$d answer that a day did not start a shark week could not be read and was left out.</item>
+        <item quantity="other">%1$d answers that a day did not start a shark week could not be read and were left out.</item>
     </plurals>
     <!-- After a load: settings in the file that made no sense, so the app's defaults are used. -->
     <plurals name="backup_bad_settings">

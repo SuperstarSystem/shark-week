@@ -124,7 +124,12 @@ private fun wordsOf(kind: BackupNote.Kind) =
       BackupNote.Kind.BAD_START -> R.plurals.backup_bad_starts
       BackupNote.Kind.BAD_DAY -> R.plurals.backup_bad_days
       BackupNote.Kind.BAD_END -> R.plurals.backup_bad_ends
+      BackupNote.Kind.DOUBLE_START -> R.plurals.backup_double_starts
+      BackupNote.Kind.DOUBLE_DAY -> R.plurals.backup_double_days
       BackupNote.Kind.UNKNOWN_FLOW -> R.plurals.backup_unknown_flows
+      BackupNote.Kind.BAD_SYMPTOMS -> R.plurals.backup_bad_symptoms
+      BackupNote.Kind.BAD_NOTE -> R.plurals.backup_bad_notes
       BackupNote.Kind.LONG_NOTE -> R.plurals.backup_long_notes
+      BackupNote.Kind.BAD_NOT_START -> R.plurals.backup_bad_not_starts
       BackupNote.Kind.BAD_SETTING -> R.plurals.backup_bad_settings
     }

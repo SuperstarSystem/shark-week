@@ -536,6 +536,17 @@ the words, its never-show list and a run of the checks, with no change to the co
   unknown flow word, a setting of the wrong kind) is dropped or set to its default, the rest is
   loaded, and the app is told what and how many. A date is never guessed. A note over the longest
   one (section 4) is shortened and counted.
+  - **Counted** (decided 24 Dec 2026 under the maintainer's "go with your recommendations", open to
+    review later), since loading replaces everything: a day without its flow word, without some or
+    all of its symptoms, or without its note because it is no text; a date in `notStart` that is no
+    date; and a day or a shark week listed more than once with entries that differ, of which the
+    last is kept. A day of which nothing is left because of such damage counts as a day that was
+    left out.
+  - **Not counted,** as nothing the app keeps is lost: null or empty text where a value is not
+    there; a day with nothing logged; a symptom, a date in `notStart` or an entry listed twice the
+    same way; fields and settings the app does not know (the web app's key and lock among them); and
+    a `savedOn` that is no date. A name written twice inside one JSON object cannot be seen: the
+    parser keeps the last.
 - **`model`** is a model id as text. Any id of a sane shape (lower-case letters, digits, dots and
   dashes, 1 to 100 characters) is taken as it is, whether or not this build has heard of it; anything
   else gives the default and is noted. The settings file is read the same way.
