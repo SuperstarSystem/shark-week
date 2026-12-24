@@ -1,4 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
   alias(libs.plugins.android.application)
@@ -139,9 +140,7 @@ android {
   }
 }
 
-kotlin {
-  jvmToolchain(17)
-}
+kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
 
 // Room writes the schema of each version here. The files are committed.
 room3 { schemaDirectory("$projectDir/schemas") }
@@ -187,12 +186,7 @@ kover {
 // here. This makes it apply the debug floor.
 tasks.named { it == "koverVerify" }.configureEach { dependsOn("koverVerifyDebug") }
 
-// Robolectric needs JDK 21 to run Android 36. Only the tests use it: the build and the compile
-// target stay on 17.
-val testLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
-
 tasks.withType<Test>().configureEach {
-  javaLauncher = testLauncher
   // The screens' tests keep about 500 MB alive by the end of a full run, which is all that Gradle
   // gives them by itself, and the tall pictures need more on top.
   maxHeapSize = "2g"

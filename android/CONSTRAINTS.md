@@ -485,13 +485,11 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
 - actionlint 1.7.12: catches workflow mistakes before a push.
 - Compile SDK 37.1 with Compose BOM 2026.12.00: the Android Gradle Plugin takes it, and the debug build and Lint pass. targetSdk stays 37.
 - Robolectric 4.18.1 runs the screenshot tests at API 36 (`robolectric.properties`). On JDK 17 it
-  stops with "Android SDK 36 requires Java 21 (have Java 17)", so `:app`'s unit tests, and nothing
-  else, run on a JDK 21 toolchain. `mise.toml` installs it under the name `jdk21` and passes its
-  folder in `TIDALWATCH_JDK21`, which Gradle reads; Gradle never downloads a JDK. `JAVA_HOME` and
-  Gradle itself stay on 17. A second version under `java` was not used: it turns `tools.java` into a
-  list, and mise then cannot read the `[env]` block of a `mise.toml` in a parent folder, as for a
-  git worktree inside the main checkout. Gradle also looks for JDKs on its own, so on a machine with
-  another JDK 21 it may run the tests on that one.
+  stops with "Android SDK 36 requires Java 21 (have Java 17)", so the whole build runs on one JDK,
+  Temurin 21 (`java` in `mise.toml`, which also sets `JAVA_HOME`; decided by the maintainer on
+  24 Dec 2026, replacing a JDK 17 for Gradle plus a second JDK 21 launcher for the tests). The code
+  is still compiled for Java 17 (`jvmTarget` and `compileOptions`), which the Android Gradle Plugin
+  and the minimum Android version allow. Gradle never downloads a JDK.
 - Roborazzi 1.83.0 with Android Gradle Plugin 9.5.3: record and verify both work with the
   configuration cache on, and a second run reuses it. `check` depends on `verifyRoborazziDebug`.
   A test result from Gradle's cache records nothing anew, so `mise run screenshots` reruns the tests.
