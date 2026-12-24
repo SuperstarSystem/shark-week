@@ -127,6 +127,9 @@ val testLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVe
 
 tasks.withType<Test>().configureEach {
   javaLauncher = testLauncher
+  // The screens' tests keep about 500 MB alive by the end of a full run, which is all that Gradle
+  // gives them by itself, and the tall pictures need more on top.
+  maxHeapSize = "2g"
   // Anthropic's library takes its logging from this unless told otherwise: the tests run with it
   // on,
   // so that they show it is told.
