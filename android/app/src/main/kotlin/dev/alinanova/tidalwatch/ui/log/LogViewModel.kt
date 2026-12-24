@@ -77,10 +77,10 @@ class LogViewModel(
               logs.history,
               settings.repository.settings,
               days,
-              note.typed,
+              combine(note.typed, note.forgets, ::Pair),
               saved.getStateFlow<String?>(ASKED, null),
-          ) { history, chosen, days, typed, asked ->
-            history to logState(history, chosen, days, typed, asked)
+          ) { history, chosen, days, (typed, resets), asked ->
+            history to logState(history, chosen, days, typed, asked, resets)
           }
           .map { (history, state) ->
             note.stored(history)

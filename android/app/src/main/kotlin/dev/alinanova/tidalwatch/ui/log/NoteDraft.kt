@@ -13,6 +13,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** While the note is being typed it is saved this often. */
@@ -36,6 +37,11 @@ internal class NoteDraft(
 
   /** What to show in place of what is stored for its day, if anything. */
   val typed: StateFlow<Note?> = draft.asStateFlow()
+
+  private val forgotten = MutableStateFlow(0)
+
+  /** How many times [forget] has been called, so that a field can take what is stored. */
+  val forgets: StateFlow<Int> = forgotten.asStateFlow()
 
   /** What is typed and not yet handed to [writes]. */
   private var unsaved: Note? = null
@@ -115,6 +121,8 @@ internal class NoteDraft(
     unsaved = null
     draft.value = null
     told = null
+    // After the draft: a field that takes the stored note then finds it in the state.
+    forgotten.update { it + 1 }
   }
 
   /** Another day is shown: what fails from here on is news again. */

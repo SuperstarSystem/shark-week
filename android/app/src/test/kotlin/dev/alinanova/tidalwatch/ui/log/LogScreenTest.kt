@@ -233,6 +233,40 @@ class LogScreenTest {
   }
 
   @Test
+  fun `a note forgotten while its field is focused shows the stored note, and typing goes on from it`() {
+    show(LogStates.typical.copy(note = "stored"))
+    field(NOTE_FIELD).performTextInput(" and more")
+    state = state.copy(note = "stored", noteResets = 1)
+    compose.waitForIdle()
+    assertEquals("stored", textOf(NOTE_FIELD))
+
+    field(NOTE_FIELD).performTextInput("!")
+    assertEquals("stored!", textOf(NOTE_FIELD))
+    assertEquals(LogEvent.NoteTyped(LOG_TODAY, "stored!"), typed().last())
+    // Taking it over is no typing.
+    assertEquals(listOf("stored and more", "stored!"), typed().map { it.text })
+  }
+
+  @Test
+  fun `a stored note that comes after the forgetting is taken too`() {
+    show(LogStates.empty)
+    field(NOTE_FIELD).performTextInput("typed")
+    state = state.copy(note = "", noteResets = 1)
+    compose.waitForIdle()
+    assertEquals("", textOf(NOTE_FIELD))
+
+    state = state.copy(note = "loaded")
+    compose.waitForIdle()
+    assertEquals("loaded", textOf(NOTE_FIELD))
+
+    // Once typing goes on, the field is its own again.
+    field(NOTE_FIELD).performTextInput("!")
+    state = state.copy(note = "other")
+    compose.waitForIdle()
+    assertEquals("loaded!", textOf(NOTE_FIELD))
+  }
+
+  @Test
   fun `a changed note shows when nobody is typing, and always with a new day`() {
     show(LogStates.typical)
 

@@ -132,6 +132,9 @@ loop, and the error is never written anywhere.
   It belongs to the day: another day does not show it. Typing on another day lets the unkept text
   go, and so does the process ending; the day then shows what is stored. "Delete everything" and a
   backup that has replaced the logs let it go too, kept or not: it was of the logs that are gone.
+  What was typed and not yet saved goes the same way, and the note field, focused or not, takes
+  the stored text then (the loaded note, or none after "Delete everything"); typing on starts from
+  it, not from the old text, which would be written over the note just loaded.
   When the save fails and that line is not in sight, because the keyboard or the edge of the screen
   covers it, Log has been left, the field shows another day or the screen is gone, the sentence is
   said in the snackbar instead, never both, by the rules below. The snackbar says it once while the

@@ -19,6 +19,11 @@ data class LogState(
     val question: StartedQuestion?,
     /** True when the note as shown could not be saved. */
     val noteUnkept: Boolean = false,
+    /**
+     * How many times what was typed has been forgotten, as when the logs were replaced. A field
+     * that is being typed in takes the stored [note] each time this changes.
+     */
+    val noteResets: Int = 0,
 )
 
 /** Today, and the day Log is on. */

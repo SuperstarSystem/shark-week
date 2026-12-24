@@ -345,6 +345,21 @@ class LogViewModelTest {
     assertNull(logs.log())
   }
 
+  @Test
+  fun `forgetting what was typed tells the field, so that it takes the stored note`() = runTest {
+    val logs = FakeLogRepository()
+    val replaced = MutableSharedFlow<Unit>()
+    val model = model(logs, replaced = replaced)
+    model.type("heliotrope")
+    val before = model.now.noteResets
+
+    replaced.emit(Unit)
+    advanceUntilIdle()
+
+    assertEquals(before + 1, model.now.noteResets)
+    assertEquals("", model.now.note)
+  }
+
   // Add your own
 
   @Test
