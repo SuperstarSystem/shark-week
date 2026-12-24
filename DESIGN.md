@@ -294,6 +294,13 @@ other.
 - **Automatic:** The user picks a folder once. The app writes a fresh backup there after changes,
   at most once a day, keeping the last few.
 - **Manual:** "Save a backup" and "Load a backup" as today.
+- **What loading does:** it replaces the logs, then the settings, as one step in the queue of
+  saves. The key stays. A tips request under way is given up and the saved tips are removed, as
+  both are about other data. If the logs cannot be replaced nothing is changed; if only the
+  settings cannot be, the user is told, and nothing is rolled back. If only the saved tips cannot
+  be removed, that is not reported: they are not shown or sent again while the app runs, and they
+  were only ever for their own day. Of the days of the last heads-up and check-in, the later of the
+  phone's and the file's is kept, so that an old file does not send a reminder twice.
 - **Moving from the web app:** the new app reads the web app's backup file directly, and
   ignores the key inside it. The user taps "Save a backup" in the old app and "Load a backup" in the new one.
 - **Phone backup (decided: on):** the app's data is included in the phone's own Google

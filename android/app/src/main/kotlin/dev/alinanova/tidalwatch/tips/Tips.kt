@@ -56,7 +56,7 @@ internal class Tips(
   fun get() = slot.start { claim ->
     claim.show(Progress())
     val worked = failureOf { send(claim) { stores.tapQuestion(it) } } == null
-    if (!worked) say(claim, TipsSentence.WENT_WRONG)
+    if (!worked) slot.say(claim, TipsSentence.WENT_WRONG, today.first())
   }
 
   /**
@@ -74,7 +74,7 @@ internal class Tips(
           send(claim) { day -> stores.openingQuestion(day).also { asking = it != null } }
         }
         // A failure before anything was to be sent is left unsaid: tips on opening may be off.
-        if (failure != null && asking) say(claim, TipsSentence.OPENING_FAILED)
+        if (failure != null && asking) slot.say(claim, TipsSentence.OPENING_FAILED, today.first())
       }
     }
   }
@@ -102,6 +102,16 @@ internal class Tips(
     }
   }
 
+  /** Before a backup is loaded: a request under way is about data that is going. */
+  fun giveUpRequest() = slot.abandon()
+
+  /**
+   * After a backup is loaded: removes the saved tips, which are about other data. The day of the
+   * last automatic request stays. False when they could not be removed from the file; they are not
+   * shown or sent again while the app runs all the same. It runs inside the queue.
+   */
+  suspend fun forgetKept(): Boolean = failureOf { stores.tips.clearTips() } == null
+
   /**
    * The step for "Delete everything". It runs inside the queue, so it calls the stores directly.
    * The key goes first, so that a request started in the middle finds none or is given up.
@@ -124,7 +134,7 @@ internal class Tips(
   ) {
     val question = writes.await { if (claim.isCurrent) prepare(today.first()) else null } ?: return
     claim.show(Progress(busy = true))
-    val answer = answerTo(question)
+    val answer = client.answerTo(question)
     writes.await { if (claim.isCurrent) settle(claim, question.mark, answer) }
   }
 
@@ -139,31 +149,31 @@ internal class Tips(
 
   private suspend fun settle(claim: RequestSlot.Claim, mark: OpeningMark?, answer: TipsAnswer) {
     if (answer is TipsAnswer.Tips) {
-      keep(answer.text)
+      stores.addTips(today.first(), answer.text)
       return
     }
     if (mark == null) {
-      sentenceFor(answer)?.let { say(claim, it) }
+      sentenceFor(answer)?.let { slot.say(claim, it, today.first()) }
     } else if (answer == TipsAnswer.NotSent) {
       stores.tips.unmarkOpened(mark)
-      say(claim, TipsSentence.WAITING_FOR_CONNECTION)
+      slot.say(claim, TipsSentence.WAITING_FOR_CONNECTION, today.first())
     } else {
-      say(claim, TipsSentence.OPENING_FAILED)
+      slot.say(claim, TipsSentence.OPENING_FAILED, today.first())
     }
   }
-
-  /** New tips go under the ones showing, so that nothing on screen disappears. */
-  private suspend fun keep(text: String) {
-    val day = today.first()
-    val showing = stores.tips.kept.first().tipsOn(day)
-    stores.tips.keep(day, if (showing.isEmpty()) text else "$showing\n\n$text")
-  }
-
-  private suspend fun say(claim: RequestSlot.Claim, sentence: TipsSentence) {
-    val busy = slot.progress.value.busy
-    claim.show(Progress(busy, Said(sentence, today.first())))
-  }
 }
+
+// The client says what went wrong in its answer. Anything it throws is dropped unread.
+private suspend fun TipsClient.answerTo(question: Question): TipsAnswer =
+    try {
+      ask(question.key, question.model, question.text)
+    } catch (expected: Exception) {
+      currentCoroutineContext().ensureActive()
+      TipsAnswer.Failed(connection = false)
+    }
+
+private fun RequestSlot.say(claim: RequestSlot.Claim, sentence: TipsSentence, day: LocalDate) =
+    claim.show(Progress(progress.value.busy, Said(sentence, day)))
 
 /** The sentence after a tap. */
 private fun sentenceFor(answer: TipsAnswer): TipsSentence? =

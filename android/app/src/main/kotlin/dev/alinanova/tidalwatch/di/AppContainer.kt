@@ -3,6 +3,8 @@ package dev.alinanova.tidalwatch.di
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.alinanova.tidalwatch.backup.BackupFiles
+import dev.alinanova.tidalwatch.backup.Backups
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.core.tips.TipsState
@@ -86,6 +88,9 @@ internal constructor(
           writes,
           scope,
       )
+
+  internal val backups =
+      Backups(BackupFiles(app, Dispatchers.IO), logs, settings, tips, writes, today)
 
   /** Whether a key is saved. */
   val hasKey: Flow<Boolean> = keys.hasKey

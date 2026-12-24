@@ -54,6 +54,12 @@ internal suspend fun TipsStores.openingQuestion(today: LocalDate): Question? {
   }
 }
 
+/** New tips go under the ones showing, so that nothing on screen disappears. */
+internal suspend fun TipsStores.addTips(today: LocalDate, text: String) {
+  val showing = tips.kept.first().tipsOn(today)
+  tips.keep(today, if (showing.isEmpty()) text else "$showing\n\n$text")
+}
+
 private suspend fun TipsStores.question(
     key: String,
     today: LocalDate,
