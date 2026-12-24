@@ -53,6 +53,10 @@ class SheetScreenshotTest {
     show { DateSheetContent(startDateQuestion(TODAY), TODAY, {}, {}, {}) }
 
     compose.onNodeWithText("Wed, Mar 20").performClick()
+    // The picture is of the dialog's window, which opens a moment after the tap: wait until it is
+    // there and the screen is still, so that the picture does not depend on when it is taken.
+    compose.waitUntil { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
+    compose.waitForIdle()
 
     compose.captureGuarded("sheet-date-picker.png", compose.onNode(isDialog()))
   }

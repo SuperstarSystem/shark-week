@@ -348,6 +348,15 @@ tasks.withType<Test>().configureEach {
   }
 }
 
+// CaptureCallsTest reads the test sources of :core, which are not :app's own and so are no input of
+// its test task: a change there alone must still run the guard again.
+tasks.withType<Test>().configureEach {
+  inputs
+      .files(project(":core").fileTree("src") { include("test*/**", "androidTest*/**") })
+      .withPropertyName("coreTestSources")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // What ships in the release app, as a committed list: app/dependencies/releaseRuntimeClasspath.txt.
 dependencyGuard { configuration("releaseRuntimeClasspath") }
 

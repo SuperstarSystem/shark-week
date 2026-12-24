@@ -137,8 +137,9 @@ A new text is covered like this:
 - A folder added to `guardedTextRoots`, or a third module, must also be declared as an input of the
   test task, or a change there may not run the guard again.
 
-`CaptureCallsTest` also reads test sources that are not all declared as Gradle inputs of `:app`'s
-test task (those of `:core`), so a change there alone may not rerun it.
+`CaptureCallsTest` also reads the test sources of `:core`, which are not `:app`'s own: the build
+file declares them (`coreTestSources`) as inputs of `:app`'s test tasks, so a change there alone
+reruns it.
 
 What it cannot see in texts and code:
 
@@ -148,7 +149,6 @@ What it cannot see in texts and code:
 - Literals joined by anything but a bare `+`.
 - Strings from the build files (`buildConfigField`, `resValue`) or from libraries.
 - The `TIPS_SYSTEM` declaration, which is skipped.
-- A word with an invisible soft hyphen or zero-width character inside it.
 
 A string that the reader of literals cannot follow fails the scan, with its file and line. A set,
 map or array of texts in `:core`, or a list inside an object, is read only as literals in the code.
