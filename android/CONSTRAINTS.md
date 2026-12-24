@@ -172,6 +172,7 @@ which takes no picture.
 | The English words are those of the web app | `LabelsTest`, `FactsAndMessagesTest`, against `lists.json` |
 | Every built-in key has a label, and a tap stores the key in any language | `LabelsTest`, `KeysAcrossLanguagesTest`, `OtherLanguageScreensTest` |
 | No missing text, no missing plural form, no array of another length | Lint (`MissingTranslation`, `MissingQuantity`, `InconsistentArrays`), `ArrayLengthsTest` |
+| A translation keeps the placeholders of the English in every string and plural form (a form may leave the number out), and every format parses | `PlaceholdersTest`; Lint compares strings only |
 | Every folder of words names its language | `WordsLanguageTest` |
 | Every text has a comment for translators | `TranslatorNotesTest` |
 | Every language has a never-show list | the wording guard |
