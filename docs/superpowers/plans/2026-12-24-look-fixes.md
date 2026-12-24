@@ -3,7 +3,7 @@
 **Linear:** ALI-6897
 **Planner:** planner-tidalwatch-1
 **Epic:** ALI-6697
-**Blocked by:** ALI-6847, ALI-6888
+**Blocked by:** ALI-6847, ALI-6888, ALI-6937
 **Model:** opus/high
 **Files:**
 - android/**

@@ -2,7 +2,9 @@
 
 A small, calm tracker for "shark week". This repository holds the working web app at the top
 level (`index.html`, `sw.js`; GitHub Pages serves it from `main`) and the native Android
-app being built under `android/`. The repository is still named `shark-week`.
+app being built under `android/`. The repository is `SuperstarSystem/tidalwatch` (renamed from `shark-week` on 24 Dec 2026; older
+documents may still use the old name, and the web app now lives at
+`https://superstarsystem.github.io/tidalwatch/`).
 
 Read before any work:
 
@@ -53,6 +55,10 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
 
 ## Git
 
+- Sessions never push a tag, never start or approve the "Android release" workflow or a
+  deployment to the `release` environment, and never read or set its secrets. A release is
+  the maintainer's own act (`android/INSTALLING.md`). Nothing on GitHub stops a session
+  that pushes as the maintainer from doing these, so this rule is what does.
 - Sessions do not push. swarmd pushes `main` to `origin` after each merge (`[forge]` in
   `.swarm.toml`), and a push to `main` goes live on the Pages site at once. Worker branches
   are never pushed. The maintainer owns everything else on GitHub.
