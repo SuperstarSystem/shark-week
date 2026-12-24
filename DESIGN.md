@@ -356,7 +356,10 @@ other.
 - **Tips on open** (optional, off by default): fetch tips automatically when the app is
   opened, at most once a day. Never from the background check.
 - Sent: today's date, active or not, the guess and how sure, the last 8 days of flow and
-  symptoms, the gear list, and notes only if "Include my notes" is ticked.
+  symptoms, the gear list, and notes only if "Include my notes" is ticked. When the language of the
+  app's words is not English (only once a translation ships), one line under the summary asks for the
+  answer in it, named in English: "Answer in German." It goes by the app's language, not the phone's.
+  The instructions and the summary stay English.
 - The instructions to Claude are carried over word for word (never-say list, binder safety,
   when to suggest a doctor).
 - **Which model:** the user picks one in Settings from the list that Anthropic gives for their key, by
