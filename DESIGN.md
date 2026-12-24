@@ -247,7 +247,10 @@ New, small additions:
   read while the app is locked.
 - **Changing** the PIN, or switching it or fingerprint or face off or on, asks for the current PIN or a
   fingerprint or face first, when a lock is on. Switching fingerprint or face on also shows the prompt,
-  so that the key is known to work. "Hide in recent apps" asks for nothing.
+  so that the key is known to work. "Hide in recent apps" asks for nothing. Once that was given for a
+  new PIN, leaving the app, however briefly, closes the sheet, also while the PIN is still being
+  checked: whoever comes back to it must not choose one. A sheet that nothing was given for stays,
+  and starts from its first entry again.
 - **What it does not cover:**
   - The app removed and installed again, with the phone's own backup on: Android brings the logs back
     and not the lock, so the app opens without one (from Android's documentation and the code; not

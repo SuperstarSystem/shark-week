@@ -365,22 +365,91 @@ class LockCardTest {
       }
 
   @Test
-  fun `a short time away keeps the flow, and drops the digits`() =
+  fun `a short time away keeps the question for the PIN, and drops the digits`() =
       test(pin = true) { process ->
         process.send(LockCardEvent.ChangePin)
         process.digits("12")
         process.leaveFor(SECOND)
         assertEquals(LockSheet.CurrentPin(), process.card.sheet)
+      }
 
+  @Test
+  fun `leaving after the PIN was given closes the sheet, so no one else chooses the next`() =
+      test(pin = true) { process ->
+        val before = process.storedPin()
+        process.send(LockCardEvent.ChangePin)
         process.type(PIN)
         process.type(OTHER)
+
+        process.leaveFor(SECOND)
+
+        assertNull(process.card.sheet)
+        process.type(OTHER)
+        assertEquals(before, process.storedPin())
+        process.send(LockCardEvent.ChangePin)
+        assertEquals(LockSheet.CurrentPin(), process.card.sheet)
+      }
+
+  @Test
+  fun `leaving after fingerprint or face was given closes the sheet too`() =
+      test(biometric = true) { process ->
+        process.send(LockCardEvent.PinSet(true))
+        assertEquals(LockSheet.NewPin(), process.card.sheet)
+
+        process.leaveFor(SECOND)
+
+        assertNull(process.card.sheet)
+        assertNull(process.stored().pin)
+      }
+
+  @Test
+  fun `leaving while the PIN is checked opens no choice of a new one`() =
+      test(pin = true) { process ->
+        val held = CompletableDeferred<Unit>()
+        hasher.held = held
+        process.send(LockCardEvent.ChangePin)
+        process.type(PIN)
+
+        process.leaveFor(SECOND)
+        held.complete(Unit)
+        runCurrent()
+
+        assertNull(process.card.sheet)
+      }
+
+  @Test
+  fun `a first PIN keeps its sheet through a short time away, and starts from the first entry`() =
+      test { process ->
+        process.send(LockCardEvent.PinSet(true))
+        process.type(OTHER)
         process.digits("5")
+
         process.leaveFor(SECOND)
 
         assertEquals(LockSheet.NewPin(), process.card.sheet)
         process.type(OTHER)
         process.type(OTHER)
         assertNull(process.card.sheet)
+        assertTrue(process.card.pinOn)
+      }
+
+  @Test
+  fun `a new PIN that is being stored when the app is left is still stored`() =
+      test(pin = true) { process ->
+        val before = process.storedPin()
+        process.send(LockCardEvent.ChangePin)
+        process.type(PIN)
+        process.type(OTHER)
+        val held = CompletableDeferred<Unit>()
+        hasher.heldMake = held
+        process.type(OTHER)
+
+        process.leaveFor(SECOND)
+        held.complete(Unit)
+        runCurrent()
+
+        assertNull(process.card.sheet)
+        assertTrue(before != process.storedPin())
       }
 
   @Test
