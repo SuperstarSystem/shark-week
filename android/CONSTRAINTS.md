@@ -254,6 +254,29 @@ permission back first.
   variables), may write and uses the `release` environment; no step prints a secret or traces its
   shell; the job that builds restores no cache; no other workflow reads secrets.
 
+## The shrunk build
+
+Seen with the preview build on 24 December 2026, on the emulators for Android 17 (API 37,
+`tidalwatch-pixel10-api37`) and 16 (API 36, `tidalwatch-pixel6-api36`), with made-up logs.
+
+- **No keep rule was needed for the app to work.** Logging, editing, a restart of the phone, both kinds of
+  reminder, backups saved, loaded and automatic, a web app's backup, the lock with PIN and fingerprint,
+  the tips and the model list with a fake key all went as in the debug build. The rules there are
+  silence one warning and take out the lines of the system log.
+- **What it sends.** The app's own traffic, picked out by its user id (`iptables -m owner --uid-owner`
+  into `NFLOG`, read with `tcpdump`, as root), went to one address, which the DNS answers name as
+  `api.anthropic.com`. One connection each for "Save key", opening the model list, "Get tips", and
+  the first opening of the day with tips on opening switched on. Nothing else sent anything.
+- **What it writes to the system log.** No line with a `WM-` tag and none of the app's or its libraries'
+  own, also from a process that the reminder job itself started. The lines left under the app's user id
+  are Android's.
+- **Closed to a computer.** `run-as` answers "package not debuggable".
+- **The same bytes.** Two clean builds of one commit on one machine, without the build cache, gave the
+  same preview APK.
+
+Do this again after a new version of the Android Gradle Plugin, WorkManager, Room or Anthropic's library:
+no unit test runs the shrunk code.
+
 ## The reminder job
 
 Tried with a throwaway worker on 23 December 2026, on the emulators for Android 16 (API 36) and 17
@@ -278,6 +301,9 @@ Tried with a throwaway worker on 23 December 2026, on the emulators for Android 
   2. `adb shell cmd alarm set-time <milliseconds>` moves the clock past 13:00 of the next day, and
      more than 24 hours past the last run.
   3. `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler <package> <number>`
+
+  If nothing happens, not even a new process, Android may hold the app back because it was not opened
+  since installing or a restart: `adb shell am set-standby-bucket <package> active`, then step 3 again.
 - **Lock screen.** With the channel's starting value (public) the title and text show in full on a
   phone locked with a PIN. Android's page for each kind has a "Lock screen" row; on Android 16 and 17
   its choices are "Show all notification content", "Show sensitive content only when unlocked" and
@@ -490,7 +516,7 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   - **Taken out of its requests**: the five headers that describe the phone (see "The tips request").
     The builder's `removeHeaders` and `replaceHeaders` do not take them out; the HTTP layer does.
   - **Measured**, release APK, unsigned: shrunk by R8 (tried in a scratch copy) 3,530,293 bytes before
-    and 5,889,546 with the library and OkHttp. Unshrunk, as the app is built today, 29,246,958 before
+    and 5,889,546 with the library and OkHttp. Unshrunk, as the app was built then, 29,246,958 before
     and 78,121,024 with them. 23 entries join the dependency list. The manifest is unchanged.
   - **For a shrunk build**: one `-dontwarn` in `app/src/main/keepRules/anthropic-library.keep`, found
     when the library was first tried. The release and preview builds are shrunk.
