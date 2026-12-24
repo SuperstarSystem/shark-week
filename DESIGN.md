@@ -258,6 +258,8 @@ New, small additions:
   it: with the switch on, a capture or recording shows the card black.
 - The app has no picture-in-picture. In split screen it counts as on the screen for as long as it is
   visible, so it does not lock beside another app (from the code; not tried on a device).
+- The "Select" button of recent apps, which picks text out of a card, was not tried either. The
+  stored card is blank, so only the live card could give it anything. Both are to be checked by hand.
 
 ### Look and feel (decided: follow Material Design)
 
