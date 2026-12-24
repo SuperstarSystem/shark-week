@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.core.predict.factOfDay
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.ButtonRow
 import dev.alinanova.tidalwatch.ui.common.ChipRow
@@ -32,7 +33,9 @@ import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.words.flowLabel
+import dev.alinanova.tidalwatch.words.sharkFacts
 import dev.alinanova.tidalwatch.words.symptomLabel
+import java.time.LocalDate
 
 /**
  * The web app's `renderHome`. It draws no background, so that the tide shows behind it. [tips] is
@@ -63,7 +66,7 @@ fun HomeScreen(
       QuickCardView(state, onEvent)
       tips?.invoke()
       Text(
-          stringResource(R.string.shark_fact, state.fact),
+          stringResource(R.string.shark_fact, factOf(state.today)),
           // On the page's own colour, so that a high tide does not run through the words.
           Modifier.background(MaterialTheme.colorScheme.background, RoundedCornerShape(12.dp))
               .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -88,6 +91,13 @@ private fun StartCardView(card: StartCard, onEvent: (HomeEvent) -> Unit) {
       }
     }
   }
+}
+
+/** The shark fact of [today], in the app's language. */
+@Composable
+private fun factOf(today: LocalDate): String {
+  val facts = sharkFacts()
+  return facts.at(factOfDay(today, facts.count))
 }
 
 @Composable

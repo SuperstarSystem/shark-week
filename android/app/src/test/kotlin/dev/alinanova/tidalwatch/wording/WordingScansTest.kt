@@ -1,7 +1,6 @@
 package dev.alinanova.tidalwatch.wording
 
 import com.lemonappdev.konsist.api.Konsist
-import dev.alinanova.tidalwatch.core.lists.Message
 import dev.alinanova.tidalwatch.core.wording.NEVER_SHOW
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -198,10 +197,6 @@ class WordingScansTest {
   @Test
   fun `planted lists are caught`() {
     assertEquals(listOf(":core PLANTED[1]"), places(listTexts("PLANTED", listOf("ok", word))))
-    assertEquals(
-        listOf(":core PLANTED[0] title", ":core PLANTED[0] body"),
-        places(listTexts("PLANTED", listOf(Message(word, word)))),
-    )
   }
 
   @Test
@@ -211,7 +206,7 @@ class WordingScansTest {
         """
         val NAMED: List<String> = listOf("a")
         val NEW_STRINGS: List<String> = listOf("a")
-        public val NEW_MESSAGES: kotlin.collections.List<Message> = emptyList()
+        public val NEW_QUALIFIED: kotlin.collections.List<kotlin.String> = emptyList()
         val INFERRED = listOf("a")
         private val HIDDEN = listOf("a")
         internal val INSIDE: List<String> = listOf("a")
@@ -222,7 +217,7 @@ class WordingScansTest {
     val files = Konsist.scopeFromExternalDirectory(folder.root.absolutePath).files
 
     assertEquals(
-        listOf("NEW_STRINGS", "NEW_MESSAGES", "INFERRED"),
+        listOf("NEW_STRINGS", "NEW_QUALIFIED", "INFERRED"),
         unnamedTextLists(files, setOf("NAMED")).map { it.substringBefore(' ') },
     )
   }

@@ -1,6 +1,6 @@
 package dev.alinanova.tidalwatch.remind
 
-import dev.alinanova.tidalwatch.core.lists.Message
+import dev.alinanova.tidalwatch.words.Message
 
 /**
  * The one thing that touches Android's notifications, so that what decides on a reminder can be

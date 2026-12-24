@@ -1,15 +1,10 @@
 package dev.alinanova.tidalwatch.ui.home
 
 import dev.alinanova.tidalwatch.core.lists.DEFAULT_SYMPTOMS
-import dev.alinanova.tidalwatch.core.lists.HEADS_UP
-import dev.alinanova.tidalwatch.core.lists.Message
-import dev.alinanova.tidalwatch.core.lists.SHARK_FACTS
-import dev.alinanova.tidalwatch.core.lists.pick
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.predict.Prediction
 import dev.alinanova.tidalwatch.core.predict.activeStart
-import dev.alinanova.tidalwatch.core.predict.factOfDay
 import dev.alinanova.tidalwatch.core.predict.inHeadsUpWindow
 import dev.alinanova.tidalwatch.core.predict.mostUsedSymptoms
 import dev.alinanova.tidalwatch.core.predict.predict
@@ -44,11 +39,10 @@ internal fun homeState(
       status = statusOf(prediction, active, today),
       hintBefore = hintBefore.takeIf { prediction is Prediction.Ok },
       hintAfter = symptomHintsAfter(history.sharkWeeks, history.logs).firstOrNull()?.name,
-      headsUp = if (inWindow) headsUpOf(today) else null,
+      headsUp = inWindow,
       startCard = if (active == null) startCardOf(history, today) else null,
       loggedToday = today in history.logs,
       quick = quickCardOf(history, today, prediction, active != null),
-      fact = factOfDay(today, SHARK_FACTS),
       sheet = sheetOf(sheetKey, history),
   )
 }
@@ -77,12 +71,12 @@ private fun guessStatus(guess: Prediction.Ok, today: LocalDate): HomeStatus {
   }
 }
 
-/** One message for each day, so that it does not change each time the screen is drawn. */
-private fun headsUpOf(today: LocalDate): Message {
-  val index = Math.floorMod(today.toEpochDay(), HEADS_UP.size.toLong())
-  // The middle of the message's share of 0 to 1, clear of the edges where rounding could tell.
-  return pick(HEADS_UP, (index + 1.0 / 2) / HEADS_UP.size)
-}
+/**
+ * Which of [count] heads-ups the banner shows: one for each day, so that it does not change each
+ * time the screen is drawn.
+ */
+internal fun headsUpIndex(today: LocalDate, count: Int): Int =
+    Math.floorMod(today.toEpochDay(), count.toLong()).toInt()
 
 private fun startCardOf(history: History, today: LocalDate): StartCard? {
   val day = recentUncovered(history, today) ?: return null

@@ -1,8 +1,6 @@
 package dev.alinanova.tidalwatch.remind
 
-import dev.alinanova.tidalwatch.core.lists.CHECKIN_OTHER
-import dev.alinanova.tidalwatch.core.lists.CHECKIN_SHARK
-import dev.alinanova.tidalwatch.core.lists.HEADS_UP
+import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
@@ -14,6 +12,8 @@ import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.ui.common.Writes
+import dev.alinanova.tidalwatch.words.Message
+import dev.alinanova.tidalwatch.words.ReminderTexts
 import java.io.IOException
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.seconds
@@ -46,6 +46,25 @@ private val ACTIVE = History(listOf(week(2)))
 private val REMINDERS = Settings(remindersOn = true)
 private val SOMETIMES = Settings(checkin = CheckinMode.SHARK)
 private val BOTH = Settings(remindersOn = true, checkin = CheckinMode.MORE)
+
+/** Made-up lists of two, so that what was picked says from which list and from where in it. */
+private val ARRAYS =
+    listOf(
+            "heads-up title" to R.array.heads_up_titles,
+            "heads-up body" to R.array.heads_up_bodies,
+            "shark title" to R.array.checkin_shark_titles,
+            "shark body" to R.array.checkin_shark_bodies,
+            "other title" to R.array.checkin_other_titles,
+            "other body" to R.array.checkin_other_bodies,
+        )
+        .associate { (words, id) -> id to arrayOf("first $words", "last $words") }
+
+private val TEXTS = ReminderTexts(ARRAYS::getValue)
+
+private val HEADS_UP = Message("first heads-up title", "first heads-up body")
+private val CHECKIN_SHARK = Message("first shark title", "first shark body")
+private val CHECKIN_OTHER = Message("first other title", "first other body")
+private val CHECKIN_OTHER_LAST = Message("last other title", "last other body")
 
 private fun week(daysAgo: Long) = SharkWeek(TODAY.minusDays(daysAgo), null)
 
@@ -93,9 +112,9 @@ class ReminderCheckTest {
 
   private fun TestScope.check(writes: Writes = Writes(queueScope())) =
       ReminderCheck(
-          logs,
-          settings,
+          ReminderData(logs, settings),
           notifier,
+          TEXTS,
           writes,
           now = {
             clockReadings++
@@ -117,7 +136,7 @@ class ReminderCheckTest {
     time = time.plusDays(1)
     check.run()
 
-    assertEquals(listOf(Part.HEADS_UP to HEADS_UP.first()), notifier.shown)
+    assertEquals(listOf(Part.HEADS_UP to HEADS_UP), notifier.shown)
     assertEquals(REMINDERS.copy(lastNotified = TODAY), kept())
   }
 
@@ -206,7 +225,7 @@ class ReminderCheckTest {
     check().run()
 
     assertEquals(
-        listOf(Part.CHECK_IN to CHECKIN_SHARK.first(), Part.CHECK_IN to CHECKIN_OTHER.first()),
+        listOf(Part.CHECK_IN to CHECKIN_SHARK, Part.CHECK_IN to CHECKIN_OTHER),
         notifier.shown,
     )
   }
@@ -224,7 +243,7 @@ class ReminderCheckTest {
     numbers += listOf(0.49, 0.99)
     check().run()
 
-    assertEquals(listOf(Part.CHECK_IN to CHECKIN_OTHER.last()), notifier.shown)
+    assertEquals(listOf(Part.CHECK_IN to CHECKIN_OTHER_LAST), notifier.shown)
   }
 
   @Test

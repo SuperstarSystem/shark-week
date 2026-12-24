@@ -1,6 +1,6 @@
 package dev.alinanova.tidalwatch.remind
 
-import dev.alinanova.tidalwatch.core.lists.Message
+import dev.alinanova.tidalwatch.words.Message
 
 /** A [Notifier] that keeps what it was given to show. */
 class FakeNotifier : Notifier {

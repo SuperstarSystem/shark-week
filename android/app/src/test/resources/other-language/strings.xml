@@ -48,4 +48,78 @@
         <item quantity="many">%1$d żwiele</item>
         <item quantity="other">%1$d żinne</item>
     </plurals>
+    <string-array name="shark_facts">
+        <item>żSharks have been around for over 400 million years, long before the dinosaurs.</item>
+        <item>żSharks have no bones. Their skeletons are made of bendy cartilage.</item>
+        <item>żMany sharks keep replacing their teeth throughout their lives.</item>
+        <item>żThe whale shark is the largest fish in the world, and it eats tiny plankton.</item>
+        <item>żSome sharks glow in the dark, shining green under blue light.</item>
+        <item>żGreenland sharks can live for centuries, maybe even four hundred years.</item>
+        <item>żSharks can sense tiny electric fields in the water using special pores called ampullae of Lorenzini.</item>
+        <item>żShark skin is covered in tiny tooth-like scales that help them glide through the water.</item>
+        <item>żThe dwarf lantern shark is small enough to sit in your hand.</item>
+        <item>żA hammerhead\'s wide head helps it sense a bigger area around it.</item>
+        <item>żSharks have no swim bladder. Many have a large oily liver that helps them float.</item>
+        <item>żSome sharks need to keep swimming to breathe, while others can rest and pump water over their gills.</item>
+        <item>żBull sharks can swim up rivers into fresh water.</item>
+        <item>żThere are more than 500 different kinds of sharks.</item>
+        <item>żMany sharks have a third eyelid that slides across to protect their eyes.</item>
+        <item>żThe shortfin mako is one of the fastest sharks in the sea.</item>
+        <item>żBasking sharks are the second-largest fish, and they gently filter plankton from the water.</item>
+        <item>żA thresher shark\'s tail can be as long as the rest of its body.</item>
+        <item>żThe epaulette shark can wiggle along the reef on its fins, almost like walking.</item>
+        <item>żA group of sharks is sometimes called a shiver.</item>
+        <item>żEach whale shark has its own pattern of spots, a bit like a fingerprint.</item>
+        <item>żSharks help keep ocean life in balance.</item>
+        <item>żThe megamouth shark was only discovered in 1976.</item>
+        <item>żGreenland sharks swim very slowly, slower than a gentle stroll.</item>
+        <item>żWhale sharks have thousands of tiny teeth, but they filter their food from the water instead.</item>
+        <item>żSharks have a lateral line, a row of sensors along their sides that feels movement in the water.</item>
+        <item>żBlue sharks can travel across entire oceans.</item>
+        <item>żBonnethead sharks are one of the few sharks known to digest seagrass.</item>
+        <item>żSharks existed before trees did.</item>
+        <item>żA shark\'s sense of smell can pick up very faint scents in the water.</item>
+    </string-array>
+    <string-array name="heads_up_titles">
+        <item>ż🦈 Sharks are in the water</item>
+        <item>ż🦈 Fin spotted on the horizon</item>
+        <item>ż🌊 The tide is turning</item>
+        <item>ż🦈 Shark sighting likely</item>
+        <item>ż🌊 Choppy waters ahead</item>
+    </string-array>
+    <string-array name="heads_up_bodies">
+        <item>żShark week might start in the next few days. Pack your supplies.</item>
+        <item>żShark week could surface in the next few days.</item>
+        <item>żShark week may be on its way. Maybe pack a heat pack too.</item>
+        <item>żKeep supplies close for the next few days.</item>
+        <item>żShark week might be close. Be gentle with yourself.</item>
+    </string-array>
+    <string-array name="checkin_shark_titles">
+        <item>ż🌊 How\'s the water today?</item>
+        <item>ż🦈 Quick check-in: how are you feeling?</item>
+        <item>ż🌊 Checking in</item>
+        <item>ż🦈 Hello from the deep end</item>
+        <item>ż🌊 Gentle check-in</item>
+    </string-array>
+    <string-array name="checkin_shark_bodies">
+        <item>żTap to note how you feel.</item>
+        <item>żTap to note it in a few seconds.</item>
+        <item>żHow are the waves today? Tap to log.</item>
+        <item>żAnything you want to note about today?</item>
+        <item>żBe kind to yourself. Tap to note how today feels.</item>
+    </string-array>
+    <string-array name="checkin_other_titles">
+        <item>ż🐚 Quick check-in: any aches or moods today?</item>
+        <item>ż🌊 Calm waters? Tap to note how you feel.</item>
+        <item>ż🐚 Checking in</item>
+        <item>ż🦈 Fin-free day?</item>
+        <item>ż🌊 Quick check-in</item>
+    </string-array>
+    <string-array name="checkin_other_bodies">
+        <item>żTap to note them.</item>
+        <item>żA few taps is plenty.</item>
+        <item>żAnything to note today? Small things count.</item>
+        <item>żTap to note how you feel, if you like.</item>
+        <item>żHow are you doing today? Tap to log.</item>
+    </string-array>
 </resources>

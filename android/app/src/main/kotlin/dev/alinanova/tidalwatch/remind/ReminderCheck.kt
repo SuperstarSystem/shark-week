@@ -1,8 +1,5 @@
 package dev.alinanova.tidalwatch.remind
 
-import dev.alinanova.tidalwatch.core.lists.CHECKIN_OTHER
-import dev.alinanova.tidalwatch.core.lists.CHECKIN_SHARK
-import dev.alinanova.tidalwatch.core.lists.HEADS_UP
 import dev.alinanova.tidalwatch.core.lists.pick
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
@@ -14,10 +11,16 @@ import dev.alinanova.tidalwatch.core.remind.headsUpDue
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.ui.common.Writes
+import dev.alinanova.tidalwatch.words.Message
+import dev.alinanova.tidalwatch.words.ReminderKind
+import dev.alinanova.tidalwatch.words.ReminderTexts
 import java.time.LocalDateTime
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+
+/** What a check reads, and where it records what it showed. */
+class ReminderData(val logs: LogRepository, val settings: SettingsRepository)
 
 /**
  * Decides on the reminders that are due, shows them and records them. The web app's `runChecks`.
@@ -29,9 +32,9 @@ import kotlinx.coroutines.flow.first
  * [now] is the phone's local date and time, and [random] gives a number from 0 up to 1.
  */
 class ReminderCheck(
-    private val logs: LogRepository,
-    private val settings: SettingsRepository,
+    private val data: ReminderData,
     private val notifier: Notifier,
+    private val texts: ReminderTexts,
     private val writes: Writes,
     private val now: () -> LocalDateTime,
     private val random: () -> Double,
@@ -46,7 +49,7 @@ class ReminderCheck(
   }
 
   private suspend fun check(parts: Set<Part>) {
-    val read = Read(logs.history.first(), settings.settings.first(), now())
+    val read = Read(data.logs.history.first(), data.settings.settings.first(), now())
     // In this order, and each on its own: what one fails with must not keep the other from running.
     if (Part.HEADS_UP in parts) quietly { headsUp(read) }
     if (Part.CHECK_IN in parts) quietly { checkIn(read) }
@@ -55,24 +58,28 @@ class ReminderCheck(
   private suspend fun headsUp(read: Read) {
     val guess = predict(read.history.starts) as? Prediction.Ok ?: return
     if (!headsUpDue(guess, read.history, read.settings, read.time.toLocalDate())) return
-    if (notifier.show(Part.HEADS_UP, pick(HEADS_UP, random()))) {
-      settings.update { it.copy(lastNotified = guess.next) }
+    if (notifier.show(Part.HEADS_UP, message(ReminderKind.HEADS_UP))) {
+      data.settings.update { it.copy(lastNotified = guess.next) }
     }
   }
 
   private suspend fun checkIn(read: Read) {
     val today = read.time.toLocalDate()
     val due = checkinDue(read.history, read.settings, today, read.time.hour, random()) ?: return
-    val messages =
+    val kind =
         when (due) {
-          Checkin.SHARK -> CHECKIN_SHARK
-          Checkin.OTHER -> CHECKIN_OTHER
+          Checkin.SHARK -> ReminderKind.CHECKIN_SHARK
+          Checkin.OTHER -> ReminderKind.CHECKIN_OTHER
         }
     // A number of its own: the one that allowed a check-in now and then is always a low one.
-    if (notifier.show(Part.CHECK_IN, pick(messages, random()))) {
-      settings.update { it.copy(lastCheckin = today) }
+    if (notifier.show(Part.CHECK_IN, message(kind))) {
+      data.settings.update { it.copy(lastCheckin = today) }
     }
   }
+
+  /** One of the messages of [kind], read in the app's language as it is now. */
+  private fun message(kind: ReminderKind): Message =
+      texts.at(kind, pick(texts.count(kind), random()))
 
   /** What one check goes by, read once. */
   private class Read(val history: History, val settings: Settings, val time: LocalDateTime)

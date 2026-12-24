@@ -15,11 +15,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.core.lists.Message
 import dev.alinanova.tidalwatch.ui.common.englishPluralResource
 import dev.alinanova.tidalwatch.ui.common.niceDate
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.words.Message
+import dev.alinanova.tidalwatch.words.ReminderKind
+import dev.alinanova.tidalwatch.words.reminderTexts
 import dev.alinanova.tidalwatch.words.symptomLabel
+import java.time.LocalDate
 
 /** The status, its hints and the banner. A screen reader takes the card as one. */
 @Composable
@@ -47,9 +50,16 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
         )
       }
       state.hintAfter?.let { Sub(stringResource(R.string.hint_after, symptomLabel(it))) }
-      state.headsUp?.let { Banner(it, Modifier.padding(top = 6.dp)) }
+      if (state.headsUp) Banner(headsUp(state.today), Modifier.padding(top = 6.dp))
     }
   }
+}
+
+/** The heads-up of [today], in the app's language. */
+@Composable
+private fun headsUp(today: LocalDate): Message {
+  val texts = reminderTexts()
+  return texts.at(ReminderKind.HEADS_UP, headsUpIndex(today, texts.count(ReminderKind.HEADS_UP)))
 }
 
 /** The status line and the line under it. */

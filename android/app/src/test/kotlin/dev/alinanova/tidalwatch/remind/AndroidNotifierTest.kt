@@ -8,7 +8,7 @@ import android.content.Intent
 import dev.alinanova.tidalwatch.MainActivity
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.TidalWatchApp
-import dev.alinanova.tidalwatch.core.lists.Message
+import dev.alinanova.tidalwatch.words.Message
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

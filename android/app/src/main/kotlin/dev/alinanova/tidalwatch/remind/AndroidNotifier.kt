@@ -8,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import dev.alinanova.tidalwatch.MainActivity
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.core.lists.Message
+import dev.alinanova.tidalwatch.words.Message
 
 /**
  * The [Notifier] on the phone: one channel and one notification for each kind, so that a new one

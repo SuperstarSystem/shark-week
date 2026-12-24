@@ -3,7 +3,7 @@ package dev.alinanova.tidalwatch.core.lists
 import kotlin.math.floor
 
 /**
- * The item of [list] that [random] falls on, as the web app picks a message. [list] must not be
- * empty, and [random] is from 0 up to but not including 1.
+ * The place in a list of [count] items that [random] falls on, as the web app picks a message.
+ * [count] must be above 0, and [random] is from 0 up to but not including 1.
  */
-fun <T> pick(list: List<T>, random: Double): T = list[floor(random * list.size).toInt()]
+fun pick(count: Int, random: Double): Int = floor(random * count).toInt()
