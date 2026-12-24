@@ -42,6 +42,9 @@ internal class AutomaticBench {
   val prefsFile = File(context.noBackupFilesDir, BACKUP_PREFS_FILE_NAME)
   var allowed = true
 
+  /** How often the card said that the store cannot be read. */
+  var unreadSaid = 0
+
   /** What [allowed] becomes once it has been asked this often; -1 for never. */
   var holdsAfter = -1
   private var asked = 0
@@ -56,6 +59,7 @@ internal class AutomaticBench {
           mayRun = { allowed && asked++ != holdsAfter },
           cleanUpWait = 200.milliseconds,
           runLimit = 1.seconds,
+          unread = { unreadSaid++ },
       )
 
   /** Something new to back up: a logged day of its own for [note]. */

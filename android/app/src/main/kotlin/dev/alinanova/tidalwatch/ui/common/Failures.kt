@@ -1,24 +1,32 @@
 package dev.alinanova.tidalwatch.ui.common
 
 import dev.alinanova.tidalwatch.core.model.History
+import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.repo.LogRepository
+import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.update
 
 /** What the app says went wrong. */
 enum class Failure {
   SAVE,
   READ,
+
+  /** The settings file (or the small file of the automatic backups) could not be read. */
+  SETTINGS_READ,
 }
 
 /**
@@ -39,6 +47,20 @@ class Failures {
     private set
 
   val waiting: StateFlow<Failure?> = state.asStateFlow()
+
+  private val unreadCount = MutableStateFlow(0)
+
+  /**
+   * Whether the logs cannot be read at this moment. Unlike [waiting] it is not said and gone: it is
+   * true for as long as the read fails, so that the screens can say so in place of what they cannot
+   * show.
+   */
+  val unread: Flow<Boolean> = unreadCount.map { it > 0 }.distinctUntilChanged()
+
+  /** One more reader of the logs has failed (true), or has read again or gone (false). */
+  internal fun readFailing(failing: Boolean) {
+    unreadCount.update { if (failing) it + 1 else it - 1 }
+  }
 
   @Synchronized
   fun say(failure: Failure) {
@@ -91,8 +113,9 @@ suspend fun LogRepository.readOrNull(): History? =
 
 /**
  * These logs, for the screens: a [LogRepository.history] that fails says so, once, and gives
- * nothing more, so that the screen goes on showing what it has. It is collected again after the
- * next of [saves], and when a screen next starts to watch it: nothing tries in a loop.
+ * nothing more, so that the screen goes on showing what it has. [Failures.unread] is true until it
+ * reads again. It is collected again after the next of [saves], and when a screen next starts to
+ * watch it: nothing tries in a loop.
  */
 fun LogRepository.tellingUnread(failures: Failures, saves: StateFlow<Int>): LogRepository {
   val logs = this
@@ -100,14 +123,59 @@ fun LogRepository.tellingUnread(failures: Failures, saves: StateFlow<Int>): LogR
     override val history: Flow<History> = flow {
       var told = false
       var before = saves.value
+
+      fun reading(again: Boolean) {
+        if (told == !again) return
+        told = !again
+        failures.readFailing(told)
+      }
+      try {
+        emitAll(
+            logs.history
+                .onStart { before = saves.value }
+                .onEach { reading(again = true) }
+                .retryWhen { cause, _ ->
+                  // An Error is not a failed read, and goes on up.
+                  if (cause !is Exception) return@retryWhen false
+                  if (!told) failures.say(Failure.READ)
+                  reading(again = false)
+                  saves.first { it != before }
+                  true
+                }
+        )
+      } finally {
+        // A screen that stops watching does not leave the logs unread.
+        reading(again = true)
+      }
+    }
+  }
+}
+
+/**
+ * These settings, for the screens: a [SettingsRepository.settings] that fails says so, once, and
+ * gives the defaults, which is what a damaged file reads as. It is collected again after the next
+ * of [saves], and when a screen next starts to watch it. A change is not caught here: it goes to
+ * the store, which writes nothing over a file that cannot be read.
+ */
+fun SettingsRepository.tellingUnread(
+    failures: Failures,
+    saves: StateFlow<Int>,
+): SettingsRepository {
+  val settings = this
+  return object : SettingsRepository by settings {
+    override val settings: Flow<Settings> = flow {
+      var told = false
+      var before = saves.value
       emitAll(
-          logs.history
+          settings.settings
               .onStart { before = saves.value }
               .onEach { told = false }
               .retryWhen { cause, _ ->
-                // An Error is not a failed read, and goes on up.
                 if (cause !is Exception) return@retryWhen false
-                if (!told) failures.say(Failure.READ)
+                if (!told) {
+                  failures.say(Failure.SETTINGS_READ)
+                  emit(Settings())
+                }
                 told = true
                 saves.first { it != before }
                 true

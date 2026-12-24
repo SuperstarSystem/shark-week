@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import dev.alinanova.tidalwatch.TidalWatchApp
+import dev.alinanova.tidalwatch.backup.BACKUP_PREFS_FILE_NAME
 import dev.alinanova.tidalwatch.core.backup.BackupData
 import dev.alinanova.tidalwatch.core.backup.BackupLoaded
 import dev.alinanova.tidalwatch.core.backup.BackupLooked
@@ -143,6 +144,40 @@ class AppContainerTest {
       container.failures.say(Failure.SAVE)
       container.failures.waiting.value == Failure.SAVE
     }
+  }
+
+  @Test
+  fun `settings that cannot be read are shown as the usual ones, said once, and not written over`() =
+      runBlocking {
+        // A directory where the file should be: reading it fails, and it is not a damaged file.
+        val file = settingsFile(app)
+        file.mkdirs()
+
+        assertEquals(Settings(), container.screenSettings.settings.first())
+        assertEquals(Failure.SETTINGS_READ, container.failures.waiting.value)
+
+        container.failures.said(Failure.SETTINGS_READ)
+        container.writes.write { container.screenSettings.update { it.copy(tide = false) } }.join()
+        // The change is refused, and that is said as a save that failed.
+        assertEquals(Failure.SAVE, container.failures.waiting.value)
+        assertTrue(file.isDirectory)
+      }
+
+  @Test
+  fun `turning automatic backups off when that cannot be kept is said as a save that failed`() =
+      runBlocking {
+        File(app.noBackupFilesDir, BACKUP_PREFS_FILE_NAME).mkdirs()
+
+        container.turnOffAutomaticBackups()
+
+        assertEquals(Failure.SAVE, container.failures.waiting.value)
+      }
+
+  @Test
+  fun `turning automatic backups off, when it works, says nothing`() = runBlocking {
+    container.turnOffAutomaticBackups()
+
+    assertNull(container.failures.waiting.value)
   }
 
   @Test

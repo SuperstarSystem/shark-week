@@ -29,7 +29,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,6 +53,25 @@ private val CLEAN_UP_WAIT = 5.seconds
  */
 private val RUN_LIMIT = 2.minutes
 
+/** [KeptFolder] for the card: a file that cannot be read gives none, [unread] is told once. */
+private fun Flow<KeptFolder>.orOffAndSaid(unread: () -> Unit): Flow<KeptFolder> {
+  val kept = this
+  return flow {
+    var told = false
+    emitAll(
+        kept
+            .onEach { told = false }
+            .retryWhen { _, _ ->
+              if (!told) unread()
+              told = true
+              emit(KeptFolder())
+              delay(READ_AGAIN)
+              true
+            }
+    )
+  }
+}
+
 /**
  * The backups the app writes by itself into a folder the user chose: at most one a day, the newest
  * [AUTO_BACKUP_KEEP] kept. A write works in [scope] and outside the queue of saves, so that a slow
@@ -67,6 +89,8 @@ internal class AutomaticBackups(
     private val mayRun: suspend () -> Boolean = { true },
     private val cleanUpWait: Duration = CLEAN_UP_WAIT,
     private val runLimit: Duration = RUN_LIMIT,
+    /** Called once each time the small file of the folder cannot be read for the card. */
+    unread: () -> Unit = {},
 ) {
   private var running: Job? = null
 
@@ -79,12 +103,8 @@ internal class AutomaticBackups(
   /** What the card shows. */
   val card: Flow<BackupCardState> =
       combine(
-              // A file that cannot be read shows as off, and is looked at again.
-              prefs.kept.retryWhen { _, _ ->
-                emit(KeptFolder())
-                delay(READ_AGAIN)
-                true
-              },
+              // A file that cannot be read shows as off, said once, and is looked at again.
+              prefs.kept.orOffAndSaid(unread),
               gone,
           ) { kept, gone ->
             when (kept.folder) {
@@ -182,14 +202,20 @@ internal class AutomaticBackups(
     return chosen
   }
 
-  /** "Turn off". The backup files stay where they are, save a half one. */
-  suspend fun turnOff() {
+  /**
+   * "Turn off". The backup files stay where they are, save a half one. False when the folder could
+   * not be forgotten, so that it is still the chosen one and the caller has to say so.
+   */
+  suspend fun turnOff(): Boolean {
     stopAndRemoveHalfFile()
+    var forgotten = false
     failureOf {
       val old = prefs.kept.first().folder
       prefs.clear()
+      forgotten = true
       old?.let { files.release(it.toUri()) }
     }
+    return forgotten
   }
 
   /**

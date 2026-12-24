@@ -159,6 +159,7 @@ private val Failure.sentence: Int
       when (this) {
         Failure.SAVE -> R.string.save_failed
         Failure.READ -> R.string.read_failed
+        Failure.SETTINGS_READ -> R.string.settings_read_failed
       }
 
 @Composable

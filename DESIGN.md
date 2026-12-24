@@ -141,8 +141,15 @@ loop, and the error is never written anywhere.
   has then gone with it.
 - **A read of the logs:** "Your logs could not be read just now." A tap that was saved and then
   could not be read back says this, not the one above. The screens go on showing what they had, and
-  read again after the next save and when they are next opened. Before there is anything to show,
-  the sentence is over the empty background.
+  read again after the next save and when they are next opened. **While there is nothing to show**
+  (the logs have not been read since the app started, as with a note too big for one read of the
+  database), the tabs are shown all the same, and Home, Log and History each show the sentence
+  where their content would be, for as long as the read fails, not only for a few seconds as a
+  snackbar. Settings opens as usual, so that "Load a backup" or "Delete everything" can mend it.
+  Both are saves, and a save makes the logs be read again: the content then takes the sentence's
+  place at once, with no restart. Opening the app again with the same damage gives the same
+  screens and the sentence again, never an empty screen. The tide behind them is the one of an
+  empty history until the logs have been read.
 - **A damaged database that cannot be moved** is as before: the screens wait and try again, with no
   sentence.
 - **One sentence at a time,** the newest. While a sheet or a dialog is in front, the snackbar would
@@ -155,7 +162,8 @@ loop, and the error is never written anywhere.
 ### Settings (DataStore)
 
 The settings that go in a backup are one JSON file, in the shape of the backup's `settings`
-object, and each change is one atomic step. A damaged file falls back to the defaults, and a reset
+object, and each change is one atomic step. A file that cannot be read (as opposed to a damaged
+one, below) is not replaced: see "A read of the settings" below. A damaged file falls back to the defaults, and a reset
 writes over it. In it:
 
 - heads-up days (1 to 7, default 3), reminders on/off, the guessed start last reminded about
@@ -169,6 +177,22 @@ this file. Each has a store of its own, added by the plan that needs it. The bac
 file in the no-backup folder with the folder's address and name, the day of the last automatic
 backup, a mark of what was last written, the day of a write that has begun and not finished, and the
 first day written since the folder was chosen. A damaged file reads as no folder.
+
+**A read of the settings.** A file that cannot be read from the disk (an I/O error, not a damaged
+file) is never read as the defaults and written back: the store writes nothing over it, so every
+change of a setting fails and says the sentence for a save, until a read works. The screens meanwhile
+show the usual settings and say once, in a snackbar, "Your settings could not be read just now."
+(also when the small file of the automatic backups' folder cannot be read: the card then reads as
+off, and is looked at again every second). The settings are read again after the next save and when a
+screen next starts to watch them; nothing tries in a loop. Only the screens are given the defaults:
+the automatic backup, the reminders' check and the tips request read the settings themselves and
+fail rather than work from defaults, so a backup is never written with them in place of the user's.
+
+**The lock and "Hide in recent apps" are not in this file** but in the lock's own (next section), so
+a settings file that cannot be read never touches them: a lock that was on stays on, the app stays
+locked, and "Hide in recent apps" stays as it was, also at a cold start with nothing yet read from
+the settings. A failed read never unlocks or shows the app in recent apps; the lock's own unreadable
+file keeps the app locked, as below.
 
 Neither the database nor this file has encryption of its own (the maintainer's decision, 23 Dec 2026):
 Android's storage encryption covers the app's files, and the app lock is a gate on opening the app.
@@ -622,6 +646,8 @@ the words, its never-show list and a run of the checks, with no change to the co
     notification and no dialog.
   - **Folder refused:** when the permission for a picked folder cannot be kept, or the provider
     gives it no name, the choice before stays and the card says so.
+  - **"Turn off" that cannot be kept** (the small file cannot be written) leaves the folder chosen,
+    and says the sentence for a save that failed, like any other save.
 - **Manual:** "Save a backup" and "Load a backup" as today. A file chosen to be replaced whose
   contents cannot be read is not written to, unless the provider says it is empty.
 - **What loading does:** it replaces the logs, then the settings, as one step in the queue of

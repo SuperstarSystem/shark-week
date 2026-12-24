@@ -475,6 +475,29 @@ class AutomaticBackupsTest {
   }
 
   @Test
+  fun `a store that cannot be read is said once, however often it is looked at`() = test {
+    prefsFile.mkdirs()
+    val seen = MutableStateFlow<BackupCardState?>(null)
+    val watching = scope.launch { automatic.card.collect { seen.value = it } }
+    withTimeout(5.seconds) { seen.first { it == BackupCardState.Off } }
+
+    delay(2.5.seconds)
+    assertEquals(1, unreadSaid)
+    watching.cancel()
+  }
+
+  @Test
+  fun `turning off says whether the folder was forgotten`() = test {
+    choose()
+    assertTrue(automatic.turnOff())
+    assertEquals(BackupCardState.Off, card())
+
+    prefsFile.delete()
+    prefsFile.mkdirs()
+    assertFalse(automatic.turnOff())
+  }
+
+  @Test
   fun `a file given another name is removed, and the next time tries again`() = test {
     choose()
     provider.rename = { "$it.txt" }

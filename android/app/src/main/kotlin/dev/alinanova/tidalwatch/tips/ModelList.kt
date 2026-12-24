@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.tips
 
+import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.tips.ModelChoices
 import dev.alinanova.tidalwatch.core.tips.ModelsSentence
 import dev.alinanova.tidalwatch.core.tips.modelChoices
@@ -45,7 +46,14 @@ internal class ModelList(
                     delay(READ_AGAIN)
                     true
                   },
-              stores.settings.settings.map { it.tipsModel },
+              // A file that cannot be read shows the default, and is looked at again.
+              stores.settings.settings
+                  .map { it.tipsModel }
+                  .retryWhen { _, _ ->
+                    emit(Settings().tipsModel)
+                    delay(READ_AGAIN)
+                    true
+                  },
               slot.progress,
               ::modelChoices,
           )

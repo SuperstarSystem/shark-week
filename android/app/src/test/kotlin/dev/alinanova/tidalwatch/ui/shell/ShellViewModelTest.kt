@@ -69,6 +69,50 @@ class ShellViewModelTest {
   }
 
   @Test
+  fun `look is there while the logs cannot be read, so that the tabs are shown`() = runTest {
+    val unread = MutableStateFlow(false)
+    val logs =
+        object : LogRepository by FakeLogRepository() {
+          override val history: Flow<History> = MutableSharedFlow()
+        }
+    val chosen = FakeSettingsRepository(Settings(theme = ThemeName.KELP))
+
+    ShellViewModel(logs, chosen, MutableStateFlow(TODAY), SavedStateHandle(), unread) {}
+        .look
+        .test {
+          assertNull(awaitItem())
+          unread.value = true
+
+          assertEquals(ShellLook(ThemeName.KELP, true, tideLevel(History(), TODAY)), awaitItem())
+        }
+  }
+
+  @Test
+  fun `a read that works later brings the tide of the logs`() = runTest {
+    val unread = MutableStateFlow(true)
+    val history = MutableSharedFlow<History>()
+    val logs =
+        object : LogRepository by FakeLogRepository() {
+          override val history: Flow<History> = history
+        }
+
+    ShellViewModel(
+            logs,
+            FakeSettingsRepository(),
+            MutableStateFlow(TODAY),
+            SavedStateHandle(),
+            unread,
+        ) {}
+        .look
+        .test {
+          assertEquals(tideLevel(History(), TODAY), awaitItem()!!.tideLevel, 0.0)
+          history.emit(STARTED)
+
+          assertEquals(tideLevel(STARTED, TODAY), awaitItem()!!.tideLevel, 0.0)
+        }
+  }
+
+  @Test
   fun `look follows the data and the day`() = runTest {
     val logs = FakeLogRepository()
     val settings = FakeSettingsRepository()

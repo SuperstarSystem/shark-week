@@ -31,7 +31,14 @@ import java.time.LocalDate
 fun AppContainer.shellFactory(showLogDay: (LocalDate) -> Unit): ViewModelProvider.Factory =
     viewModelFactory {
       initializer {
-        ShellViewModel(screenLogs, settings, today, createSavedStateHandle(), showLogDay)
+        ShellViewModel(
+            screenLogs,
+            screenSettings,
+            today,
+            createSavedStateHandle(),
+            failures.unread,
+            showLogDay,
+        )
       }
     }
 
@@ -41,14 +48,23 @@ fun AppContainer.homeFactory(): ViewModelProvider.Factory = viewModelFactory {
     val setAside = HomeNotice(logsSetAside, ::dismissLogsSetAside)
     val notRestored = HomeNotice(lockNotRestored, dismissLockNotRestored)
     val saved = createSavedStateHandle()
-    HomeViewModel(screenLogs, settings, today, writes, splashes, saved, setAside, notRestored)
+    HomeViewModel(
+        screenLogs,
+        screenSettings,
+        today,
+        writes,
+        splashes,
+        saved,
+        setAside,
+        notRestored,
+    )
   }
 }
 
 /** Makes Log's view model. */
 fun AppContainer.logFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
-    val words = LogSettings(settings) { builtInSymptom(app, it) }
+    val words = LogSettings(screenSettings) { builtInSymptom(app, it) }
     val saved = createSavedStateHandle()
     LogViewModel(screenLogs, words, today, writes, splashes, saved, replaced)
   }
@@ -63,7 +79,7 @@ fun AppContainer.historyFactory(): ViewModelProvider.Factory = viewModelFactory 
 fun AppContainer.settingsFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
     SettingsViewModel(
-        settings,
+        screenSettings,
         writes,
         ::deleteEverything,
         versionName,
@@ -76,7 +92,7 @@ fun AppContainer.settingsFactory(): ViewModelProvider.Factory = viewModelFactory
 /** Makes the view model of the reminders in Settings' Heads-up card. */
 fun AppContainer.remindersFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
-    RemindersViewModel(settings, writes, phoneAllows(), createSavedStateHandle())
+    RemindersViewModel(screenSettings, writes, phoneAllows(), createSavedStateHandle())
   }
 }
 
@@ -114,13 +130,13 @@ fun AppContainer.backupFactory(): ViewModelProvider.Factory = viewModelFactory {
 
 /** Makes the view model of Home's Tips card. */
 fun AppContainer.tipsCardFactory(): ViewModelProvider.Factory = viewModelFactory {
-  initializer { TipsCardViewModel(tipsState, ::getTips, settings, writes) }
+  initializer { TipsCardViewModel(tipsState, ::getTips, screenSettings, writes) }
 }
 
 /** Makes the view model of Settings' Tips card. */
 fun AppContainer.tipsSettingsFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
     val key = KeyActions(::saveKey, ::removeKey, openModelChooser)
-    TipsSettingsViewModel(hasKey, modelChoices, key, settings, writes)
+    TipsSettingsViewModel(hasKey, modelChoices, key, screenSettings, writes)
   }
 }

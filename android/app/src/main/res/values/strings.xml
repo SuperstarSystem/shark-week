@@ -135,6 +135,8 @@
     <string name="save_failed">That could not be saved. Your phone may be out of space.</string>
     <!-- Short message at the bottom of the screen when what was logged could not be read from the phone. -->
     <string name="read_failed">Your logs could not be read just now.</string>
+    <!-- Short message at the bottom of the screen when the saved settings (or the small file that remembers the folder of automatic backups) could not be read from the phone. The app then shows its usual settings, and changes nothing in the file. One short sentence, in the same words as the one before. -->
+    <string name="settings_read_failed">Your settings could not be read just now.</string>
     <!-- The arrow on the button for the month before. A symbol: not translated, it mirrors by itself right to left. -->
     <string name="history_previous_arrow" translatable="false">‹</string>
     <!-- The arrow on the button for the month after. A symbol: not translated. -->
