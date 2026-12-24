@@ -28,11 +28,12 @@ The rest run in `./gradlew check`:
 | Gate | Runs | Fails when |
 |---|---|---|
 | detekt, both modules | `detekt` | Any finding in any source set. Rules: detekt's defaults, the Compose rules and `config/detekt/detekt.yml`, without the rules that need type information |
-| Android Lint, both modules | `lint`, and `lintRelease` in `:app` | Any warning or error, except the three below |
+| Android Lint, both modules | `lint`, and `lintRelease` and `lintPreview` in `:app` | Any warning or error, except the three below |
 | Unit tests, both modules | `test` | A failing test, including the architecture rules, the permissions and the wording guard |
 | Screenshots | `verifyRoborazziDebug` | A screenshot test draws a picture that differs from the committed one in any pixel, or there is no committed one |
 | Coverage | `koverVerify` | A module is under its floor |
 | Dependency list | `dependencyGuard` | The release classpath differs from `app/dependencies/releaseRuntimeClasspath.txt`, or that file is missing |
+| Preview's libraries | `previewShipsTheSame` | The preview's runtime classpath does not resolve to the same artifacts as the release one |
 | Unused dependencies | `buildHealth` | Any advice from the Dependency Analysis plugin |
 
 detekt's plain task skips the rules that need type information. `detektMain`, which runs them, is
@@ -97,7 +98,9 @@ light sets and the flow shades passes.
 5. Only the `remind` package uses notification classes.
 6. Nothing writes to Logcat (`android.util.Log`, `print`, `println`, `System.out`, `System.err`,
    `printStackTrace`) except `SafeLog`, a wrapper that is not written yet. This covers the app's own
-   code; what WorkManager writes is under "The reminder job".
+   code. Libraries write lines of their own. The release and preview builds drop every call to
+   `android.util.Log` (`src/main/keepRules/system-log.keep`); what is left is `java.util.logging`,
+   `System.out` and `System.err` in libraries. For WorkManager see "The reminder job".
 7. No `Date` or `Calendar` anywhere, and no `Instant` in `:core`. Dates are `LocalDate`.
 8. Only the `keys` package uses the Keystore (`android.security.keystore`,
    `java.security.KeyStore`).
@@ -181,7 +184,7 @@ which takes no picture.
 | Nothing is cut short with longer words, the largest font and a 360dp screen | `LongWordsTest` |
 | The screens mirror and the pictures in them do not | `RightToLeftTest`, the `rtl-` pictures |
 | The layout goes in the direction of the words, not of the phone | `WordsDirectionTest`, `DirectionActivityTest` |
-| The release build has no made-up language | `ManifestTest` |
+| The release and preview builds have no made-up language | `ManifestTest` |
 
 - The second language of the tests is `app/src/test/resources/other-language/strings.xml`, made-up
   words that stand in for Polish. It is no source set's resource folder, so it cannot ship.
@@ -211,9 +214,12 @@ Schema version 1 may be on a phone once a build is handed out. From then on:
 
 ## Permissions
 
-`ManifestTest` checks the merged manifests of the debug and the release build against one
-allow-list. Each entry has a comment saying which plan added it and why. An entry that neither
+`ManifestTest` checks the merged manifests of the debug, release and preview builds against one
+allow-list. Each entry has a comment saying which plan added it and why. An entry that no
 manifest asks for fails too.
+
+It also holds that the release and preview builds are neither debuggable nor profileable by the
+shell, that each build has its own application ID, and that only the preview has another name.
 
 `INTERNET` is there for the tips request and the list of models alone. `usesCleartextTraffic` is off, and the client refuses
 any address but `https://api.anthropic.com`.
@@ -233,6 +239,49 @@ The other three are removed in the app's manifest, because the one job here does
 
 Its documentation does not warn against removing them. A job that needs one of these must bring the
 permission back first.
+
+## Versions, keep rules and workflows
+
+- **Versions.** `appVersion` in `app/build.gradle.kts` is the one place a version is set, as
+  MAJOR.MINOR.PATCH; `versionCode` is major × 10,000 + minor × 100 + patch. Another form, a leading
+  zero, a minor or patch over 99, or 0.0.0 fails the build. `:app:checkReleaseTag
+  -PreleaseTag=vX.Y.Z` fails unless the tag is this version's and its code is above that of every
+  other `v*` tag in the repository. `VersionTest` holds both.
+- **Keep rules.** `KeepRulesTest` reads every `src/*/keepRules`: each rule has a comment directly
+  above it, none keeps every class, and none switches off shrinking or silences every warning.
+- **Workflows.** `WorkflowsTest` reads `.github/workflows`: every action is pinned to a commit with
+  its version; in the release workflow only the `sign` job reads secrets (only into environment
+  variables), may write and uses the `release` environment; no step prints a secret or traces its
+  shell; the job that builds restores no cache; no other workflow reads secrets.
+
+## The shrunk build
+
+`ManifestTest` fails when `release` or `preview` is not shrunk: without it no rule here has any effect.
+
+Seen with the preview build on 24 December 2026, on the emulators for Android 17 (API 37,
+`tidalwatch-pixel10-api37`) and 16 (API 36, `tidalwatch-pixel6-api36`), with made-up logs.
+
+- **No keep rule was needed for the app to work.** Logging, editing, a restart of the phone, both kinds of
+  reminder, backups saved, loaded and automatic, a web app's backup, the lock with PIN and fingerprint,
+  the tips and the model list with a fake key all went as in the debug build. The rules there are
+  silence one warning and take out the lines of the system log.
+- **On Android 17 only:** every theme in light and dark, the largest font, and all of that with the
+  animations of Android switched off (that the waves stand still was not looked at). With no network
+  "Get tips" said that Claude could not be reached, and nothing was sent. The model list with no network
+  was not tried, nor a second run of the job on the same day.
+- **What it sends.** The app's own traffic, picked out by its user id (`iptables -m owner --uid-owner`
+  into `NFLOG`, read with `tcpdump`, as root), went to one address, which the DNS answers name as
+  `api.anthropic.com`. One connection each for "Save key", opening the model list, "Get tips", and
+  the first opening of the day with tips on opening switched on. Nothing else sent anything.
+- **What it writes to the system log.** No line with a `WM-` tag and none of the app's or its libraries'
+  own, also from a process that the reminder job itself started. The lines left under the app's user id
+  are Android's.
+- **Closed to a computer.** `run-as` answers "package not debuggable".
+- **The same bytes.** Two clean builds of one commit on one machine, without the build cache, gave the
+  same preview APK.
+
+Do this again after a new version of the Android Gradle Plugin, WorkManager, Room or Anthropic's library:
+no unit test runs the shrunk code.
 
 ## The reminder job
 
@@ -258,6 +307,9 @@ Tried with a throwaway worker on 23 December 2026, on the emulators for Android 
   2. `adb shell cmd alarm set-time <milliseconds>` moves the clock past 13:00 of the next day, and
      more than 24 hours past the last run.
   3. `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler <package> <number>`
+
+  If nothing happens, not even a new process, Android may hold the app back because it was not opened
+  since installing or a restart: `adb shell am set-standby-bucket <package> active`, then step 3 again.
 - **Lock screen.** With the channel's starting value (public) the title and text show in full on a
   phone locked with a PIN. Android's page for each kind has a "Lock screen" row; on Android 16 and 17
   its choices are "Show all notification content", "Show sensitive content only when unlocked" and
@@ -275,10 +327,16 @@ Seen with the finished app on the same two emulators, with the system log watche
   update over the app with the job scheduled, a restart of the phone, a worker that threw (Android 17
   only) or asked for a retry, or setting the next run. The job was still there after each. Look again
   before giving a job `setForeground` or expedited work.
-- **WorkManager writes to the system log**, also in a release build: the job's id, its times and the
-  name `ReminderWorker`, and what a worker throws. Nothing the user logged is in it, and
-  `ReminderWorker` lets nothing be thrown. `setMinimumLoggingLevel` does not stop it in 2.12.0: the
-  first logger stays, and a scheduler logs before the setting is read.
+- **WorkManager writes to the system log**: the job's id, its times and the name `ReminderWorker`,
+  and what a worker throws. Nothing the user logged is in it, and `ReminderWorker` lets nothing be
+  thrown. `setMinimumLoggingLevel` does not stop it in 2.12.0: the first logger stays, and a
+  scheduler logs before the setting is read.
+- **The release and preview builds drop those lines.** `src/main/keepRules/workmanager-log.keep`
+  tells R8 that the methods of `androidx.work.Logger` do nothing (`-assumenosideeffects`), and it
+  removes the calls; in the preview APK no call to `android.util.Log` comes from `androidx.work`.
+  The debug build still writes them. After a WorkManager upgrade, check the methods and the APK
+  again. The rule does not reach the one `printStackTrace` in `WorkTypeConverters`, which reads the
+  content triggers of a job; this app's job has none.
 
 ## The phone's own backup
 
@@ -464,7 +522,7 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   - **Taken out of its requests**: the five headers that describe the phone (see "The tips request").
     The builder's `removeHeaders` and `replaceHeaders` do not take them out; the HTTP layer does.
   - **Measured**, release APK, unsigned: shrunk by R8 (tried in a scratch copy) 3,530,293 bytes before
-    and 5,889,546 with the library and OkHttp. Unshrunk, as the app is built today, 29,246,958 before
+    and 5,889,546 with the library and OkHttp. Unshrunk, as the app was built then, 29,246,958 before
     and 78,121,024 with them. 23 entries join the dependency list. The manifest is unchanged.
-  - **For a shrunk build**: one `-dontwarn` in `app/proguard-rules.pro`, found when the library was first
-    tried. Shrinking is not switched on, and nothing uses the file yet.
+  - **For a shrunk build**: one `-dontwarn` in `app/src/main/keepRules/anthropic-library.keep`, found
+    when the library was first tried. The release and preview builds are shrunk.

@@ -531,12 +531,27 @@ the words, its never-show list and a run of the checks, with no change to the co
 - **The app's permanent ID (decided):** `dev.alinanova.tidalwatch`. It matches the developer
   account that signs and registers the app. It can never change after the first install
   without losing data. Users do not normally see it.
-- Each release: GitHub builds the app, runs every test, signs it, and attaches the APK to a release.
+- **Three builds (decided 23 Dec 2026):** `debug` for building the app; `release`, the real app; and
+  `preview`, the release build in every setting under its own ID (`dev.alinanova.tidalwatch.preview`)
+  and name ("Tidal Watch (preview)"), signed with the development machine's debug key. The signing key
+  comes later, so the preview is what goes on a phone until then. It cannot be in the way of the real
+  app; the logs move over by a backup. `android/INSTALLING.md` has the steps.
+- **Shrunk and silent:** `release` and `preview` are shrunk (about 6 MB instead of 78), cannot be
+  debugged, and do not write to Android's system log: the calls to it are taken out of the libraries too.
+  A library that writes by another way could still reach it; none was seen to.
+  The list of libraries that Google Play reads is left out of the APK.
+- **Version numbers:** MAJOR.MINOR.PATCH, set by hand in one place. Android's own number is worked out
+  from it (major × 10,000 + minor × 100 + patch), so it only goes up. The first release is 1.0.0;
+  until then it is 0.x.
+- Each release: a `v` tag has GitHub run every check and build the app without the key. A second job,
+  which waits for the maintainer's yes, signs it and attaches the APK to a release. The workflow is
+  written; it waits for the key and for its protected environment.
 - The user's phone gets it through Obtainium (an app that installs and updates straight from
   GitHub releases), or by downloading the APK.
 - **Signing key:** made once and owned by the developer account holder, who keeps a copy
   somewhere safe offline. A copy is stored as a GitHub secret only so GitHub can build releases. Losing it means uninstalling to update, which is another reason for automatic backups.
-- **Google's developer verification:** reported to apply worldwide from January 2027. Plan:
+- **Google's developer verification:** Google's page said on 24 Dec 2026 that it is to apply worldwide in
+  2027, with no day given, and not to apps installed with `adb`, as the preview is. Plan:
   register a free "limited distribution" account and authorise the user's phone. Check Google's
   own page before the first release.
 

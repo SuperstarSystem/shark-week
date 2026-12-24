@@ -12,6 +12,45 @@ plugins {
   alias(libs.plugins.roborazzi)
 }
 
+// The app's version, MAJOR.MINOR.PATCH, set by hand here alone. versionCode is worked out from it.
+val appVersion = "0.1.0"
+
+/** The version scheme. An object, so that a task can use it under the configuration cache. */
+object Versions {
+  private val form = Regex("""(0|[1-9]\d{0,4})\.(0|[1-9]\d?)\.(0|[1-9]\d?)""")
+
+  /** major * 10000 + minor * 100 + patch, which only goes up as the version does. */
+  fun codeOf(name: String): Int {
+    val code =
+        form.matchEntire(name)?.destructured?.let { (major, minor, patch) ->
+          major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
+        }
+    require(code != null && code > 0) {
+      "\"$name\" is not a version: it must be MAJOR.MINOR.PATCH with no leading zeros, " +
+          "minor and patch up to 99, and above 0.0.0."
+    }
+    return code
+  }
+
+  /** What is wrong with releasing [versionName] under [releaseTag], or null if nothing is. */
+  fun tagProblem(releaseTag: String?, versionName: String, tags: List<String>): String? {
+    if (releaseTag.isNullOrEmpty()) return "Name the tag to check: -PreleaseTag=v$versionName"
+    if (releaseTag != "v$versionName") {
+      return "The tag $releaseTag does not match versionName $versionName: it must be v$versionName."
+    }
+    val code = codeOf(versionName)
+    for (other in tags - releaseTag) {
+      val otherCode =
+          runCatching { codeOf(other.removePrefix("v")) }.getOrNull()
+              ?: return "The tag $other is not vMAJOR.MINOR.PATCH, so it cannot be compared."
+      if (otherCode >= code) {
+        return "The tag $other is not below $releaseTag: versionCode only goes up."
+      }
+    }
+    return null
+  }
+}
+
 android {
   namespace = "dev.alinanova.tidalwatch"
   compileSdk {
@@ -26,8 +65,8 @@ android {
     applicationId = "dev.alinanova.tidalwatch"
     minSdk = 36
     targetSdk = 37
-    versionCode = 1
-    versionName = "0.1.0"
+    versionCode = Versions.codeOf(appVersion)
+    versionName = appVersion
   }
 
   buildTypes {
@@ -37,6 +76,28 @@ android {
       // hold up with no translation. Never in the release build: ManifestTest and the gate below.
       isPseudoLocalesEnabled = true
     }
+    // The app as it is released. It has no signing config, so its APK stays unsigned.
+    release {
+      isDebuggable = false
+      // Shrinks the code and the resources. The app's own rules are in src/main/keepRules.
+      optimization { enable = true }
+    }
+    // The release build in every setting, under an ID and a name of its own, so that it can be
+    // installed beside the real app and is never in its way. Signed with this machine's debug key.
+    create("preview") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".preview"
+      versionNameSuffix = "-preview"
+      signingConfig = signingConfigs.getByName("debug")
+      isProfileable = false
+    }
+  }
+
+  // The list of libraries that Google Play reads. The app is not on the Play Store, so neither the
+  // APK nor a bundle carries it.
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
   }
 
   // Writes the list of the shipped languages, the values folders, for Android's own per-app
@@ -144,13 +205,17 @@ tasks.withType<Test>().configureEach {
 // The committed pictures of the screenshot tests. "mise run screenshots" records them again.
 roborazzi { outputDir = layout.projectDirectory.dir("src/test/screenshots") }
 
-/** Tells ManifestTest whether one build type is given the made-up languages. */
-abstract class PseudoLocalesArgument : CommandLineArgumentProvider {
+/**
+ * Tells ManifestTest whether a setting, the made-up languages or shrinking, is on in a build type.
+ */
+abstract class SettingArgument : CommandLineArgumentProvider {
+  @get:Input abstract val setting: Property<String>
+
   @get:Input abstract val buildType: Property<String>
 
   @get:Input abstract val enabled: Property<Boolean>
 
-  override fun asArguments() = listOf("-DpseudoLocales.${buildType.get()}=${enabled.get()}")
+  override fun asArguments() = listOf("-D${setting.get()}.${buildType.get()}=${enabled.get()}")
 }
 
 /** Hands ManifestTest one build type's merged manifest, and makes the test task depend on it. */
@@ -163,15 +228,22 @@ abstract class MergedManifestArgument : CommandLineArgumentProvider {
       listOf("-DmergedManifest.${buildType.get()}=" + manifest.get().asFile.absolutePath)
 }
 
-// There is no release unit test task, so the debug one checks the debug and the release manifest.
+// Only the debug build has unit tests, so its task checks the manifest of every build type.
 androidComponents {
   onVariants { variant ->
     val variantName = variant.name
     val mergedManifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
     val pseudoLocales = variant.pseudoLocalesEnabled
+    val shrunk = variant.isMinifyEnabled
     tasks.withType<Test>().configureEach {
       if (name == "testDebugUnitTest") {
-        val languages = objects.newInstance<PseudoLocalesArgument>()
+        val shrinking = objects.newInstance<SettingArgument>()
+        shrinking.setting.set("shrunk")
+        shrinking.buildType.set(variantName)
+        shrinking.enabled.set(shrunk)
+        jvmArgumentProviders.add(shrinking)
+        val languages = objects.newInstance<SettingArgument>()
+        languages.setting.set("pseudoLocales")
         languages.buildType.set(variantName)
         languages.enabled.set(pseudoLocales)
         jvmArgumentProviders.add(languages)
@@ -182,6 +254,71 @@ androidComponents {
       }
     }
   }
+}
+
+// VersionTest cannot call the build script, so the script runs its own functions over these cases
+// and hands the answers to the tests. The test says what each answer must be.
+tasks.withType<Test>().configureEach {
+  val names =
+      listOf(appVersion, "0.0.1", "0.1.0", "0.1.99", "0.2.0", "1.0.0", "1.2.3", "12.34.56") +
+          listOf("0.0.0", "1.0", "1.0.0.0", "v1.0.0", "1.0.0-preview", "01.0.0", "1.02.0") +
+          listOf("1.0.03", "1.100.0", "1.0.100", "-1.0.0", "")
+  for (name in names) {
+    val answer = runCatching { Versions.codeOf(name).toString() }.getOrDefault("refused")
+    systemProperty("versionCodeOf:$name", answer)
+  }
+  // The tag, the versionName and the v* tags of the repository.
+  val tagCases =
+      listOf(
+          "v0.2.0;0.2.0;",
+          "v0.2.0;0.2.0;v0.2.0",
+          "v0.10.0;0.10.0;v0.9.0,v0.10.0,v0.1.5",
+          ";0.2.0;",
+          "0.2.0;0.2.0;",
+          "v0.3.0;0.2.0;",
+          "v0.2.0;0.2.0;v0.3.0",
+          "v0.2.0;0.2.0;v0.1.0,v1.0.0",
+          "v0.2.0;0.2.0;vnext",
+          "v0.2.0;0.2.0;v0.1",
+      )
+  for (case in tagCases) {
+    val (tag, name, others) = case.split(";")
+    val tags = others.split(",").filter { it.isNotEmpty() }
+    systemProperty("tagProblem:$case", Versions.tagProblem(tag, name, tags) ?: "none")
+  }
+}
+
+// WorkflowsTest reads the GitHub workflows, which are outside the Gradle build.
+tasks.withType<Test>().configureEach {
+  inputs
+      .files(rootProject.fileTree("../.github/workflows"))
+      .withPropertyName("workflows")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+/** Fails unless the release tag is this version's and above every other one. */
+abstract class CheckReleaseTag : DefaultTask() {
+  @get:Input @get:Optional abstract val releaseTag: Property<String>
+
+  @get:Input abstract val versionName: Property<String>
+
+  /** What "git tag --list v*" prints. */
+  @get:Input abstract val tags: Property<String>
+
+  @TaskAction
+  fun check() {
+    val others = tags.get().lines().filter { it.isNotBlank() }
+    Versions.tagProblem(releaseTag.orNull, versionName.get(), others)?.let {
+      throw GradleException(it)
+    }
+  }
+}
+
+// For the release workflow: ./gradlew :app:checkReleaseTag -PreleaseTag=vX.Y.Z
+tasks.register<CheckReleaseTag>("checkReleaseTag") {
+  releaseTag.set(providers.gradleProperty("releaseTag"))
+  versionName.set(appVersion)
+  tags.set(providers.exec { commandLine("git", "tag", "--list", "v*") }.standardOutput.asText)
 }
 
 // ArchitectureTest reads the production sources of both modules from disk. Declared as inputs, a
@@ -208,8 +345,43 @@ val requireDependencyList =
 
 tasks.named { it == "dependencyGuard" }.configureEach { dependsOn(requireDependencyList) }
 
-// The default "lint" reads the debug variant only, so a release-only resource would go unchecked.
-tasks.named { it == "check" }.configureEach { dependsOn("dependencyGuard", "lintRelease") }
+/** Fails when the preview build would ship other libraries than the release build. */
+abstract class SameClasspathCheck : DefaultTask() {
+  @get:Input abstract val release: SetProperty<String>
+
+  @get:Input abstract val preview: SetProperty<String>
+
+  @TaskAction
+  fun compare() {
+    val onlyRelease = release.get() - preview.get()
+    val onlyPreview = preview.get() - release.get()
+    check(onlyRelease.isEmpty() && onlyPreview.isEmpty()) {
+      "The preview and release builds ship different libraries. " +
+          "Only in release: $onlyRelease. Only in preview: $onlyPreview."
+    }
+  }
+}
+
+fun artifactNames(configuration: String) =
+    configurations
+        .named(configuration)
+        .flatMap { it.incoming.artifacts.resolvedArtifacts }
+        .map { artifacts -> artifacts.map { it.id.displayName }.toSet() }
+
+// The dependency list is kept for release only; this holds the preview to it.
+val previewShipsTheSame =
+    tasks.register<SameClasspathCheck>("previewShipsTheSame") {
+      release.set(artifactNames("releaseRuntimeClasspath"))
+      preview.set(artifactNames("previewRuntimeClasspath"))
+    }
+
+// The default "lint" reads the debug variant only, so a resource of another build would go
+// unchecked.
+tasks
+    .named { it == "check" }
+    .configureEach {
+      dependsOn("dependencyGuard", previewShipsTheSame, "lintRelease", "lintPreview")
+    }
 
 // Without this the unit tests of "check" take no pictures and compare nothing.
 tasks.named { it == "check" }.configureEach { dependsOn("verifyRoborazziDebug") }

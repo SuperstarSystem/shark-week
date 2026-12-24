@@ -12,9 +12,10 @@ class TidalWatchApp : Application(), Configuration.Provider {
 
   /**
    * WorkManager starts from this when the app first asks for it. The level asks it to write nothing
-   * to the system log. Version 2.12.0 does not listen, see "The reminder job" in
-   * android/CONSTRAINTS.md; its lines hold nothing of the user's. Not `Log.ASSERT`, as only SafeLog
-   * may name `Log`.
+   * to the system log. Version 2.12.0 does not listen, so the shrunk builds drop its lines by a
+   * rule in src/main/keepRules; the debug build still writes them, and they hold nothing of the
+   * user's. See "The reminder job" in android/CONSTRAINTS.md. Not `Log.ASSERT`, as only SafeLog may
+   * name `Log`.
    */
   override val workManagerConfiguration: Configuration
     get() = Configuration.Builder().setMinimumLoggingLevel(Int.MAX_VALUE).build()
