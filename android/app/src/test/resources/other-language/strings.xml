@@ -43,6 +43,8 @@
     <string name="check_ins_choice_off">żOff</string>
     <string name="check_ins_choice_shark_week">żDuring shark week</string>
     <string name="check_ins_choice_more">żDuring shark week + now and then</string>
+    <string name="channel_heads_up">żHeads-up</string>
+    <string name="channel_check_ins">żCheck-ins</string>
     <plurals name="history_length">
         <item quantity="one">%1$d żjeden</item>
         <item quantity="few">%1$d żkilka</item>

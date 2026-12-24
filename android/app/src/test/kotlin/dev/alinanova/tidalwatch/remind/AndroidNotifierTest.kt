@@ -9,6 +9,7 @@ import dev.alinanova.tidalwatch.MainActivity
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.TidalWatchApp
 import dev.alinanova.tidalwatch.words.Message
+import dev.alinanova.tidalwatch.words.loadOtherLanguage
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,6 +56,22 @@ class AndroidNotifierTest {
       assertEquals(NotificationManager.IMPORTANCE_DEFAULT, made.importance)
       assertEquals(Notification.VISIBILITY_PUBLIC, made.lockscreenVisibility)
     }
+  }
+
+  @Test
+  fun `a start in another language renames the channels and keeps what the user chose`() {
+    manager.getNotificationChannel("checkins").importance = NotificationManager.IMPORTANCE_NONE
+    loadOtherLanguage()
+
+    // What the app does at each start.
+    AndroidNotifier(app).createChannels()
+
+    val channels = manager.notificationChannels.associateBy { it.id }
+    assertEquals(setOf("headsup", "checkins"), channels.keys)
+    assertEquals("żHeads-up", channels.getValue("headsup").name.toString())
+    assertEquals("żCheck-ins", channels.getValue("checkins").name.toString())
+    assertEquals(NotificationManager.IMPORTANCE_NONE, channels.getValue("checkins").importance)
+    assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channels.getValue("headsup").importance)
   }
 
   @Test
