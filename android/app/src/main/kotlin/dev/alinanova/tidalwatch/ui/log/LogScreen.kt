@@ -30,10 +30,16 @@ import dev.alinanova.tidalwatch.ui.common.StartedSheet
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.words.symptomLabel
+import java.time.LocalDate
 
 /** The web app's `renderLog`. It draws no background, so that the tide shows behind it. */
 @Composable
-fun LogScreen(state: LogState, onEvent: (LogEvent) -> Unit, modifier: Modifier = Modifier) {
+fun LogScreen(
+    state: LogState,
+    onEvent: (LogEvent) -> Unit,
+    noteOnScreen: (LocalDate?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
   Column(
       modifier.fillMaxSize().verticalScroll(rememberScrollState()),
       horizontalAlignment = Alignment.CenterHorizontally,
@@ -57,7 +63,7 @@ fun LogScreen(state: LogState, onEvent: (LogEvent) -> Unit, modifier: Modifier =
             ),
             { onEvent(LogEvent.SymptomAdded(state.day, it)) },
         )
-        NoteField(state, onEvent)
+        NoteField(state, onEvent, noteOnScreen)
         Saved(state.noteUnkept)
       }
     }

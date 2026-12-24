@@ -69,9 +69,11 @@ private class NoteText(val day: LocalDate, initial: String) {
 internal fun NoteField(
     state: LogState,
     onEvent: (LogEvent) -> Unit,
+    onScreen: (LocalDate?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
   val latest by rememberUpdatedState(onEvent)
+  val shown by rememberUpdatedState(onScreen)
   val note = remember(state.day) { NoteText(state.day, state.note) }
   var seen by remember(note) { mutableStateOf(state.note) }
   var focused by remember { mutableStateOf(false) }
@@ -89,7 +91,14 @@ internal fun NoteField(
     snapshotFlow { note.field.text.toString() }.collect { note.report(latest) }
   }
   // The day turning disposes of the old day's text too.
-  DisposableEffect(note) { onDispose { leave(note) } }
+  DisposableEffect(note) {
+    shown(state.day)
+    onDispose {
+      // First, so that the save this makes knows that no line is left to read.
+      shown(null)
+      leave(note)
+    }
+  }
   // Not at stop, which comes after the leave animation: too late if the app is ended then.
   LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { leave(note) }
   EntryField(

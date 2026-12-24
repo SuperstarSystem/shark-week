@@ -44,6 +44,7 @@ import dev.alinanova.tidalwatch.ui.shell.ShellLook
 import dev.alinanova.tidalwatch.ui.shell.Tab
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -84,7 +85,7 @@ class LogScreenTest {
 
   private fun show(initial: LogState = LogStates.empty) {
     state = initial
-    compose.setContent { TidalTheme(ThemeName.CLASSIC) { LogScreen(state, { events += it }) } }
+    compose.setContent { TidalTheme(ThemeName.CLASSIC) { LogScreen(state, { events += it }, {}) } }
   }
 
   private fun node(text: String) = compose.onNodeWithText(text)
@@ -193,7 +194,7 @@ class LogScreenTest {
   fun `what is typed under Add your own comes back after a restore`() {
     val restoration = StateRestorationTester(compose)
     restoration.setContent {
-      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, {}) }
+      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, {}, {}) }
     }
     field(ADD_FIELD).performTextInput("sore kn")
 
@@ -383,7 +384,7 @@ class LogScreenTest {
   fun `leaving the screen saves the note`() {
     var there by mutableStateOf(true)
     compose.setContent {
-      TidalTheme(ThemeName.CLASSIC) { if (there) LogScreen(LogStates.empty, { events += it }) }
+      TidalTheme(ThemeName.CLASSIC) { if (there) LogScreen(LogStates.empty, { events += it }, {}) }
     }
 
     there = false
@@ -393,11 +394,29 @@ class LogScreenTest {
   }
 
   @Test
+  fun `the note field says which day it shows, and when it goes`() {
+    var there by mutableStateOf(true)
+    val days = mutableListOf<LocalDate?>()
+    state = LogStates.empty
+    compose.setContent {
+      TidalTheme(ThemeName.CLASSIC) { if (there) LogScreen(state, {}, { days += it }) }
+    }
+    compose.waitForIdle()
+
+    state = LogStates.empty.copy(day = LOG_TODAY.minusDays(1))
+    compose.waitForIdle()
+    there = false
+    compose.waitForIdle()
+
+    assertEquals(listOf(LOG_TODAY, null, LOG_TODAY.minusDays(1), null), days)
+  }
+
+  @Test
   fun `the app pausing saves the note`() {
     // An activity of the test's own, which it can pause.
     val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     activity.get().setContent {
-      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, { events += it }) }
+      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, { events += it }, {}) }
     }
     compose.waitForIdle()
 
@@ -433,7 +452,7 @@ class LogScreenTest {
     var tab by mutableStateOf(Tab.LOG)
     compose.setContent {
       AppShell(ShellLook(ThemeName.CLASSIC, tide = false, tideLevel = 0.0), tab, {}, 0) {
-        if (it == Tab.LOG) LogScreen(LogStates.busy, {})
+        if (it == Tab.LOG) LogScreen(LogStates.busy, {}, {})
       }
     }
     node("Saved on this phone as you go.").performScrollTo()
@@ -456,7 +475,7 @@ class LogScreenTest {
     compose.setContent {
       view = LocalView.current
       AppShell(ShellLook(ThemeName.CLASSIC, tide = false, tideLevel = 0.0), Tab.LOG, {}, 0) {
-        LogScreen(LogStates.typical, {})
+        LogScreen(LogStates.typical, {}, {})
       }
     }
     val bar = node("Home").fetchSemanticsNode().boundsInRoot

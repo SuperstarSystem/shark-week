@@ -59,10 +59,29 @@ class Writes(
         }
       }
 
-  private fun say(failure: Exception, setAsidesBefore: Int) {
+  /**
+   * For a block of this queue that has a place of its own to say that [save] failed, and may find
+   * that place gone. Runs [save]: null when it worked, or else what says the failure after all, by
+   * the queue's rule.
+   */
+  // As in [write].
+  suspend fun attempt(save: suspend () -> Unit): (() -> Unit)? {
+    val before = setAsides()
+    return try {
+      save()
+      null
+    } catch (expected: Exception) {
+      currentCoroutineContext().ensureActive()
+      // Looked at now: the database may be set aside again by the time this is said.
+      val after = setAsides()
+      ({ say(expected, before, after) })
+    }
+  }
+
+  private fun say(failure: Exception, setAsidesBefore: Int, setAsidesAfter: Int = setAsides()) {
     when {
       failure is ReadFailed -> failures.say(Failure.READ)
-      setAsides() == setAsidesBefore -> failures.say(Failure.SAVE)
+      setAsidesAfter == setAsidesBefore -> failures.say(Failure.SAVE)
     }
   }
 }

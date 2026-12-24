@@ -63,7 +63,7 @@ class LogScreenshotTest(private val shot: Shot) {
     compose.setContent {
       density = LocalDensity.current
       AppShell(ShellLook(ThemeName.CLASSIC, tide = true, tideLevel = 0.3), Tab.LOG, {}, 0) {
-        LogScreen(shot.state, {})
+        LogScreen(shot.state, {}, {})
       }
     }
 

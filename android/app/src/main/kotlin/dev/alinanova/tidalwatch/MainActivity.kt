@@ -227,7 +227,7 @@ class MainActivity : ComponentActivity() {
       when (shown) {
         Tab.HOME ->
             home.value?.let { HomeScreen(it, ::onHomeEvent, tips = { HomeTips(tipsCard.value) }) }
-        Tab.LOG -> log.value?.let { LogScreen(it, logModel::onEvent) }
+        Tab.LOG -> log.value?.let { LogScreen(it, logModel::onEvent, logModel::noteOnScreen) }
         Tab.HISTORY -> history.value?.let { HistoryScreen(it, ::onHistoryEvent) }
         Tab.SETTINGS ->
             settings.value?.let {

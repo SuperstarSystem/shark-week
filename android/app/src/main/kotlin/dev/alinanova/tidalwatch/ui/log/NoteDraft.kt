@@ -9,9 +9,7 @@ import dev.alinanova.tidalwatch.ui.common.saveNote
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,6 +48,12 @@ internal class NoteDraft(
 
   private var stored = History()
 
+  /**
+   * The day whose field, with the line under it, is on screen; null when none is. A save that fails
+   * with no line to stand under it is said as any other.
+   */
+  var onScreen: LocalDate? = null
+
   fun type(note: Note) {
     if (unsaved?.let { it.day != note.day } == true) saveNow()
     // The mark stays while the same day is typed on, until a save works.
@@ -73,22 +77,19 @@ internal class NoteDraft(
     unsaved = null
     saving++
     writes.write {
-      // Said under the note, not by the queue: the text stays there, and must not look kept.
-      var kept = false
-      try {
-        logs.saveNote(note.day, note.text)
-        kept = true
-      } catch (expected: Exception) {
-        // Not caught when it is the queue itself that is being stopped.
-        currentCoroutineContext().ensureActive()
-      }
-      // Not run once the scope has ended, when there is no draft left to drop.
-      scope.launch {
-        saving--
-        mark(note.day, unkept = !kept)
-        drop()
-      }
-      if (kept) logs.afterTap(note.day, splashes)
+      // Said under the note where that is in sight, and by the queue where it is not: never both.
+      val say = writes.attempt { logs.saveNote(note.day, note.text) }
+      // Not run once the scope has ended, when there is no draft left and no line to read.
+      scope
+          .launch {
+            saving--
+            mark(note.day, unkept = say != null)
+            val lineShows = onScreen == note.day && draft.value?.day == note.day
+            drop()
+            if (!lineShows) say?.invoke()
+          }
+          .invokeOnCompletion { cancelled -> if (cancelled != null) say?.invoke() }
+      if (say == null) logs.afterTap(note.day, splashes)
     }
   }
 

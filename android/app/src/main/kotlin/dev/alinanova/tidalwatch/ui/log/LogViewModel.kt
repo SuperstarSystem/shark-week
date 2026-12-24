@@ -94,6 +94,11 @@ class LogViewModel(
           }
           .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
 
+  /** The note field, with the line under it, is on screen showing [day]; null when it is not. */
+  fun noteOnScreen(day: LocalDate?) {
+    note.onScreen = day
+  }
+
   /** Shows [date], or today if that is later. */
   fun show(date: LocalDate) {
     note.saveNow()

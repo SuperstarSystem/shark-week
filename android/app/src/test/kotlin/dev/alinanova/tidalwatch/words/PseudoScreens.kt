@@ -191,7 +191,7 @@ private fun PostedNotification() {
 internal val PICTURED =
     listOf(
         PseudoScreen("home", 1500, 4000) { Home() },
-        PseudoScreen("log", 1400, 2600) { Shell(Tab.LOG) { LogScreen(LogStates.typical, {}) } },
+        PseudoScreen("log", 1400, 2600) { Shell(Tab.LOG) { LogScreen(LogStates.typical, {}, {}) } },
         PseudoScreen("history", 1300, 3200) {
           Shell(Tab.HISTORY) { HistoryScreen(historyStateOf(HistoryMonths.typical), {}) }
         },
@@ -226,7 +226,7 @@ private val OTHER =
         screen("tips-failed") { Home(ASKED.copy(sentence = TipsSentence.NOT_REACHED)) },
         screen("tips-no-model") { Home(ASKED.copy(sentence = TipsSentence.NO_SUCH_MODEL)) },
         screen("tips-waiting") { Home(ASKED.copy(sentence = TipsSentence.WAITING_FOR_CONNECTION)) },
-        screen("log-busy") { Shell(Tab.LOG) { LogScreen(LogStates.busy, {}) } },
+        screen("log-busy") { Shell(Tab.LOG) { LogScreen(LogStates.busy, {}, {}) } },
         screen("history-empty") {
           Shell(Tab.HISTORY) { HistoryScreen(historyStateOf(HistoryMonths.none), {}) }
         },

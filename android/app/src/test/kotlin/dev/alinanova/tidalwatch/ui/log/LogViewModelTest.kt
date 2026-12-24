@@ -24,6 +24,7 @@ import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.StartedQuestion
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.words.builtInSymptom
+import java.io.IOException
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
@@ -104,8 +105,10 @@ class LogViewModelTest {
       saved: SavedStateHandle = SavedStateHandle(),
       days: Flow<LocalDate> = today,
       erased: Flow<Unit> = emptyFlow(),
+      setAsides: () -> Int = { 0 },
   ): LogViewModel {
-    val writes = Writes(CoroutineScope(UnconfinedTestDispatcher(testScheduler)), failures)
+    val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+    val writes = Writes(scope, failures, setAsides)
     val factory = viewModelFactory {
       initializer { LogViewModel(logs, words(), days, writes, splashes, saved, erased) }
     }
@@ -301,6 +304,7 @@ class LogViewModelTest {
   fun `a note that cannot be saved stays as typed and is marked, until a save works`() = runTest {
     val logs = FailingLogs()
     val model = model(logs)
+    model.noteOnScreen(TODAY)
     logs.failSaves = true
 
     model.type("heliotrope")
@@ -341,6 +345,71 @@ class LogViewModelTest {
     model.onEvent(LogEvent.NoteLeft)
     assertEquals("", model.now.note)
     assertFalse(model.now.noteUnkept)
+  }
+
+  @Test
+  fun `a note that fails with Log left is said at the bottom, and is there on coming back`() =
+      runTest {
+        val logs = FailingLogs()
+        val model = model(logs)
+        model.noteOnScreen(TODAY)
+        logs.failSaves = true
+        model.type("heliotrope")
+
+        // As the field does when it goes.
+        model.noteOnScreen(null)
+        model.onEvent(LogEvent.NoteLeft)
+
+        assertEquals(Failure.SAVE, failures.waiting.value)
+        assertEquals("heliotrope", model.now.note)
+        assertTrue(model.now.noteUnkept)
+      }
+
+  @Test
+  fun `a note that fails while the field shows another day is said at the bottom`() = runTest {
+    val logs = FailingLogs()
+    val model = model(logs)
+    logs.failSaves = true
+    model.type("heliotrope")
+
+    model.noteOnScreen(YESTERDAY)
+    model.onEvent(LogEvent.NoteLeft)
+
+    assertEquals(Failure.SAVE, failures.waiting.value)
+  }
+
+  @Test
+  fun `a note that fails as the view model goes is still said`() = runTest {
+    val logs = FailingLogs()
+    val model = model(logs)
+    model.noteOnScreen(TODAY)
+    logs.failSaves = true
+    model.type("heliotrope")
+
+    store.clear()
+
+    assertEquals(Failure.SAVE, failures.waiting.value)
+  }
+
+  @Test
+  fun `a note that met a damaged database off the screen is not said here`() = runTest {
+    var setAsides = 0
+    val logs =
+        object : LogRepository by FakeLogRepository() {
+          override suspend fun updateDay(date: LocalDate, change: (DayLog?) -> DayLog?) {
+            setAsides++
+            throw IOException("made up")
+          }
+        }
+    val model = unwatched(logs, setAsides = { setAsides })
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
+    model.type("heliotrope")
+
+    model.onEvent(LogEvent.NoteLeft)
+
+    // Home says what happened to the database; the text stays in its field.
+    assertNull(failures.waiting.value)
+    assertTrue(model.now.noteUnkept)
   }
 
   @Test
