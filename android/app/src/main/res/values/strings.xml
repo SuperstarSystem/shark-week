@@ -78,15 +78,6 @@
     <string name="history_next_arrow" translatable="false">›</string>
     <string name="history_previous_month">Previous month</string>
     <string name="history_next_month">Next month</string>
-    <string-array name="history_weekdays">
-        <item>M</item>
-        <item>T</item>
-        <item>W</item>
-        <item>T</item>
-        <item>F</item>
-        <item>S</item>
-        <item>S</item>
-    </string-array>
     <string name="history_key">Filled = shark week. Red shades = flow you logged, darker is heavier. Dot = something logged. Dashed = the guess for the next start. Tap a day to edit it.</string>
     <string name="history_day_shark_week">shark week</string>
     <string name="history_day_logged">something logged</string>

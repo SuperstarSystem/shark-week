@@ -4,8 +4,11 @@ import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.SharkWeek
+import dev.alinanova.tidalwatch.ui.common.firstDayOfWeek
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 
 /** The made-up day every History test and picture is drawn on, a Wednesday. */
 internal val HISTORY_TODAY: LocalDate = LocalDate.of(2024, 3, 20)
@@ -26,7 +29,9 @@ internal fun historyStateOf(
     month: YearMonth = YearMonth.from(HISTORY_TODAY),
     today: LocalDate = HISTORY_TODAY,
     sheetKey: String? = null,
-): HistoryState = historyState(history, ShownMonth(today, month), sheetKey)
+    // The tests and pictures are drawn in US English.
+    firstDay: DayOfWeek = firstDayOfWeek(Locale.US),
+): HistoryState = historyState(history, ShownMonth(today, month), sheetKey, firstDay)
 
 /** Made-up histories. */
 internal object HistoryMonths {

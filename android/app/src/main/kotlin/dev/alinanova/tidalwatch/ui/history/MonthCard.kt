@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.ui.history
 
+import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -124,7 +124,7 @@ private fun MonthGrid(state: HistoryState, onEvent: (HistoryEvent) -> Unit) {
   Column(Modifier.padding(horizontal = GRID_INSET)) {
     // Every day says its own weekday, so the letters are only for the eye.
     Row(Modifier.clearAndSetSemantics {}) {
-      for (letter in stringArrayResource(R.array.history_weekdays)) {
+      for (letter in weekdayLetters(state.firstDay, LocalConfiguration.current.locales[0])) {
         Text(
             letter,
             Modifier.weight(1f),
@@ -220,16 +220,19 @@ private fun Modifier.dashedBorder(color: Color) = drawBehind {
 /** The full date, then what marks it, and whether it is today. */
 @Composable
 private fun readAloud(day: MonthDay): String {
+  val locale = LocalConfiguration.current.locales[0]
   val marks =
       listOfNotNull(
-          fullDate(day.date, LocalConfiguration.current.locales[0]),
+          fullDate(day.date, locale),
           if (day.sharkWeek) stringResource(R.string.history_day_shark_week) else null,
           day.flow?.let { flowLabel(it) },
           if (day.logged) stringResource(R.string.history_day_logged) else null,
           if (day.guess) stringResource(R.string.history_day_guess) else null,
           if (day.today) stringResource(R.string.history_day_today) else null,
       )
-  return marks.joinToString(", ")
+  // The language's own way of listing, without an "and".
+  return ListFormatter.getInstance(locale, ListFormatter.Type.UNITS, ListFormatter.Width.SHORT)
+      .format(marks)
 }
 
 @Composable

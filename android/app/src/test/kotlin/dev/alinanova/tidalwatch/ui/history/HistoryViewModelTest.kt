@@ -10,6 +10,7 @@ import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.ui.common.RangeAnswer
 import dev.alinanova.tidalwatch.ui.common.RangeDays
 import dev.alinanova.tidalwatch.ui.common.Writes
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +75,7 @@ class HistoryViewModelTest {
   ): HistoryViewModel {
     val eager = UnconfinedTestDispatcher(testScheduler)
     val model = HistoryViewModel(logs, today, Writes(CoroutineScope(eager)), saved)
+    model.weekStartsOn(DayOfWeek.SUNDAY)
     backgroundScope.launch(eager) { model.state.collect {} }
     return model
   }
@@ -111,30 +113,43 @@ class HistoryViewModelTest {
   }
 
   @Test
-  fun `the grid for a month starting on each weekday, with each length`() = runTest {
-    val model = model()
+  fun `the grid for a month starting on each weekday, with weeks starting on each region's day`() =
+      runTest {
+        val model = model()
+        // A month that starts on each weekday, Monday to Sunday, with its length.
+        val months =
+            listOf(
+                "2024-01" to 31,
+                "2024-10" to 31,
+                "2023-02" to 28,
+                "2024-02" to 29,
+                "2024-03" to 31,
+                "2024-06" to 30,
+                "2024-09" to 30,
+            )
 
-    // Month, empty cells before the 1st with Monday first, days.
-    listOf(
-            Triple("2024-01", 0, 31),
-            Triple("2024-10", 1, 31),
-            Triple("2023-02", 2, 28),
-            Triple("2024-02", 3, 29),
-            Triple("2024-03", 4, 31),
-            Triple("2024-06", 5, 30),
-            Triple("2024-09", 6, 30),
-        )
-        .forEach { (text, blank, length) ->
-          model.turnTo(month(text))
+        // The empty cells before the 1st of each, in the same order.
+        listOf(
+                DayOfWeek.MONDAY to listOf(0, 1, 2, 3, 4, 5, 6),
+                DayOfWeek.SUNDAY to listOf(1, 2, 3, 4, 5, 6, 0),
+                DayOfWeek.SATURDAY to listOf(2, 3, 4, 5, 6, 0, 1),
+            )
+            .forEach { (firstDay, blanks) ->
+              model.weekStartsOn(firstDay)
+              months.zip(blanks).forEach { (grid, blank) ->
+                val (text, length) = grid
+                model.turnTo(month(text))
 
-          assertEquals(text, blank, model.now.blankDays)
-          assertEquals(
-              text,
-              (1..length).map { month(text).atDay(it) },
-              model.now.days.map { it.date },
-          )
-        }
-  }
+                assertEquals(firstDay, model.now.firstDay)
+                assertEquals("$text, $firstDay", blank, model.now.blankDays)
+                assertEquals(
+                    text,
+                    (1..length).map { month(text).atDay(it) },
+                    model.now.days.map { it.date },
+                )
+              }
+            }
+      }
 
   @Test
   fun `the arrows go from December to January and back, with no limit`() = runTest {

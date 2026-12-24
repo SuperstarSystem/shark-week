@@ -14,16 +14,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -104,11 +106,11 @@ private fun DayPickerDialog(
 ) {
   val years = (days.first?.year ?: DatePickerDefaults.YearRange.first)..days.last.year
   val state =
-      rememberDatePickerState(
-          initialSelectedDateMillis = initial?.takeIf { it in days }?.let(::pickerMillis),
-          initialDisplayedMonthMillis = pickerMillis(month),
-          yearRange = years,
-          selectableDates =
+      rememberWeekPickerState(
+          selected = initial?.takeIf { it in days }?.let(::pickerMillis),
+          month = pickerMillis(month),
+          years = years,
+          selectable =
               object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long) =
                     pickerDate(utcTimeMillis) in days
@@ -133,5 +135,40 @@ private fun DayPickerDialog(
   ) {
     // With a large font the picker is taller than the dialog.
     DatePicker(state, Modifier.verticalScroll(rememberScrollState()))
+  }
+}
+
+/**
+ * Material's `rememberDatePickerState` with the calendar's locale, so that its weeks start where
+ * History's do: Material takes the app's locale, without the phone's regional preferences.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun rememberWeekPickerState(
+    selected: Long?,
+    month: Long,
+    years: IntRange,
+    selectable: SelectableDates,
+): DatePickerState {
+  val locale = calendarLocale()
+  fun state(day: Long?, shown: Long, mode: DisplayMode) =
+      DatePickerState(locale, day, shown, years, mode, selectable)
+  return rememberSaveable(
+      saver =
+          listSaver(
+              save = {
+                listOf(
+                    it.selectedDateMillis,
+                    it.displayedMonthMillis,
+                    it.displayMode == DisplayMode.Input,
+                )
+              },
+              restore = {
+                val mode = if (it[2] as Boolean) DisplayMode.Input else DisplayMode.Picker
+                state(it[0] as Long?, it[1] as Long, mode)
+              },
+          )
+  ) {
+    state(selected, month, DisplayMode.Picker)
   }
 }

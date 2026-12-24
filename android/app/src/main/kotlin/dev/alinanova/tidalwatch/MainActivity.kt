@@ -33,6 +33,8 @@ import dev.alinanova.tidalwatch.di.tipsSettingsFactory
 import dev.alinanova.tidalwatch.lock.FileAnswer
 import dev.alinanova.tidalwatch.lock.HeldForUnlock
 import dev.alinanova.tidalwatch.lock.Phase
+import dev.alinanova.tidalwatch.ui.common.calendarLocale
+import dev.alinanova.tidalwatch.ui.common.firstDayOfWeek
 import dev.alinanova.tidalwatch.ui.history.HistoryEvent
 import dev.alinanova.tidalwatch.ui.history.HistoryScreen
 import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
@@ -190,6 +192,9 @@ class MainActivity : ComponentActivity() {
     val home = homeModel.state.collectAsStateWithLifecycle()
     val log = logModel.state.collectAsStateWithLifecycle()
     val history = historyModel.state.collectAsStateWithLifecycle()
+    // The weeks of History's grid start as the phone's region and preferences have them.
+    val weekStart = firstDayOfWeek(calendarLocale())
+    SideEffect { historyModel.weekStartsOn(weekStart) }
     val settings = settingsModel.state.collectAsStateWithLifecycle()
     val tipsCard = tipsCardModel.state.collectAsStateWithLifecycle()
     val tipsSettings = tipsSettingsModel.state.collectAsStateWithLifecycle()

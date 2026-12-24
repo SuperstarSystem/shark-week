@@ -8,12 +8,15 @@ import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.addEarlier
 import dev.alinanova.tidalwatch.ui.common.saveRange
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -39,11 +42,18 @@ class HistoryViewModel(
         ShownMonth(now, month)
       }
 
-  /** Null until the repository has answered. */
+  /** The screen's to say, with [weekStartsOn]: it follows the phone, which this outlives. */
+  private val firstDay = MutableStateFlow<DayOfWeek?>(null)
+
+  /** Null until the repository has answered and [weekStartsOn] was called. */
   val state: StateFlow<HistoryState?> =
-      combine(logs.history, shown, sheetKey, ::historyState)
+      combine(logs.history, shown, sheetKey, firstDay.filterNotNull(), ::historyState)
           .onEach { if (it.sheet == null) closeStaleSheet() }
           .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
+
+  fun weekStartsOn(day: DayOfWeek) {
+    firstDay.value = day
+  }
 
   fun onEvent(event: HistoryEvent) {
     when (event) {

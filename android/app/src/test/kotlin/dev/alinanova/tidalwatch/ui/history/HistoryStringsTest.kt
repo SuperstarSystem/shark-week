@@ -3,6 +3,7 @@ package dev.alinanova.tidalwatch.ui.history
 import android.content.Context
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.ui.common.plural
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
@@ -55,6 +56,17 @@ class HistoryStringsTest {
         "Mon, Mar 18 – Fri, Mar 22",
         words.getString(R.string.history_range, "Mon, Mar 18", "Fri, Mar 22"),
     )
+  }
+
+  @Test
+  fun `the weekday letters, from each region's first day`() {
+    fun letters(firstDay: DayOfWeek, locale: Locale = Locale.US) =
+        weekdayLetters(firstDay, locale).joinToString("")
+
+    assertEquals("MTWTFSS", letters(DayOfWeek.MONDAY))
+    assertEquals("SMTWTFS", letters(DayOfWeek.SUNDAY))
+    assertEquals("SSMTWTF", letters(DayOfWeek.SATURDAY))
+    assertEquals("LMMJVSD", letters(DayOfWeek.MONDAY, Locale.FRANCE))
   }
 
   @Test
