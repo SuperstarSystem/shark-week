@@ -19,10 +19,11 @@ class WordsLanguageTest {
       folder.name to Regex("""name="words_language">([^<]*)<""").find(text)?.groupValues?.get(1)
     }
 
-    // values-pt-rBR is pt-BR, and the folder with no qualifier is the English.
+    // values-pt-rBR is pt-BR, values-b+sr+Latn is sr-Latn, and the folder with no qualifier is the
+    // English.
     val expected = folders.associate { folder ->
       val qualifier = folder.name.removePrefix("values").removePrefix("-")
-      val tag = qualifier.replace("-r", "-").ifEmpty { "en" }
+      val tag = qualifier.removePrefix("b+").replace('+', '-').replace("-r", "-").ifEmpty { "en" }
       folder.name to Locale.forLanguageTag(tag).toLanguageTag()
     }
     assertEquals(expected, named)
