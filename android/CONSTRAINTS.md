@@ -180,6 +180,7 @@ which takes no picture.
 | No text on a pictured screen is written in the code or shown as a raw key | `AccentedTextTest`: in the accented made-up language, every text is accented |
 | Nothing is cut short with longer words, the largest font and a 360dp screen | `LongWordsTest` |
 | The screens mirror and the pictures in them do not | `RightToLeftTest`, the `rtl-` pictures |
+| The layout goes in the direction of the words, not of the phone | `WordsDirectionTest`, `DirectionActivityTest` |
 | The release build has no made-up language | `ManifestTest` |
 
 - The second language of the tests is `app/src/test/resources/other-language/strings.xml`, made-up

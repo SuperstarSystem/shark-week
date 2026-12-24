@@ -233,7 +233,7 @@ private fun readAloud(day: MonthDay): String {
           if (day.guess) stringResource(R.string.history_day_guess) else null,
           if (day.today) stringResource(R.string.history_day_today) else null,
       )
-  // Listed as the language of the words does, without an "and". The date is in the phone's.
+  // Listed as the language of the words does: with commas in English. The date is in the phone's.
   val words = LocalContext.current.wordsLocale()
   return ListFormatter.getInstance(words, ListFormatter.Type.UNITS, ListFormatter.Width.SHORT)
       .format(marks)

@@ -24,6 +24,8 @@ All paths are under `android/`.
    - `fr`, `ja`, `ar`, `pl`: `ui/common/PluralsTest.kt`.
    - `ja`: `ui/history/HistoryStringsTest.kt`, `ui/home/HomeStringsTest.kt`, `di/AppContainerTest.kt`.
    - `ar`: `ui/common/LocaleDigitsTest.kt`. `fa`: `ui/home/HomeScreenTest.kt`.
+   - `ar`, `fa`: `words/WordsDirectionTest.kt`, and for `ar` `DirectionActivityTest.kt`. These need
+     another right to left language, such as `ur`.
    - `pl`: `words/OtherLanguage.kt`, `words/OtherLanguageTest.kt`, `di/AppContainerTest.kt` ("Polish")
      and `resources/other-language/strings.xml`. `uk` picks the same plural forms for the counts
      tested.
