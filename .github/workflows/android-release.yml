@@ -1,0 +1,238 @@
+# Builds, signs and publishes the Android app when a release pull request is merged into the
+# protected branch "release": see android/INSTALLING.md. The merge is the release. It cannot
+# succeed until the "release" environment holds the signing key.
+#
+# The run uses this file as it is on "release", that is, the merged pull request's own copy. So a
+# change to this file is reviewed in the release pull request that first uses it.
+#
+# It runs no checks: the release pull request's required checks ran on the same code. "release" only
+# ever receives merges of branches cut from main, so the merge has the candidate's tree.
+name: Android release
+
+on:
+  push:
+    branches: [release]
+
+permissions:
+  contents: read
+
+# One release at a time. A run that has started is never cancelled.
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  # Runs the project's code, so it has no secrets and restores no cache.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # node is only for the golden data script, so mise skips it here.
+      MISE_DISABLE_TOOLS: node
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      title: ${{ steps.version.outputs.title }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Every tag, which the version check reads.
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.8.14
+          cache: false
+
+      # Lets the Android Gradle Plugin fetch a package the runner does not have.
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+
+      # Fails unless the version is above every v* tag and its own tag does not exist. Writes the
+      # version, the tag, whether it is a pre-release and the title for the signing job.
+      - name: Check the release version
+        id: version
+        working-directory: android
+        run: mise exec -- ./gradlew :app:checkReleaseVersion -PreleaseOutput="$GITHUB_OUTPUT"
+
+      - name: Build the unsigned release APK
+        working-directory: android
+        run: mise exec -- ./gradlew :app:assembleRelease
+
+      # To compare with a build of the same commit elsewhere.
+      - name: Print the SHA-256 of the unsigned APK
+        run: sha256sum android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          # Only so that the signing job can be run again if it fails; nothing waits for a yes now.
+          retention-days: 3
+
+  # The only job with the key and the right to write. It runs none of the project's code.
+  # If it fails before it publishes, running the failed jobs again is safe. After it has
+  # published, a run again fails on the tag that exists, which is as it should be.
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      TAG: ${{ needs.build.outputs.tag }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+      TITLE: ${{ needs.build.outputs.title }}
+      # The certificate of the release key, which is not secret (android/INSTALLING.md has it
+      # with colons). A build signed with any other key is not published.
+      CERTIFICATE_SHA256: 38e07c579db4e8aaba6224a24a2c64803dda3bbabab27ad3afc98847d5e5f244
+    steps:
+      - name: Check what the build handed over, and the signing secrets
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if ! [[ "$VERSION" =~ $semver ]]; then
+            echo "::error::The version the build handed over is not three numbers like 1.2.3."
+            exit 1
+          fi
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::The tag the build handed over is not v$VERSION."
+            exit 1
+          fi
+          expected_title="Tidal Watch $VERSION"
+          if [ "${VERSION%%.*}" = 0 ]; then
+            expected_prerelease=true
+            expected_title="$expected_title (alpha)"
+          else
+            expected_prerelease=false
+          fi
+          if [ "$PRERELEASE" != "$expected_prerelease" ]; then
+            echo "::error::Whether this is a pre-release does not fit the version."
+            exit 1
+          fi
+          if [ "$TITLE" != "$expected_title" ]; then
+            echo "::error::The title the build handed over does not fit the version."
+            exit 1
+          fi
+          missing=0
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name is missing. android/INSTALLING.md says how to add it."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-unsigned
+          path: ${{ runner.temp }}/unsigned
+
+      - name: Sign
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          build_tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          mkdir "$RUNNER_TEMP/release"
+          keystore="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          (umask 077 && printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keystore")
+          # The passwords are read from the environment, so they are on no command line.
+          "$build_tools/apksigner" sign \
+            --ks "$keystore" \
+            --ks-key-alias "$RELEASE_KEY_ALIAS" \
+            --ks-pass env:RELEASE_KEYSTORE_PASSWORD \
+            --key-pass env:RELEASE_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/release/tidal-watch-$VERSION.apk" \
+            "$RUNNER_TEMP/unsigned/app-release-unsigned.apk"
+
+      - name: Verify the signature, the alignment and the certificate
+        run: |
+          set -euo pipefail
+          build_tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          apk="$RUNNER_TEMP/release/tidal-watch-$VERSION.apk"
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          "$build_tools/zipalign" -c -P 16 -v 4 "$apk"
+          # apksigner names the certificate lines after the signature scheme that was used
+          # ("V3.0 Signer: certificate SHA-256 digest:", or "Signer #1 certificate ..." with the
+          # older schemes), so they are found by the words they share.
+          signers="$(sed -n 's/^Number of signers: //p' "$RUNNER_TEMP/certs.txt")"
+          if [ "$signers" != 1 ]; then
+            echo "::error::The APK has ${signers:-no count of} signers, not one. Nothing was published."
+            exit 1
+          fi
+          # Every scheme must name the same certificate, so the lines are reduced to the different ones.
+          digest="$(sed -n 's/^.*Signer.* certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | sort -u)"
+          if [ "$digest" != "$CERTIFICATE_SHA256" ]; then
+            echo "::error::The APK is signed with a certificate that is not the release key's: a wrong or replaced key was used. Nothing was published."
+            exit 1
+          fi
+
+      - name: Write the SHA-256 file
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          sha256sum "tidal-watch-$VERSION.apk" > "tidal-watch-$VERSION.apk.sha256"
+
+      # The notes are the body of the release pull request, which was merged as this commit, less
+      # its HTML comments: what is only for the reviewer. The text goes by file only, never
+      # through the workflow's expressions or a command line.
+      - name: Write the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          prs="$RUNNER_TEMP/prs.json"
+          gh pr list --repo "$REPO" --base release --state merged --limit 30 --json number,body,mergeCommit > "$prs"
+          found="$(jq --arg sha "$GITHUB_SHA" '[.[] | select(.mergeCommit.oid == $sha)] | length' "$prs")"
+          if [ "$found" != 1 ]; then
+            echo "::error::This commit came from no release pull request, or from more than one."
+            exit 1
+          fi
+          jq -r --arg sha "$GITHUB_SHA" '.[] | select(.mergeCommit.oid == $sha) | .body' "$prs" > "$RUNNER_TEMP/body.md"
+          # What is inside <!-- --> is for the reviewer only, so users do not read it.
+          perl -0pe 's/<!--.*?-->//gs' "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/notes.md"
+          printf '\nHow to install it: https://github.com/%s/blob/main/android/INSTALLING.md\n' "$REPO" >> "$RUNNER_TEMP/notes.md"
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # An error from the API fails this step: it must not read as "no tag".
+          existing="$(gh api "repos/$REPO/git/matching-refs/tags/$TAG" --jq "[.[] | select(.ref == \"refs/tags/$TAG\")] | length")"
+          if [ "$existing" != 0 ]; then
+            echo "::error::The tag $TAG exists already. An earlier run published this release, or the version was not raised."
+            exit 1
+          fi
+          apk="$RUNNER_TEMP/release/tidal-watch-$VERSION.apk"
+          args=(--repo "$REPO" --target "$GITHUB_SHA" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md")
+          if [ "$PRERELEASE" = true ]; then
+            args+=(--prerelease)
+          fi
+          # This makes the tag, at the commit that was built.
+          gh release create "$TAG" "$apk" "$apk.sha256" "${args[@]}"
+          # Someone may have made the tag between the check above and the create: then the release
+          # sits on another commit. An API error fails the step too.
+          tagged="$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq .object.sha)"
+          if [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::The tag $TAG does not point at the commit that was built. Delete the release and the tag, and look into how that came about."
+            exit 1
+          fi

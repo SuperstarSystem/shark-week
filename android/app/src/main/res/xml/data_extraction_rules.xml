@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone's own backup takes. No section names anything to include or leave out, so each
+     takes all of the app's files, the logs and the settings among them. Android itself leaves out
+     the cache and the no-backup folder, where what belongs to this phone alone is kept, such as
+     the saved Anthropic key and the app lock, and no rule can bring them in. An empty mark that a
+     lock was on is among the files that are taken, so that restored logs are not shown without one.
+
+     The backup to the cloud is made only when the phone can encrypt it, which takes a screen lock:
+     a phone without one has no cloud backup of the app. A transfer to a new phone goes from phone
+     to phone and is not affected. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true" />
+    <device-transfer />
+</data-extraction-rules>

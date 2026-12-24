@@ -1,11 +1,141 @@
-# Tools for the Android build. Versions are exact and were looked up on 22 Dec 2026:
-# Android Gradle Plugin 9.5.3 (current stable) asks for JDK 17 and Gradle 9.6.0 or newer.
+# Tools for the Android build. Versions are exact and were looked up on 22 Dec 2026 (the JDK on
+# 24 Dec 2026):
+# Android Gradle Plugin 9.5.3 (current stable) asks for JDK 17 or newer and Gradle 9.6.0 or newer.
 [tools]
-java = "temurin-17.0.21.1+2"   # the JDK that AGP 9.5 names as its minimum and default
+# One JDK for Gradle and the tests: Robolectric needs 21 for Android 36. The code is still compiled
+# for Java 17 (jvmTarget in the build files).
+java = "temurin-21.0.13.1+2.0.LTS"
 node = "26.13.0"               # LTS; only for the golden test data script (HANDOFF.md section 7)
+actionlint = "1.7.12"          # checks the GitHub workflows
+gitleaks = "8.30.1"            # looks for secrets in the committed history
 
 [env]
 # The Android SDK is not managed by mise: it is the machine's shared one.
-ANDROID_HOME = "{{env.HOME}}/Android/Sdk"
+# A value that is already set (as on GitHub's runner) is kept.
+ANDROID_HOME = "{% if env.ANDROID_HOME %}{{ env.ANDROID_HOME }}{% else %}{{ env.HOME }}/Android/Sdk{% endif %}"
 
-# Tasks (check, build, emulator) are added with the android/ project skeleton.
+# Gradle must start on this JDK, even where another JAVA_HOME is set.
+JAVA_HOME = { value = "{{ tools.java.path }}", tools = true }
+
+[tasks.golden]
+description = "Write the golden test data by running the web app's own code"
+run = "node android/tools/golden/generate.mjs"
+
+[tasks.golden-check]
+description = "Fail if the golden test data no longer matches the web app (not part of check)"
+run = "node android/tools/golden/generate.mjs --check"
+
+[tasks.check]
+description = "Run all checks, fastest first: secrets, workflows, formatting, then the release script's tests, then the whole Gradle check"
+dir = "{{config_root}}/android"
+run = [
+  # Committed content only, and only the history of HEAD: by default gitleaks reads every branch,
+  # including those of other worktrees. --log-opts replaces gitleaks' own git log options, so they
+  # are repeated here, with HEAD instead of --all. --diff-merges also shows what a merge added.
+  '''
+  cd "{{config_root}}"
+  log_opts="--full-history --diff-filter=tuxdb --diff-merges=first-parent HEAD"
+  # gitleaks exits 0 when its git command fails, so make sure here that the command works.
+  git log -p -U0 $log_opts > /dev/null
+  set --
+  if [ -f android/.gitleaks.toml ]; then set -- --config android/.gitleaks.toml; fi
+  # --verbose names the file and commit of a finding, with the secret itself redacted. An inline
+  # "gitleaks:allow" comment is ignored: an exception goes in android/.gitleaks.toml.
+  gitleaks git "$@" --redact --verbose --ignore-gitleaks-allow --no-banner --log-opts="$log_opts" .
+  ''',
+  # shellcheck and pyflakes are off so that results do not depend on what is installed.
+  'actionlint -shellcheck= -pyflakes= "{{config_root}}"/.github/workflows/*.yml',
+  # The tests of the release-pr script, with a fake gh: no network.
+  "bash tools/release/release-pr-test.sh",
+  # On its own first, so that a formatting slip fails before anything is compiled.
+  "./gradlew spotlessCheck",
+  "./gradlew check",
+]
+
+[tasks.release-pr]
+description = "Ask for a release: open the release pull request for <version>"
+dir = "{{config_root}}"
+# mise appends the arguments given after the task name to a plain command string.
+run = "bash android/tools/release/release-pr.sh"
+
+[tasks.screenshots]
+description = "Record the screenshot pictures again; only for a change that means to alter one"
+dir = "{{config_root}}/android"
+# --rerun draws them anew: a test taken from Gradle's cache would leave the old files in place, and
+# the last flag, which deletes pictures that no test takes any more, would then do nothing.
+run = "./gradlew :app:testDebugUnitTest --rerun :app:recordRoborazziDebug -Proborazzi.cleanupOldScreenshots=true"
+
+[tasks.format]
+description = "Format the Kotlin sources and Gradle build files (Spotless with ktfmt)"
+dir = "{{config_root}}/android"
+run = "./gradlew spotlessApply"
+
+[tasks.deps]
+description = "Rewrite the release dependency list; only for a change that means to alter it"
+dir = "{{config_root}}/android"
+run = "./gradlew dependencyGuardBaseline"
+
+[tasks.verification]
+description = "Rewrite the checksums of every library, plugin and tool the build downloads; only for a change that means to alter them"
+dir = "{{config_root}}/android"
+# Gradle only checks the checksum of a file it downloads. This starts from an empty Gradle home, so that
+# every file is downloaded and so recorded, whatever is cached on this machine, and it runs every
+# task that the checks and the workflows run. It deletes the old file first: the new one then holds
+# only what the build uses now. The first task that fails stops it, and the old file is put back, so a
+# failed run never leaves a partial file. Needs the network and takes several minutes.
+run = [
+  '''
+  file=gradle/verification-metadata.xml
+  home="$(mktemp -d)"
+  old="$(mktemp)"
+  trap 'rm -rf "$home" "$old"' EXIT
+  cp "$file" "$old"
+  rm -f "$file"
+  if ! GRADLE_USER_HOME="$home" ./gradlew --write-verification-metadata sha256 --no-build-cache --no-configuration-cache --rerun-tasks \
+    spotlessCheck check :app:assembleDebug :app:assemblePreview :app:assembleRelease :app:checkReleaseVersion dependencyGuardBaseline; then
+    cp "$old" "$file"
+    echo "verification: the build failed; $file is as it was." >&2
+    exit 1
+  fi
+  ''',
+]
+
+[tasks.build]
+description = "Build the debug app"
+dir = "{{config_root}}/android"
+run = "./gradlew :app:assembleDebug"
+
+[tasks.emulator]
+description = "Start an emulator (AVD, default tidalwatch-pixel10-api37)"
+run = '"$ANDROID_HOME/emulator/emulator" -avd "${AVD:-tidalwatch-pixel10-api37}"'
+
+[tasks.install]
+description = "Install the debug app on the device named by ANDROID_SERIAL"
+dir = "{{config_root}}/android"
+run = [
+  '''
+  if [ -z "${ANDROID_SERIAL:-}" ]; then
+    echo "install: set ANDROID_SERIAL to one device from 'adb devices'." >&2
+    exit 1
+  fi
+  ''',
+  "./gradlew :app:installDebug",
+]
+
+[tasks.preview]
+description = "Build the preview app: the release build under its own ID, signed with the debug key"
+dir = "{{config_root}}/android"
+run = "./gradlew :app:assemblePreview"
+
+[tasks.install-preview]
+description = "Install the preview app on the device named by ANDROID_SERIAL"
+dir = "{{config_root}}/android"
+run = [
+  '''
+  if [ -z "${ANDROID_SERIAL:-}" ]; then
+    echo "install-preview: set ANDROID_SERIAL to one device from 'adb devices'." >&2
+    exit 1
+  fi
+  ''',
+  "./gradlew :app:installPreview",
+]

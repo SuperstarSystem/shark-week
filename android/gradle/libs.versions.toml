@@ -1,0 +1,134 @@
+[versions]
+agp = "9.5.3"
+kotlin = "2.5.0"
+composeBom = "2026.12.00"
+activityCompose = "1.13.1"
+junitJupiter = "6.1.3"
+junitPlatform = "6.1.3"
+junit4 = "4.13.2"
+kotlinxSerialization = "1.13.0"
+kotlinxCoroutines = "1.11.0"
+# The version the release dependency list already has, brought in by Compose and activity.
+lifecycle = "2.10.0"
+turbine = "1.2.1"
+detekt = "1.23.8"
+# The release that the Compose rules table pairs with detekt 1.23.8. 0.5.0 and later are for detekt 2.0.
+composeRules = "0.4.23"
+kover = "0.9.11"
+konsist = "0.18.1"
+spotless = "8.12.0"
+ktfmt = "0.64"
+dependencyAnalysis = "3.21.0"
+dependencyGuard = "0.5.0"
+roborazzi = "1.83.0"
+robolectric = "4.18.1"
+# For the theme's colour test only; never shipped.
+materialColorUtilities = "6.1.0"
+# The comparator Roborazzi itself brings, declared because the screenshot settings name it.
+differ = "0.3.0"
+room = "3.0.3"
+sqlite = "2.7.1"
+ksp = "2.3.16"
+datastore = "1.3.0"
+# For the migration tests only; never shipped.
+androidxTestMonitor = "1.8.0"
+# The version the app already ships, brought in by activity.
+androidxCore = "1.19.0"
+# The version the app already ships. No code names it, but buildHealth counts it as used.
+androidxAnnotation = "1.10.0"
+work = "2.12.0"
+# The version WorkManager brings; declared because the scheduler waits for its futures.
+listenablefuture = "1.0"
+# Anthropic's library for tips. Only its core: the app gives it an HTTP client of its own.
+anthropic = "3.27.0"
+# The library above asks for 1.62.0, which has GHSA-ccrj-gw8r-854m (CVE-2026-118259, fixed in
+# 1.67.0): slow parsing of a crafted tracestate header. The newest on 24 Dec 2026. Drop this once the
+# library itself asks for 1.67.0 or newer.
+opentelemetry = "1.69.1"
+# Under that HTTP client. The newest 4.x on 23 Dec 2026, not 5.5.1: with 5.x the library adds a
+# start-up entry (okhttp3.internal.platform.PlatformInitializer) to the app's merged manifest.
+okhttp = "4.12.1"
+# OkHttp writes a request body through it. The version the app already ships, brought by DataStore.
+okio = "3.17.0"
+
+[libraries]
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+anthropic-java-core = { module = "com.anthropic:anthropic-java-core", version.ref = "anthropic" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+# Anthropic's library brings these; named only to raise their version.
+opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api", version.ref = "opentelemetry" }
+opentelemetry-common = { module = "io.opentelemetry:opentelemetry-common", version.ref = "opentelemetry" }
+opentelemetry-context = { module = "io.opentelemetry:opentelemetry-context", version.ref = "opentelemetry" }
+# The -ktx artifact is empty since 2.9, so it is not used.
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+listenablefuture = { module = "com.google.guava:listenablefuture", version.ref = "listenablefuture" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
+androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "datastore" }
+androidx-datastore-core = { module = "androidx.datastore:datastore-core", version.ref = "datastore" }
+androidx-room3-common = { module = "androidx.room3:room3-common", version.ref = "room" }
+androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }
+androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }
+androidx-room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room" }
+androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }
+androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "sqlite" }
+androidx-test-monitor = { module = "androidx.test:monitor", version.ref = "androidxTestMonitor" }
+androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
+androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+androidx-activity = { module = "androidx.activity:activity", version.ref = "activityCompose" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-common = { module = "androidx.lifecycle:lifecycle-common", version.ref = "lifecycle" }
+androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
+androidx-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-savedstate = { module = "androidx.lifecycle:lifecycle-viewmodel-savedstate", version.ref = "lifecycle" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-animation-core = { module = "androidx.compose.animation:animation-core" }
+compose-runtime-saveable = { module = "androidx.compose.runtime:runtime-saveable" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-foundation-layout = { module = "androidx.compose.foundation:foundation-layout" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-runtime = { module = "androidx.compose.runtime:runtime" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-geometry = { module = "androidx.compose.ui:ui-geometry" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+compose-ui-text = { module = "androidx.compose.ui:ui-text" }
+compose-ui-unit = { module = "androidx.compose.ui:ui-unit" }
+compose-ui-util = { module = "androidx.compose.ui:ui-util" }
+compose-ui-test = { module = "androidx.compose.ui:ui-test" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+material-color-utilities = { module = "com.materialkolor:material-color-utilities", version.ref = "materialColorUtilities" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+robolectric-shadows = { module = "org.robolectric:shadows-framework", version.ref = "robolectric" }
+robolectric-annotations = { module = "org.robolectric:annotations", version.ref = "robolectric" }
+roborazzi-core = { module = "io.github.takahirom.roborazzi:roborazzi-core", version.ref = "roborazzi" }
+junit4 = { module = "junit:junit", version.ref = "junit4" }
+junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junitJupiter" }
+junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junitJupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
+differ = { module = "com.dropbox.differ:differ", version.ref = "differ" }
+compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "composeRules" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+# A part of serialization-json, declared because the backup writer uses it directly.
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-lint = { id = "com.android.lint", version.ref = "agp" }
+dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependencyAnalysis" }
+dependency-guard = { id = "com.dropbox.dependency-guard", version.ref = "dependencyGuard" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+room = { id = "androidx.room3", version.ref = "room" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

@@ -1,0 +1,30 @@
+# detekt for both modules, built on top of its default rules (buildUponDefaultConfig), so this
+# file holds only the differences. Any finding fails the build and there is no baseline.
+# The Compose entries follow https://detekt.dev/docs/introduction/compose
+
+naming:
+  FunctionNaming:
+    # Composables that emit UI are named in PascalCase.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    # Compose names top-level constants in PascalCase.
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+complexity:
+  LongParameterList:
+    # Composables take many parameters, most of them with defaults.
+    ignoreDefaultParameters: true
+  TooManyFunctions:
+    # One screen state per preview function adds up, and previews hold no logic.
+    ignoreAnnotatedFunctions: ['Preview']
+    # An implementation has as many functions as its interface asks for. The interface is counted.
+    ignoreOverridden: true
+
+style:
+  MagicNumber:
+    # A number in a property declaration already has a name, also inside a range such as
+    # `val COUNTED_GAP_DAYS = 15..90`. Compose also writes colours this way.
+    ignorePropertyDeclaration: true
+  UnusedPrivateMember:
+    # Previews are private (Compose rule PreviewPublic) and only the IDE calls them.
+    ignoreAnnotated: ['Preview']

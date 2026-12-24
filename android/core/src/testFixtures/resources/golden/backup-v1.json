@@ -1,0 +1,93 @@
+{
+  "appVersion": 15,
+  "indexCommit": "19cc09d678aa2ac3981c901fe1bfaaedfbc64d6f",
+  "sourceSha256": "2f81543500b89939c6ac3adc3b13594f70f001209dda4563d561760c6c4c7c2e",
+  "backup": {
+    "starts": [
+      "2025-02-01",
+      "2025-03-03",
+      "2025-03-30",
+      "2025-04-28"
+    ],
+    "ends": {
+      "2025-02-01": "2025-02-06",
+      "2025-03-03": "2025-03-08",
+      "2025-03-30": "2025-04-03"
+    },
+    "logs": {
+      "2025-03-28": {
+        "flow": "",
+        "symptoms": [
+          "cramps",
+          "low mood"
+        ],
+        "note": ""
+      },
+      "2025-03-29": {
+        "flow": "",
+        "symptoms": [],
+        "note": "said \"not today\"; stayed in 🌊"
+      },
+      "2025-03-30": {
+        "flow": "medium",
+        "symptoms": [
+          "cramps"
+        ],
+        "note": "first line\nsecond line"
+      },
+      "2025-03-31": {
+        "flow": "heavy",
+        "symptoms": [],
+        "note": ""
+      },
+      "2025-04-01": {
+        "flow": "light",
+        "symptoms": [
+          "tiredness",
+          "headache"
+        ],
+        "note": ""
+      },
+      "2025-04-02": {
+        "flow": "spotting",
+        "symptoms": [],
+        "note": ""
+      },
+      "2025-04-03": {
+        "flow": "none",
+        "symptoms": [
+          "bloating"
+        ],
+        "note": ""
+      }
+    },
+    "settings": {
+      "headsUp": 5,
+      "notify": true,
+      "lastNotified": "2025-04-28",
+      "gear": [
+        "binder",
+        "tape"
+      ],
+      "customGear": [
+        "heat pack"
+      ],
+      "customSymptoms": [
+        "nausea"
+      ],
+      "apiKey": "",
+      "model": "claude-haiku-5-5",
+      "includeNotes": true,
+      "theme": "ocean",
+      "checkin": "more",
+      "tide": false,
+      "autoTips": true,
+      "autoTipsDate": "2025-04-30",
+      "lastTips": null,
+      "notStart": [
+        "2025-02-14",
+        "2025-02-15"
+      ]
+    }
+  }
+}

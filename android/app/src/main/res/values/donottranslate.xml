@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Not a word to translate, and never shown. The language of the words in this folder, as a tag
+         that names it: "en" here, "pl" in values-pl, "pt-BR" in values-pt-rBR. The app counts by this
+         language's plural rules. Every folder with words has a file of this name with its own.
+         It is in a file of this name, without translatable="false", because Lint refuses a
+         translation of a string so marked, and the pseudo-languages leave this file alone. -->
+    <string name="words_language">en</string>
+</resources>
