@@ -20,6 +20,8 @@ import dev.alinanova.tidalwatch.di.saveBackup
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -149,6 +151,8 @@ class WebBackupLoadTest {
 
   @Test
   fun `a key in the file reaches no store, log or text`() = runBlocking {
+    val logged = ByteArrayOutputStream()
+    ShadowLog.stream = PrintStream(logged, true)
     Log.i("Test", "a line of the test's own")
     val file = webFileWithKey()
     assertTrue(WEB_KEY in file)
@@ -168,10 +172,9 @@ class WebBackupLoadTest {
       assertFalse(WEB_KEY in said.toString())
     }
     assertNoFileHolds(WEB_KEY)
-    val lines =
-        ShadowLog.getLogs().map { "${it.tag} ${it.msg} ${it.throwable?.stackTraceToString()}" }
-    assertTrue(lines.any { "a line of the test's own" in it })
-    assertTrue(lines.none { WEB_KEY in it })
+    val lines = logged.toString()
+    assertTrue("a line of the test's own" in lines)
+    assertFalse(WEB_KEY in lines)
   }
 
   /** Every file of the app, byte for byte, in the ways a string is usually written. */

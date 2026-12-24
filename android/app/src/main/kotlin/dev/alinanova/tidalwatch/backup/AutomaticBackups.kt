@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.backup
 
 import android.net.Uri
+import androidx.core.net.toUri
 import dev.alinanova.tidalwatch.core.backup.AUTO_BACKUP_KEEP
 import dev.alinanova.tidalwatch.core.backup.BackupCardState
 import dev.alinanova.tidalwatch.core.backup.BackupData
@@ -90,7 +91,7 @@ internal class AutomaticBackups(
   suspend fun lookAtFolder() {
     failureOf {
       val folder = prefs.kept.first().folder ?: return@failureOf
-      val tree = Uri.parse(folder)
+      val tree = folder.toUri()
       val reached = files.isKept(tree) && files.folderName(tree) != null && files.list(tree) != null
       gone.update { if (reached) null else folder }
     }
@@ -108,7 +109,7 @@ internal class AutomaticBackups(
         prefs.choose(tree.toString(), name)
         chosen = true
         gone.value = null
-        if (old != null && old != tree.toString()) files.release(Uri.parse(old))
+        if (old != null && old != tree.toString()) files.release(old.toUri())
       } else if (old != tree.toString()) {
         files.release(tree)
       }
@@ -122,7 +123,7 @@ internal class AutomaticBackups(
     failureOf {
       val old = prefs.kept.first().folder
       prefs.clear()
-      old?.let { files.release(Uri.parse(it)) }
+      old?.let { files.release(it.toUri()) }
     }
   }
 
@@ -143,7 +144,7 @@ internal class AutomaticBackups(
 
   private suspend fun write(folder: String) {
     val due = due(folder) ?: return
-    val tree = Uri.parse(folder)
+    val tree = folder.toUri()
     if (files.isKept(tree)) files.list(tree)?.let { writeInto(tree, it, due) }
   }
 

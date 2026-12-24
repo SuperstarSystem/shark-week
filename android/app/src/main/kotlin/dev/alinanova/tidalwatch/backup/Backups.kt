@@ -41,8 +41,12 @@ internal class Backups(
     var read: BackupData? = null
     // In the queue, so that every save asked for before this one is in the file. The file is
     // written outside it: a slow provider must hold nothing up.
-    failureOf { read = writes.await { data.read() } }
-    val kept = read ?: return false
+    failureOf { read = writes.await { data.readToSave() } }
+    val kept = read
+    if (kept == null) {
+      files.removeEmpty(document)
+      return false
+    }
     val text = withContext(compute) { writeBackup(kept, today.first()) }
     return files.write(document, text)
   }
@@ -101,6 +105,12 @@ internal class Backups(
     if (!tipsGone) tips.forgetKept()
     return if (failure == null) BackupLoaded.EVERYTHING else BackupLoaded.SETTINGS_NOT_LOADED
   }
+}
+
+/** Removes the empty file that was made for a backup that is not going to be saved. */
+private suspend fun BackupFiles.removeEmpty(document: Uri) {
+  val held = read(document)
+  if (held is DocumentRead.Text && held.text.isEmpty()) delete(document)
 }
 
 private fun lookedAt(read: BackupRead): BackupLooked =

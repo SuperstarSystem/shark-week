@@ -130,6 +130,31 @@ class DamagedDatabaseInAppTest {
   }
 
   @Test
+  fun `a backup by hand is not saved when its own read finds the damage`() = test {
+    writeDatabaseWithADamagedPage()
+    val replaced = provider.put("mine.json", "kept")
+    val made = provider.put("new.json")
+
+    assertFalse(container.saveBackup(replaced))
+
+    assertTrue(said())
+    assertEquals("kept", provider.textOf(replaced))
+    // Asked for again, now that the user can know: it saves what is there.
+    assertTrue(container.saveBackup(made))
+    assertTrue(provider.exists(made))
+  }
+
+  @Test
+  fun `the file made for a backup that is not saved does not stay`() = test {
+    writeDatabaseWithADamagedPage()
+    val made = provider.put("new.json")
+
+    assertFalse(container.saveBackup(made))
+
+    assertFalse(provider.exists(made))
+  }
+
+  @Test
   fun `no automatic backup is written when its own read finds the damage`() = test {
     check(container.automaticBackups.choose(provider.tree))
     writeDatabaseWithADamagedPage()

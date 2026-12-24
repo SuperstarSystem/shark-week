@@ -184,6 +184,12 @@ dependencies {
   implementation(project(":core"))
   implementation(libs.androidx.activity)
   implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.annotation)
+  implementation(libs.androidx.core)
+  constraints {
+    // Compose asks for 1.18.0, which still holds classes that 1.19.0 of core has itself.
+    implementation(libs.androidx.core.ktx)
+  }
   implementation(libs.androidx.datastore)
   implementation(libs.androidx.datastore.core)
   implementation(libs.androidx.lifecycle.common)
@@ -213,8 +219,6 @@ dependencies {
   implementation(libs.listenablefuture)
   testImplementation(testFixtures(project(":core")))
   testImplementation(libs.junit4)
-  // Named by the stand-in for Android's permission question (ActivityResultRegistry).
-  testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.lifecycle.runtime)
   testImplementation(libs.androidx.room3.testing)
   testImplementation(libs.androidx.test.monitor)

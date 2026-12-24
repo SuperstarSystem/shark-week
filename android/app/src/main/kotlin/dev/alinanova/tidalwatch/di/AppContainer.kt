@@ -96,7 +96,7 @@ internal constructor(
       )
 
   private val backupFiles = BackupFiles(app, Dispatchers.IO)
-  private val userData = UserData(logs, settings)
+  private val userData = UserData(logs, settings, setAside::standsNow)
 
   internal val automaticBackups =
       AutomaticBackups(
