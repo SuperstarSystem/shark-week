@@ -263,6 +263,10 @@ Seen with the preview build on 24 December 2026, on the emulators for Android 17
   reminder, backups saved, loaded and automatic, a web app's backup, the lock with PIN and fingerprint,
   the tips and the model list with a fake key all went as in the debug build. The rules there are
   silence one warning and take out the lines of the system log.
+- **On Android 17 only:** every theme in light and dark, the largest font, and all of that with the
+  animations of Android switched off (that the waves stand still was not looked at). With no network
+  "Get tips" said that Claude could not be reached, and nothing was sent. The model list with no network
+  was not tried, nor a second run of the job on the same day.
 - **What it sends.** The app's own traffic, picked out by its user id (`iptables -m owner --uid-owner`
   into `NFLOG`, read with `tcpdump`, as root), went to one address, which the DNS answers name as
   `api.anthropic.com`. One connection each for "Save key", opening the model list, "Get tips", and

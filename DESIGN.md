@@ -537,7 +537,8 @@ the words, its never-show list and a run of the checks, with no change to the co
   comes later, so the preview is what goes on a phone until then. It cannot be in the way of the real
   app; the logs move over by a backup. `android/INSTALLING.md` has the steps.
 - **Shrunk and silent:** `release` and `preview` are shrunk (about 6 MB instead of 78), cannot be
-  debugged, and write nothing to Android's system log: the calls are taken out of the libraries too.
+  debugged, and do not write to Android's system log: the calls to it are taken out of the libraries too.
+  A library that writes by another way could still reach it; none was seen to.
   The list of libraries that Google Play reads is left out of the APK.
 - **Version numbers:** MAJOR.MINOR.PATCH, set by hand in one place. Android's own number is worked out
   from it (major × 10,000 + minor × 100 + patch), so it only goes up. The first release is 1.0.0;
