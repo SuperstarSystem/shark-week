@@ -15,7 +15,7 @@ internal class UserData(
     private val logsSetAside: () -> Boolean = { false },
 ) {
   /** What they hold now. Call it in the queue of saves, so that earlier saves are in it. */
-  suspend fun read() = BackupData(logs.history.first(), settings.settings.first())
+  suspend fun read() = BackupData(logs.read(), settings.settings.first())
 
   /**
    * As [read], but null when this very read finds the logs damaged: what it then gives is the empty

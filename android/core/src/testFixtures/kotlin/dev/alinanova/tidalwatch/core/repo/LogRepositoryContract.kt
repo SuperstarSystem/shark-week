@@ -23,6 +23,13 @@ private val WHOLE_CASES: List<ContractCase<LogRepository>> =
             collecting.cancel()
           }
         },
+        ContractCase("read gives what is logged now, after each change") { repo ->
+          check(repo.read() == History()) { "new: ${repo.read()}" }
+          repo.addStart(MARCH_1)
+          check(repo.read() == ONE_WEEK) { "after a start: ${repo.read()}" }
+          repo.deleteEverything()
+          check(repo.read() == History()) { "after a delete: ${repo.read()}" }
+        },
         leadsTo(
             "markNotStart adds to the dates remembered",
             some(notStart = setOf(MARCH_5, MARCH_6)),

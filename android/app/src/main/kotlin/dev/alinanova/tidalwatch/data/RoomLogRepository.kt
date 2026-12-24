@@ -69,6 +69,19 @@ internal class RoomLogRepository(private val databases: CurrentDatabase) : LogRe
             .catch { if (!databases.isReplaced(database)) throw it }
       }
 
+  // Whatever it fails with, as in [replaceAll].
+  override suspend fun read(): History {
+    val database = databases.current.value
+    return try {
+      database.readHistory()
+    } catch (expected: Exception) {
+      currentCoroutineContext().ensureActive()
+      if (!databases.isReplaced(database)) throw expected
+      // It was damaged and is set aside: the fresh one is what there is now.
+      databases.current.value.readHistory()
+    }
+  }
+
   override suspend fun saveDay(log: DayLog) = updateDay(log.date) { log }
 
   override suspend fun updateDay(date: LocalDate, change: (DayLog?) -> DayLog?) = write {

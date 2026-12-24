@@ -5,7 +5,6 @@ import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import java.time.LocalDate
-import kotlinx.coroutines.flow.first
 
 /** A tap on a flow chip: the web app's `toggleFlow`. The selected one clears the flow. */
 suspend fun LogRepository.toggleFlow(day: LocalDate, level: FlowLevel) =
@@ -38,7 +37,7 @@ suspend fun LogRepository.saveNote(day: LocalDate, note: String) =
  * still logged. Gives the history with the change in it.
  */
 suspend fun LogRepository.afterTap(day: LocalDate, splashes: Splashes): History {
-  val history = history.first()
+  val history = read()
   if (day in history.logs) splashes.show()
   return history
 }

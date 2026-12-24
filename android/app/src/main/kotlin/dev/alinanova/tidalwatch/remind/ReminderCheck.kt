@@ -49,7 +49,7 @@ class ReminderCheck(
   }
 
   private suspend fun check(parts: Set<Part>) {
-    val read = Read(data.logs.history.first(), data.settings.settings.first(), now())
+    val read = Read(data.logs.read(), data.settings.settings.first(), now())
     // In this order, and each on its own: what one fails with must not keep the other from running.
     if (Part.HEADS_UP in parts) quietly { headsUp(read) }
     if (Part.CHECK_IN in parts) quietly { checkIn(read) }

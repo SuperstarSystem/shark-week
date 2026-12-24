@@ -9,8 +9,10 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.data.DATABASE_NAME
+import dev.alinanova.tidalwatch.data.SET_ASIDE_COMING
 import dev.alinanova.tidalwatch.data.SET_ASIDE_FOLDER
 import dev.alinanova.tidalwatch.data.SET_ASIDE_NOTE
+import dev.alinanova.tidalwatch.data.SET_ASIDE_UNDER_WAY
 import dev.alinanova.tidalwatch.data.inNoBackup
 import dev.alinanova.tidalwatch.data.setAsideFiles
 import dev.alinanova.tidalwatch.data.writeDatabaseWithADamagedPage
@@ -27,7 +29,10 @@ import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -207,6 +212,26 @@ class DamagedDatabaseInAppTest {
     assertFalse(said())
     assertFalse(inNoBackup(SET_ASIDE_FOLDER).exists())
     assertEquals(History(), history())
+  }
+
+  @Test
+  fun `Delete everything ends behind a read of a database that cannot be moved`() = test {
+    writeRubbishDatabase()
+    // A file where the folder for the moved files goes, so that they cannot be moved. The mark
+    // keeps it from being cleared away.
+    inNoBackup(SET_ASIDE_UNDER_WAY).createNewFile()
+    inNoBackup(SET_ASIDE_COMING).writeText("in the way")
+    val made = provider.put("new.json")
+    // Reads the logs in the queue of saves, ahead of the delete.
+    // Done before, so that the save takes its place in the queue at once.
+    container.finishCutShortDelete()
+    coroutineScope {
+      val saving = async(start = CoroutineStart.UNDISPATCHED) { container.saveBackup(made) }
+
+      withTimeout(10.seconds) { container.deleteEverything() }
+
+      assertFalse(saving.await())
+    }
   }
 
   @Test

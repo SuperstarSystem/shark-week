@@ -92,7 +92,9 @@ app opens it with a handler of its own.
   never finds an old log beside it.
 - **Files that cannot be moved** stay where they are and no fresh database takes their place. The
   screens wait, with nothing on them, and the app tries again every half minute. The same when the
-  note or the mark of the move cannot even be made, as on a full disk.
+  note or the mark of the move cannot even be made, as on a full disk. Only the screens wait: what
+  is read inside the queue of saves (a tap, a check, a backup, tips) is read once and fails, so
+  that "Delete everything", which clears this state, never waits behind it.
 - **While the app runs** it goes on with the fresh database. A save that met the damage is lost and
   not made again; a failed save never stops the app. Loading a backup and "Delete everything" are
   repeated on the fresh database, as they replace everything anyway.

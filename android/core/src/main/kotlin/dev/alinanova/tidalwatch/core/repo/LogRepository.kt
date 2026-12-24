@@ -22,6 +22,13 @@ interface LogRepository {
   val history: Flow<History>
 
   /**
+   * Everything logged, as it is now, read once. It fails with the error when the logs cannot be
+   * read, where [history] may wait. Use it inside the queue of saves: a wait there holds up every
+   * save, and "Delete everything" too, which may be what would end it.
+   */
+  suspend fun read(): History
+
+  /**
    * Keeps [log] as the log of its date, in place of the one before. A log that is empty
    * ([DayLog.isEmpty]) removes the day instead: a stored empty day would count as logged for
    * check-ins and hints. Shark weeks and not-a-start answers stay as they are.
