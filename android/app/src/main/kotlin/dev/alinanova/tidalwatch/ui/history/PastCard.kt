@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.ui.history
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,13 +22,18 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.common.niceDate
 import dev.alinanova.tidalwatch.ui.common.pluralWords
+import dev.alinanova.tidalwatch.ui.common.widthOf
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+
+/** The room between a row's days and its length. */
+private val DAYS_END = 10.dp
 
 /** The web app's "Past shark weeks" card. */
 @Composable
@@ -68,15 +75,35 @@ internal fun PastCard(
 private fun String.unbroken() = replace(' ', '\u00A0')
 
 /**
+ * The days of [week], with each date kept whole. A date too long for a line of its own, as some
+ * languages write them with a large font, keeps its spaces: a word of it would be broken otherwise.
+ */
+@Composable
+private fun days(week: PastSharkWeek, room: Dp): String {
+  val start = niceDate(week.start)
+  val end = week.end?.let { niceDate(it) }
+  val whole =
+      end?.let { stringResource(R.string.history_range, start.unbroken(), it.unbroken()) }
+          ?: start.unbroken()
+  // What cannot be broken: the parts between the ordinary spaces.
+  val style = LocalTextStyle.current
+  val fits = whole.split(' ').map { widthOf(it, style) }.all { it <= room }
+  if (fits) return whole
+  return end?.let { stringResource(R.string.history_range, start, it) } ?: start
+}
+
+/**
  * The days and how long after the one before, with the length beside them; under them when both do
  * not fit on a line, as with a large font.
  */
 @Composable
 private fun PastRow(week: PastSharkWeek, onClick: () -> Unit) {
-  val start = niceDate(week.start).unbroken()
-  val days =
-      week.end?.let { stringResource(R.string.history_range, start, niceDate(it).unbroken()) }
-          ?: start
+  BoxWithConstraints { PastRowIn(week, maxWidth, onClick) }
+}
+
+@Composable
+private fun PastRowIn(week: PastSharkWeek, room: Dp, onClick: () -> Unit) {
+  val days = days(week, room - DAYS_END)
   val gap =
       week.daysAfterPrevious?.let { pluralWords(R.plurals.history_after, it, it) }
           ?: stringResource(R.string.history_first)
@@ -91,7 +118,7 @@ private fun PastRow(week: PastSharkWeek, onClick: () -> Unit) {
       horizontalArrangement = Arrangement.SpaceBetween,
       itemVerticalAlignment = Alignment.CenterVertically,
   ) {
-    Column(Modifier.padding(end = 10.dp)) {
+    Column(Modifier.padding(end = DAYS_END)) {
       Text(days)
       Text(
           gap,
