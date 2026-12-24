@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.ui.common
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ fun TidalOutlinedButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     danger: Boolean = false,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -40,6 +42,7 @@ fun TidalOutlinedButton(
       onClick = onClick,
       modifier = modifier,
       enabled = enabled,
+      contentPadding = contentPadding,
       // Filled like a card, as in the web app, so that the tide does not run through the button.
       colors =
           ButtonDefaults.outlinedButtonColors(

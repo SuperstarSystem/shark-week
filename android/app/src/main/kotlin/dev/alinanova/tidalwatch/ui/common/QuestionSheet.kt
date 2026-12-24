@@ -10,6 +10,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetDefaults
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -19,6 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.SecureFlagPolicy
 
 /** The colour of a sheet, which is the web app's card colour. */
 internal val sheetColor
@@ -26,16 +29,21 @@ internal val sheetColor
 
 /**
  * A question from the bottom of the screen: the web app's `ask`. Swiping it away, tapping outside
- * it and going back all call [onDismiss], which answers nothing.
+ * it and going back all call [onDismiss], which answers nothing. A sheet is a window of its own: a
+ * [secure] one is left out of screenshots, whatever the window under it says.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuestionSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    secure: Boolean = false,
     content: @Composable () -> Unit,
 ) {
   ModalBottomSheet(
+      properties =
+          if (secure) ModalBottomSheetProperties(securePolicy = SecureFlagPolicy.SecureOn)
+          else ModalBottomSheetDefaults.properties,
       onDismissRequest = onDismiss,
       modifier = modifier,
       // All of it at once: half a question is no use.

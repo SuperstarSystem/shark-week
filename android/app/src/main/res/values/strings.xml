@@ -294,11 +294,13 @@
     <string name="button_forgot_pin">Forgot PIN?</string>
     <!-- Button on the lock screen when there is no PIN, only fingerprint or face. -->
     <string name="button_cannot_unlock">Can\'t unlock?</string>
-    <!-- After "Forgot PIN?". -->
-    <string name="lock_forgot_explain">A PIN cannot be recovered, not even by the app. The only way back in is to delete everything on this phone and start over. After that you can load a backup, if you saved one.</string>
+    <!-- After "Forgot PIN?". Followed by the sentences of lock_way_back. -->
+    <string name="lock_forgot_explain">A PIN cannot be recovered, not even by the app.</string>
+    <!-- After "Forgot PIN?" and after "Can't unlock?", following their first sentence. -->
+    <string name="lock_way_back">The only way back in is to delete everything on this phone and start over. After that you can load a backup, if you saved one.</string>
     <!-- After "Forgot PIN?", added when fingerprint or face is on too. -->
     <string name="lock_forgot_biometric">You can also open the app with your fingerprint or face and set a new PIN in Settings.</string>
-    <!-- After "Can't unlock?". -->
+    <!-- After "Can't unlock?". Followed by the sentences of lock_way_back. -->
     <string name="lock_cannot_unlock">The app cannot unlock for you without your fingerprint, your face or your phone\'s screen lock.</string>
     <!-- Button: close the explanation and go back to the lock screen. -->
     <string name="button_keep_trying">Keep trying</string>

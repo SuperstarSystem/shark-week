@@ -3,13 +3,15 @@ package dev.alinanova.tidalwatch.ui.lock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,106 +20,123 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.core.lock.ForgotQuestion
 import dev.alinanova.tidalwatch.core.lock.LockEvent
 import dev.alinanova.tidalwatch.core.lock.LockSentence
 import dev.alinanova.tidalwatch.core.lock.LockState
+import dev.alinanova.tidalwatch.ui.common.KEY_HEIGHT
+import dev.alinanova.tidalwatch.ui.common.NumberPad
+import dev.alinanova.tidalwatch.ui.common.PAD_WIDTH
+import dev.alinanova.tidalwatch.ui.common.PadKeys
+import dev.alinanova.tidalwatch.ui.common.StatusLine
 
-private val PAD_ROWS = listOf(1..3, 4..6, 7..9)
-private const val DOT = "●"
-
-/** What is shown in place of the whole app while it is locked. */
+/**
+ * What is shown in place of the whole app while it is locked. It is in the middle of the screen,
+ * and scrolls when a large font makes it longer than that.
+ */
 @Composable
 fun LockScreen(state: LockState, onEvent: (LockEvent) -> Unit, modifier: Modifier = Modifier) {
   Column(
       modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Text(
         stringResource(R.string.app_name),
         Modifier.semantics { heading() },
         style = MaterialTheme.typography.headlineMedium,
+        textAlign = TextAlign.Center,
     )
-    if (state.forgot == null) Door(state, onEvent) else Question(state, onEvent)
+    Door(state, onEvent)
   }
+  if (state.forgot != null) ForgotSheet(state, onEvent)
 }
 
 @Composable
 private fun ColumnScope.Door(state: LockState, onEvent: (LockEvent) -> Unit) {
   if (state.pin) {
-    Words(stringResource(R.string.lock_enter_pin))
-    if (state.biometric) Words(stringResource(R.string.lock_or_biometric))
+    // One sentence in two parts, so they are kept together.
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Words(stringResource(R.string.lock_enter_pin))
+      if (state.biometric) Words(stringResource(R.string.lock_or_biometric))
+    }
   }
   if (state.biometric) {
-    Button({ onEvent(LockEvent.BiometricTapped) }) {
-      Text(stringResource(R.string.button_use_biometric))
+    Button(
+        { onEvent(LockEvent.BiometricTapped) },
+        Modifier.widthIn(max = PAD_WIDTH).fillMaxWidth().heightIn(min = KEY_HEIGHT),
+        enabled = !state.busy,
+    ) {
+      Text(
+          stringResource(R.string.button_use_biometric),
+          style = MaterialTheme.typography.titleMedium,
+          textAlign = TextAlign.Center,
+      )
     }
   }
+  val says = state.says
+  val sentence = says?.let { words(it) }.orEmpty()
+  val counting = says is LockSentence.TooManyTries
   if (state.pin) {
-    Dots(state.typed)
-    Pad(state.busy, onEvent)
+    NumberPad(
+        state.typed,
+        enabled = !state.busy && !counting,
+        sentence = sentence,
+        keys =
+            PadKeys(
+                onDigit = { onEvent(LockEvent.Digit(it)) },
+                onDelete = { onEvent(LockEvent.Delete) },
+                onOk = { onEvent(LockEvent.Ok) },
+            ),
+        busy = state.busy,
+        counting = counting,
+    )
+  } else {
+    StatusLine(sentence, busy = state.busy)
   }
-  Status(state.says, onEvent)
-  val forgot = if (state.pin) R.string.button_forgot_pin else R.string.button_cannot_unlock
-  TextButton({ onEvent(LockEvent.ForgotTapped) }, enabled = !state.busy) {
-    Text(stringResource(forgot))
-  }
+  WayOut(state, onEvent)
 }
 
+/**
+ * Under everything else: "OK" when the phone lost its screen lock and nothing else is left to ask
+ * for, and otherwise the way to start over.
+ */
 @Composable
-private fun Dots(typed: Int) {
-  val spoken = pluralStringResource(R.plurals.lock_digits_typed, typed, typed)
-  Text(
-      DOT.repeat(typed),
-      Modifier.semantics {
-        contentDescription = spoken
-        liveRegion = LiveRegionMode.Polite
-      },
-      style = MaterialTheme.typography.headlineSmall,
-  )
-}
-
-@Composable
-private fun ColumnScope.Pad(busy: Boolean, onEvent: (LockEvent) -> Unit) {
-  for (row in PAD_ROWS) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      for (digit in row) Key(digit.toString(), !busy) { onEvent(LockEvent.Digit(digit)) }
+private fun WayOut(state: LockState, onEvent: (LockEvent) -> Unit) {
+  val pinOrUnreadable = state.pin || !state.readable
+  if (state.says == LockSentence.NoScreenLock && !pinOrUnreadable && !state.biometric) {
+    Button(
+        { onEvent(LockEvent.NoticeRead) },
+        Modifier.widthIn(max = PAD_WIDTH).fillMaxWidth().heightIn(min = KEY_HEIGHT),
+    ) {
+      Text(stringResource(R.string.button_ok), style = MaterialTheme.typography.titleMedium)
     }
+    return
   }
-  Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    Key(stringResource(R.string.button_delete_digit), !busy) { onEvent(LockEvent.Delete) }
-    Key(0.toString(), !busy) { onEvent(LockEvent.Digit(0)) }
-    Key(stringResource(R.string.button_ok), !busy) { onEvent(LockEvent.Ok) }
+  TextButton(
+      { onEvent(LockEvent.ForgotTapped) },
+      Modifier.heightIn(min = 48.dp),
+      enabled = !state.busy,
+      colors =
+          ButtonDefaults.textButtonColors(
+              contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+          ),
+  ) {
+    Text(forgotWords(state))
   }
 }
 
+/** The button that asks about starting over, and the title of its question. */
 @Composable
-private fun Key(label: String, enabled: Boolean, onClick: () -> Unit) {
-  TextButton(onClick, Modifier.sizeIn(minWidth = 72.dp, minHeight = 56.dp), enabled = enabled) {
-    Text(label, style = MaterialTheme.typography.titleLarge)
-  }
-}
-
-@Composable
-private fun ColumnScope.Status(says: LockSentence?, onEvent: (LockEvent) -> Unit) {
-  Text(
-      says?.let { words(it) }.orEmpty(),
-      Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-      textAlign = TextAlign.Center,
-  )
-  if (says == LockSentence.NoScreenLock) {
-    Button({ onEvent(LockEvent.NoticeRead) }) { Text(stringResource(R.string.button_ok)) }
-  }
-}
+internal fun forgotWords(state: LockState): String =
+    stringResource(
+        if (state.pin || !state.readable) R.string.button_forgot_pin
+        else R.string.button_cannot_unlock
+    )
 
 @Composable
 private fun words(says: LockSentence): String =
@@ -134,29 +153,6 @@ private fun words(says: LockSentence): String =
     }
 
 @Composable
-private fun ColumnScope.Question(state: LockState, onEvent: (LockEvent) -> Unit) {
-  if (state.forgot == ForgotQuestion.EXPLAIN) {
-    if (state.pin) {
-      Words(stringResource(R.string.lock_forgot_explain))
-      if (state.biometric) Words(stringResource(R.string.lock_forgot_biometric))
-    } else {
-      Words(stringResource(R.string.lock_cannot_unlock))
-    }
-    Button({ onEvent(LockEvent.KeepTrying) }) { Text(stringResource(R.string.button_keep_trying)) }
-    TextButton({ onEvent(LockEvent.DeleteTapped) }) {
-      Text(stringResource(R.string.button_start_over))
-    }
-  } else {
-    Words(stringResource(R.string.lock_sure_title))
-    Words(stringResource(R.string.lock_sure_intro))
-    Button({ onEvent(LockEvent.DeleteCancelled) }) { Text(stringResource(R.string.button_cancel)) }
-    TextButton({ onEvent(LockEvent.DeleteConfirmed) }) {
-      Text(stringResource(R.string.button_yes_delete))
-    }
-  }
-}
-
-@Composable
 private fun Words(words: String) {
-  Text(words, textAlign = TextAlign.Center)
+  Text(words, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
 }
