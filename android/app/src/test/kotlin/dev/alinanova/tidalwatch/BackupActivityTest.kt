@@ -169,6 +169,18 @@ class BackupActivityTest {
   }
 
   @Test
+  fun `Choose folder opens the folder screen, and the answer is taken`() {
+    openTab("Settings")
+
+    tap("Choose folder")
+    val screen = fileScreen()
+    answer(screen.requestCode, provider.tree)
+
+    assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, screen.intent.action)
+    waitFor("No backup yet.")
+  }
+
+  @Test
   fun `with no app for the file screens, it says so and does not crash`() {
     openTab("Settings")
     shadowOf(app).checkActivities(true)
@@ -177,6 +189,9 @@ class BackupActivityTest {
     waitFor("That backup could not be saved.")
     tap("Load a backup")
     waitFor("It could not be opened.")
+    compose.onNodeWithText("OK").performClick()
+    tap("Choose folder")
+    waitFor("That folder cannot be used.")
   }
 
   @Test

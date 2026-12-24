@@ -22,6 +22,7 @@ import org.robolectric.Shadows.shadowOf
 
 private const val AUTHORITY = "dev.alinanova.tidalwatch.test.documents"
 private const val ROOT_ID = "root"
+private const val OTHER_ID = "other"
 
 /**
  * One folder of a document provider, made to misbehave as real ones may. Every switch starts as a
@@ -53,12 +54,21 @@ class FakeDocumentsProvider : DocumentsProvider() {
   /** The name a new file gets, given the one asked for. */
   var rename: (String) -> String = { it }
 
+  /** Runs when the folder is listed, before the answer: it may block, as a slow provider does. */
+  var onList: () -> Unit = {}
+
+  /** Runs when a document has been opened to be written, and emptied. It may block. */
+  var onWrite: () -> Unit = {}
+
   /** How often a document was opened to be read. */
   var reads = 0
     private set
 
   /** The address of the folder, as the "open folder" screen gives it. */
   val tree: Uri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ROOT_ID)
+
+  /** A second folder, always empty, for choosing another one. */
+  val otherTree: Uri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, OTHER_ID)
 
   val names: List<String>
     get() = entries.values.map { it.name }
@@ -165,9 +175,10 @@ class FakeDocumentsProvider : DocumentsProvider() {
 
   override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
     val cursor = MatrixCursor(columns(projection))
-    if (documentId == ROOT_ID) {
+    if (documentId == ROOT_ID || documentId == OTHER_ID) {
       check()
-      cursor.addRow(ROOT_ID, folderName, Document.MIME_TYPE_DIR, null)
+      val name = folderName.takeIf { reportsNames }
+      cursor.addRow(documentId, name, Document.MIME_TYPE_DIR, null)
     } else {
       val entry = entry(documentId)
       cursor.addEntry(documentId, entry)
@@ -181,8 +192,9 @@ class FakeDocumentsProvider : DocumentsProvider() {
       sortOrder: String?,
   ): Cursor {
     check()
+    onList()
     val cursor = MatrixCursor(columns(projection))
-    entries.forEach { (id, entry) -> cursor.addEntry(id, entry) }
+    if (parentDocumentId == ROOT_ID) entries.forEach { (id, entry) -> cursor.addEntry(id, entry) }
     listError?.let {
       cursor.extras = Bundle().apply { putString(DocumentsContract.EXTRA_ERROR, it) }
     }
@@ -202,6 +214,7 @@ class FakeDocumentsProvider : DocumentsProvider() {
     if (!writing) reads++
     // Robolectric does not truncate by the mode; a real file system does.
     if ('t' in mode) file.writeBytes(ByteArray(0))
+    if (writing) onWrite()
     return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
   }
 

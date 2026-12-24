@@ -93,6 +93,10 @@ class MainActivity : ComponentActivity() {
       }
   private val openBackup =
       registerForActivityResult(ActivityResultContracts.OpenDocument()) { backupModel.open(it) }
+  private val openBackupFolder =
+      registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
+        backupModel.chooseFolder(it)
+      }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -187,7 +191,13 @@ class MainActivity : ComponentActivity() {
               },
           SettingsSlot.YOUR_DATA to
               {
-                BackupCard(backup, ::saveBackup, ::loadBackup, backupModel::onEvent)
+                BackupCard(
+                    backup,
+                    ::saveBackup,
+                    ::loadBackup,
+                    ::chooseBackupFolder,
+                    backupModel::onEvent,
+                )
               },
       )
 
@@ -205,6 +215,14 @@ class MainActivity : ComponentActivity() {
       openBackup.launch(arrayOf("application/json", "*/*"))
     } catch (expected: ActivityNotFoundException) {
       backupModel.openFailed()
+    }
+  }
+
+  private fun chooseBackupFolder() {
+    try {
+      openBackupFolder.launch(null)
+    } catch (expected: ActivityNotFoundException) {
+      backupModel.chooseFolderFailed()
     }
   }
 

@@ -119,6 +119,17 @@ internal class BackupFiles(context: Context, private val io: CoroutineContext) {
         }
       }
 
+  /** Gives back every permission the app has kept, for "Delete everything". */
+  suspend fun releaseAll() {
+    withContext(io) {
+      asked(Unit) {
+        resolver.persistedUriPermissions.forEach {
+          asked(Unit) { resolver.releasePersistableUriPermission(it.uri, READ_AND_WRITE) }
+        }
+      }
+    }
+  }
+
   /**
    * Whether the permission for [tree] is still held. The folder itself may be gone all the same.
    */

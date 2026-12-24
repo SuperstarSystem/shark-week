@@ -79,16 +79,19 @@ class BackupsLoadTest {
   private class Phone(val bench: TipsBench) {
     val logs = TroubledLogs(bench.logs)
     val settings = TroubledSettings(bench.settings)
-    val backups =
-        Backups(
-            BackupFiles(bench.context, Dispatchers.Unconfined),
-            logs,
-            settings,
-            bench.tips,
+    private val files = BackupFiles(bench.context, Dispatchers.Unconfined)
+    private val data = UserData(logs, settings)
+    private val automatic =
+        AutomaticBackups(
+            files,
+            BackupPrefs(bench.context, bench.scope),
+            data,
             bench.writes,
             bench.day,
-            Dispatchers.Unconfined,
+            bench.scope,
         )
+    val backups =
+        Backups(files, data, bench.tips, bench.writes, bench.day, automatic, Dispatchers.Unconfined)
 
     suspend fun load() = backups.load(LOOKED)
 

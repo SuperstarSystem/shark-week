@@ -95,7 +95,10 @@ writes over it. In it:
 - the colour theme, and whether the tide background is shown
 
 Values bound to one phone (app lock, backup folder, last backup date, the API key) are not in
-this file. They get a store of their own in the plans that add them.
+this file. They get a store of their own in the plans that add them. The backup folder's is a small
+file in the no-backup folder with the folder's address and name, the day of the last automatic
+backup, a mark of what was last written, and the day of a write that has begun and not finished. A
+damaged file reads as no folder.
 
 Neither the database nor this file is encrypted yet. The app lock plan decides that with the
 maintainer; the function that builds each one takes what encryption would need.
@@ -110,7 +113,10 @@ asks for it again.
 
 ### Delete everything
 
-It clears the logs, the settings, the API key with its Keystore key, and today's tips. A marker file in
+It clears the logs, the settings, the API key with its Keystore key, and today's tips. It forgets the
+backup folder and gives the permission for it back; an automatic backup under way is stopped first and
+given a few seconds to remove its half file. The backup files themselves stay: they are the user's,
+outside the app. A marker file in
 the no-backup folder is there while it runs. If the app is stopped part way, the marker is found the
 next time the app comes to the front, and the delete is run again before any screen is shown. A delete
 in which a step failed leaves no marker: the question comes back, and the user may decide to keep
@@ -293,6 +299,24 @@ other.
   loaded, and the app is told what and how many. A date is never guessed.
 - **Automatic:** The user picks a folder once. The app writes a fresh backup there after changes,
   at most once a day, keeping the last few.
+  - **Files:** `tidal-watch-auto-<date>.json`, a name of its own, so that a backup saved by hand
+    into the same folder is never touched. Only files of exactly that name are written over or
+    removed. The newest 5 are kept, and nothing is removed when the history just written has no
+    shark week and no logged day.
+  - **When:** as the whole app leaves the screen, in the app's own process: no background job and
+    no new permission. Today's file is used again if it is there. A write that fails or is cut short
+    records nothing and is tried the next time; a half file left by the end of the process is removed
+    before it can count among the 5.
+  - **What counts as a change:** anything in the logs or settings except the days of the last
+    heads-up and check-in, which reminders move by themselves. Otherwise a quiet week would push out
+    older backups with copies of the same logs.
+  - **A load or "Delete everything"** stops a write under way. Neither waits on a slow provider
+    for more than a few seconds, and saving what is logged never does.
+  - **Folder gone:** when the permission is no longer held or the folder cannot be listed or named,
+    Settings says so. The choice is kept, so that a folder that answers again is used again. No
+    notification and no dialog.
+  - **Folder refused:** when the permission for a picked folder cannot be kept, or the provider
+    gives it no name, the choice before stays and the card says so.
 - **Manual:** "Save a backup" and "Load a backup" as today.
 - **What loading does:** it replaces the logs, then the settings, as one step in the queue of
   saves. The key stays. A tips request under way is given up and the saved tips are removed, as

@@ -10,8 +10,6 @@ import dev.alinanova.tidalwatch.core.backup.readBackup
 import dev.alinanova.tidalwatch.core.backup.writeBackup
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.asKept
-import dev.alinanova.tidalwatch.core.repo.LogRepository
-import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.tips.Tips
 import dev.alinanova.tidalwatch.tips.await
 import dev.alinanova.tidalwatch.tips.failureOf
@@ -19,6 +17,7 @@ import dev.alinanova.tidalwatch.ui.common.Writes
 import java.time.LocalDate
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -29,11 +28,11 @@ import kotlinx.coroutines.withContext
  */
 internal class Backups(
     private val files: BackupFiles,
-    private val logs: LogRepository,
-    private val settings: SettingsRepository,
+    private val data: UserData,
     private val tips: Tips,
     private val writes: Writes,
     private val today: Flow<LocalDate>,
+    private val automatic: AutomaticBackups,
     private val compute: CoroutineContext = Dispatchers.Default,
 ) {
   /** Writes the logs and the settings into [document]; true when they are saved. */
@@ -41,13 +40,14 @@ internal class Backups(
     var read: BackupData? = null
     // In the queue, so that every save asked for before this one is in the file. The file is
     // written outside it: a slow provider must hold nothing up.
-    failureOf {
-      read = writes.await { BackupData(logs.history.first(), settings.settings.first()) }
-    }
-    val data = read ?: return false
-    val text = withContext(compute) { writeBackup(data, today.first()) }
+    failureOf { read = writes.await { data.read() } }
+    val kept = read ?: return false
+    val text = withContext(compute) { writeBackup(kept, today.first()) }
     return files.write(document, text)
   }
+
+  /** The app left the screen: writes today's automatic backup if one is due. */
+  fun automatic(): Job = automatic.run()
 
   /** What [document] holds, or why it is refused. Nothing on the phone changes. */
   suspend fun look(document: Uri): BackupLooked =
@@ -65,6 +65,8 @@ internal class Backups(
    * there, not in its caller: it goes on when the screen that asked is gone.
    */
   suspend fun load(looked: BackupLooked.Holds): BackupLoaded = writes.await {
+    // Its data is about to be replaced.
+    automatic.cancel()
     // Before the logs change, so that an answer about the old ones is not kept.
     tips.giveUpRequest()
     if (replaceLogs(looked.data.history)) replaceTheRest(looked.data)
@@ -76,9 +78,9 @@ internal class Backups(
    * failure the logs themselves say which it was.
    */
   private suspend fun replaceLogs(history: History): Boolean {
-    if (failureOf { logs.replaceAll(history) } == null) return true
+    if (failureOf { data.logs.replaceAll(history) } == null) return true
     var replaced = false
-    failureOf { replaced = logs.history.first() == history.asKept() }
+    failureOf { replaced = data.logs.history.first() == history.asKept() }
     return replaced
   }
 
@@ -87,9 +89,9 @@ internal class Backups(
    * A failure to remove them is not reported and does not stop the settings: they are not shown
    * again while the app runs, and the removal is tried once more.
    */
-  private suspend fun replaceTheRest(data: BackupData): BackupLoaded {
+  private suspend fun replaceTheRest(file: BackupData): BackupLoaded {
     val tipsGone = tips.forgetKept()
-    val failure = failureOf { settings.update { loadedSettings(data.settings, it) } }
+    val failure = failureOf { data.settings.update { loadedSettings(file.settings, it) } }
     if (!tipsGone) tips.forgetKept()
     return if (failure == null) BackupLoaded.EVERYTHING else BackupLoaded.SETTINGS_NOT_LOADED
   }

@@ -1,5 +1,7 @@
 package dev.alinanova.tidalwatch
 
+import dev.alinanova.tidalwatch.backup.BACKUP_PREFS_FILE_NAME
+import dev.alinanova.tidalwatch.backup.FakeDocumentsProvider
 import dev.alinanova.tidalwatch.di.AppContainer
 import dev.alinanova.tidalwatch.di.DELETION_MARKER_NAME
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
@@ -66,6 +68,16 @@ class PhoneBoundFilesTest {
           .filter { it.isFile }
           .map { it.name }
           .toList()
+
+  @Test
+  fun `the choice of the backup folder is kept out of backups`() = runBlocking {
+    val provider = FakeDocumentsProvider.install()
+
+    assertTrue(container.automaticBackups.choose(provider.tree))
+
+    assertTrue("${phoneBound()}", BACKUP_PREFS_FILE_NAME in phoneBound())
+    assertTrue(BACKUP_PREFS_FILE_NAME !in backedUp())
+  }
 
   @Test
   fun `the key, the tips and the mark of a delete are kept out of backups`() = runBlocking {

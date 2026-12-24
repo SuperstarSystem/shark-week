@@ -27,14 +27,16 @@ import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.common.englishPluralResource
 
 /**
- * The backups of the web app's "Your data" card, for [SettingsSlot.YOUR_DATA]. [onSave] and
- * [onLoad] open Android's file screens, which are the activity's to open: it outlives this card.
+ * The backups of the web app's "Your data" card, for [SettingsSlot.YOUR_DATA]. [onSave], [onLoad]
+ * and [onChooseFolder] open Android's file screens, which are the activity's to open: it outlives
+ * this card.
  */
 @Composable
 fun BackupCard(
     state: BackupState,
     onSave: () -> Unit,
     onLoad: () -> Unit,
+    onChooseFolder: () -> Unit,
     onEvent: (BackupEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,12 +60,13 @@ fun BackupCard(
         state.sentence?.let { Sentence(it, Modifier.padding(top = 8.dp)) }
       }
     }
+    AutomaticBackupsSection(state, onChooseFolder, onEvent, Modifier.padding(top = 8.dp))
   }
   BackupSheets(state.looked, onEvent)
 }
 
 @Composable
-private fun BackupButton(
+internal fun BackupButton(
     label: Int,
     onClick: () -> Unit,
     enabled: Boolean,

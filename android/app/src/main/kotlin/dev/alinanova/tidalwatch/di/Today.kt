@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -34,6 +35,15 @@ internal fun todayFlow(now: () -> ZonedDateTime, toFront: Flow<Unit>): Flow<Loca
           }
         }
         .distinctUntilChanged()
+
+/** Emits each time this leaves the screen, having been on it. */
+internal fun Lifecycle.toBack(): Flow<Unit> =
+    currentStateFlow
+        .map { it.isAtLeast(Lifecycle.State.STARTED) }
+        .distinctUntilChanged()
+        .drop(1)
+        .filter { !it }
+        .map {}
 
 /** Emits each time this comes to the front, and at once if it is there. */
 internal fun Lifecycle.toFront(): Flow<Unit> =

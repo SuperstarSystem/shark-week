@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import dev.alinanova.tidalwatch.core.backup.BackupCardState
 import dev.alinanova.tidalwatch.core.backup.BackupLooked
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.common.sheetColor
@@ -16,6 +17,7 @@ import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import dev.alinanova.tidalwatch.ui.theme.captureGuarded
 import dev.alinanova.tidalwatch.ui.theme.fontSizeRule
+import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -26,6 +28,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val TAG = "shot"
+
+// Made up.
+private val ON = BackupCardState.On("Backups", LocalDate.of(2024, 3, 20))
 
 /** The "Your data" card whole, and what each sheet of a loaded file shows. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -63,7 +68,7 @@ class BackupScreenshotTest(private val shot: Shot) {
         if (card != null) {
           Surface(Modifier.testTag(TAG), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.padding(14.dp)) {
-              DataCard({}, extra = { BackupCard(card, {}, {}, {}) })
+              DataCard({}, extra = { BackupCard(card, {}, {}, {}, {}) })
             }
           }
         } else {
@@ -85,6 +90,12 @@ class BackupScreenshotTest(private val shot: Shot) {
             Shot("settings-card-backup", BackupState()),
             Shot("settings-card-backup-classic-dark", BackupState(), dark = true),
             Shot("settings-card-backup-loaded-notes", BackupState(sentence = LOADED_WITH_NOTES)),
+            Shot("settings-card-backup-on", BackupState(automatic = ON)),
+            Shot("settings-card-backup-on-classic-dark", BackupState(automatic = ON), dark = true),
+            Shot(
+                "settings-card-backup-folder-gone",
+                BackupState(automatic = BackupCardState.FolderGone),
+            ),
             Shot("sheet-backup-load", sheet = MADE_UP_FILE),
             Shot("sheet-backup-load-narrow-large-font", sheet = MADE_UP_FILE, largeFont = true),
             Shot("sheet-backup-not-a-backup", sheet = BackupLooked.NotABackup),

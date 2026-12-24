@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.ui.settings
 
 import android.net.Uri
 import androidx.lifecycle.ViewModelStore
+import dev.alinanova.tidalwatch.core.backup.BackupCardState
 import dev.alinanova.tidalwatch.core.backup.BackupData
 import dev.alinanova.tidalwatch.core.backup.BackupLoaded
 import dev.alinanova.tidalwatch.core.backup.BackupLooked
@@ -13,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -47,6 +49,27 @@ class BackupViewModelTest {
   private var found = CompletableDeferred<BackupLooked>(HOLDS)
   private var loaded = CompletableDeferred(BackupLoaded.EVERYTHING)
 
+  private val card = MutableStateFlow<BackupCardState>(BackupCardState.Off)
+  private val chosen = mutableListOf<Uri>()
+  private var usable = CompletableDeferred(true)
+  private var looked = 0
+  private var turnedOff = CompletableDeferred(Unit)
+  private var turnOffs = 0
+
+  private val folder =
+      FolderActions(
+          card,
+          { looked++ },
+          {
+            chosen += it
+            usable.await()
+          },
+          {
+            turnOffs++
+            turnedOff.await()
+          },
+      )
+
   @Before fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
   @After fun resetMain() = Dispatchers.resetMain()
@@ -65,6 +88,7 @@ class BackupViewModelTest {
             loads += it
             loaded.await()
           },
+          folder,
       )
 
   private val BackupViewModel.shown
@@ -213,6 +237,66 @@ class BackupViewModelTest {
   }
 
   @Test
+  fun `the card shows the folder as it is, also over a sentence`() {
+    val model = model()
+    val on = BackupCardState.On("Backups", null)
+
+    model.saveTo(DOCUMENT)
+    card.value = on
+    assertEquals(BackupState(sentence = BackupSentence.Saved, automatic = on), model.shown)
+
+    model.saveTo(DOCUMENT)
+    assertEquals(on, model.shown.automatic)
+  }
+
+  @Test
+  fun `a picked folder is chosen, and one that cannot be used is said`() {
+    val model = model()
+
+    model.chooseFolder(null)
+    model.chooseFolder(DOCUMENT)
+    assertEquals(BackupState(), model.shown)
+    assertEquals(listOf(DOCUMENT), chosen)
+
+    usable = CompletableDeferred(false)
+    model.chooseFolder(DOCUMENT)
+    assertEquals(BackupState(folderRefused = true), model.shown)
+
+    model.onEvent(BackupEvent.Arrived)
+    assertEquals(BackupState(), model.shown)
+    model.chooseFolderFailed()
+    assertEquals(BackupState(folderRefused = true), model.shown)
+  }
+
+  @Test
+  fun `Settings drawn anew looks at the folder again`() {
+    val model = model()
+    val before = looked
+
+    model.onEvent(BackupEvent.Arrived)
+
+    assertEquals(before + 1, looked)
+  }
+
+  @Test
+  fun `while the folder is turned off, nothing else starts`() {
+    turnedOff = CompletableDeferred()
+    val model = model()
+
+    model.onEvent(BackupEvent.TurnOffTapped)
+    model.onEvent(BackupEvent.TurnOffTapped)
+    model.chooseFolder(DOCUMENT)
+    model.saveTo(DOCUMENT)
+
+    assertEquals(BackupState(busy = true), model.shown)
+    assertEquals(1, turnOffs)
+    assertEquals(emptyList<Uri>(), chosen + saves)
+
+    turnedOff.complete(Unit)
+    assertEquals(BackupState(), model.shown)
+  }
+
+  @Test
   fun `a load goes on when the screen is gone`() = runTest {
     val release = CompletableDeferred<Unit>()
     var finished = false
@@ -230,6 +314,7 @@ class BackupViewModelTest {
                 BackupLoaded.EVERYTHING.also(work::complete)
               }
             },
+            folder,
         )
     val store = ViewModelStore().apply { put("backup", model) }
     model.open(DOCUMENT)

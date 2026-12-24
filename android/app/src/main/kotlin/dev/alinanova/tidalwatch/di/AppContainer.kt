@@ -3,8 +3,11 @@ package dev.alinanova.tidalwatch.di
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.alinanova.tidalwatch.backup.AutomaticBackups
 import dev.alinanova.tidalwatch.backup.BackupFiles
+import dev.alinanova.tidalwatch.backup.BackupPrefs
 import dev.alinanova.tidalwatch.backup.Backups
+import dev.alinanova.tidalwatch.backup.UserData
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.core.tips.TipsState
@@ -89,8 +92,13 @@ internal constructor(
           scope,
       )
 
-  internal val backups =
-      Backups(BackupFiles(app, Dispatchers.IO), logs, settings, tips, writes, today)
+  private val backupFiles = BackupFiles(app, Dispatchers.IO)
+  private val userData = UserData(logs, settings)
+
+  internal val automaticBackups =
+      AutomaticBackups(backupFiles, BackupPrefs(app, scope), userData, writes, today, scope)
+
+  internal val backups = Backups(backupFiles, userData, tips, writes, today, automaticBackups)
 
   /** Whether a key is saved. */
   val hasKey: Flow<Boolean> = keys.hasKey
@@ -104,7 +112,13 @@ internal constructor(
   private val deletion =
       Deletion(
           writes,
-          listOf(logs::deleteEverything, settings::reset, tips::delete),
+          // A backup under way is stopped first: it is of what is about to go.
+          listOf(
+              { automaticBackups.cancel() },
+              logs::deleteEverything,
+              settings::reset,
+              tips::delete,
+          ),
           marker = { File(app.noBackupFilesDir, DELETION_MARKER_NAME) },
       )
 
@@ -115,6 +129,7 @@ internal constructor(
       }
 
   init {
+    onDeleteEverything(automaticBackups::forget)
     onDeleteEverything(reminders::delete)
   }
 
@@ -138,6 +153,19 @@ internal constructor(
       toFront: Flow<Unit> = ProcessLifecycleOwner.get().lifecycle.toFront()
   ) {
     scope.launch { opening.follow(toFront) }
+  }
+
+  /**
+   * Each time the whole app leaves the screen, the automatic backup is written if one is due, after
+   * what has to happen first. The application calls this once.
+   */
+  internal fun followTheBack(toBack: Flow<Unit> = ProcessLifecycleOwner.get().lifecycle.toBack()) {
+    scope.launch {
+      toBack.collect {
+        finishCutShortDelete()
+        backups.automatic()
+      }
+    }
   }
 
   /**

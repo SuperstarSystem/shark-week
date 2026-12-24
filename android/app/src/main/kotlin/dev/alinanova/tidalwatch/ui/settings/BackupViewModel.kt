@@ -3,12 +3,15 @@ package dev.alinanova.tidalwatch.ui.settings
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.alinanova.tidalwatch.core.backup.BackupCardState
 import dev.alinanova.tidalwatch.core.backup.BackupLoaded
 import dev.alinanova.tidalwatch.core.backup.BackupLooked
 import dev.alinanova.tidalwatch.core.backup.BackupNote
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -22,13 +25,24 @@ sealed interface BackupSentence {
   data class Loaded(val how: BackupLoaded, val notes: List<BackupNote>) : BackupSentence
 }
 
-/** What the backup buttons of the "Your data" card show. */
+/** What can be done about the folder of automatic backups; the functions are `di`'s. */
+class FolderActions(
+    val card: Flow<BackupCardState>,
+    val look: suspend () -> Unit,
+    val choose: suspend (Uri) -> Boolean,
+    val turnOff: suspend () -> Unit,
+)
+
+/** What the backups of the "Your data" card show. */
 data class BackupState(
-    /** A file is being saved, looked at or loaded. */
+    /** A file is being saved, looked at or loaded, or the folder is being changed. */
     val busy: Boolean = false,
     /** A looked-at file with its question still open, or why it was refused. */
     val looked: BackupLooked? = null,
     val sentence: BackupSentence? = null,
+    val automatic: BackupCardState = BackupCardState.Off,
+    /** The folder just picked cannot be used. */
+    val folderRefused: Boolean = false,
 )
 
 sealed interface BackupEvent {
@@ -40,11 +54,14 @@ sealed interface BackupEvent {
 
   /** The question or the refusal was closed, in whatever way. */
   data object Closed : BackupEvent
+
+  /** "Turn off". */
+  data object TurnOffTapped : BackupEvent
 }
 
 /**
- * Saving and loading a backup by hand. The three functions are `di`'s, and [load] must finish also
- * when its caller is cancelled.
+ * Saving and loading a backup by hand, and the choice of the folder for automatic ones. The
+ * functions are `di`'s, and [load] must finish also when its caller is cancelled.
  *
  * A looked-at file is all the user's logs, so it is held here in memory and never in saved state: a
  * question left open when the process is ended is simply gone.
@@ -53,9 +70,17 @@ class BackupViewModel(
     private val save: suspend (Uri) -> Boolean,
     private val look: suspend (Uri) -> BackupLooked,
     private val load: suspend (BackupLooked.Holds) -> BackupLoaded,
+    private val folder: FolderActions,
 ) : ViewModel() {
   private val shown = MutableStateFlow(BackupState())
   val state: StateFlow<BackupState> = shown.asStateFlow()
+
+  init {
+    viewModelScope.launch {
+      // A file that cannot be read leaves the card at off.
+      folder.card.catch {}.collect { card -> shown.update { it.copy(automatic = card) } }
+    }
+  }
 
   /** The answer of "create document": null when it was closed without one. */
   fun saveTo(document: Uri?) {
@@ -73,19 +98,40 @@ class BackupViewModel(
     work { BackupState(looked = look(document)) }
   }
 
+  /** The answer of "open folder": null when it was closed without one. */
+  fun chooseFolder(tree: Uri?) {
+    if (tree == null || !free()) return
+    work { BackupState(folderRefused = !folder.choose(tree)) }
+  }
+
   /** The phone has no screen to create a document with. */
   fun saveFailed() {
-    if (free()) shown.value = BackupState(sentence = BackupSentence.SaveFailed)
+    if (free()) shown.show(BackupState(sentence = BackupSentence.SaveFailed))
   }
 
   /** The phone has no screen to open a document with. */
   fun openFailed() {
-    if (free()) shown.value = BackupState(looked = BackupLooked.Unreadable)
+    if (free()) shown.show(BackupState(looked = BackupLooked.Unreadable))
+  }
+
+  /** The phone has no screen to pick a folder with. */
+  fun chooseFolderFailed() {
+    if (free()) shown.show(BackupState(folderRefused = true))
   }
 
   fun onEvent(event: BackupEvent) {
     when (event) {
-      BackupEvent.Arrived -> shown.update { it.copy(sentence = null) }
+      BackupEvent.Arrived -> {
+        shown.update { it.copy(sentence = null, folderRefused = false) }
+        viewModelScope.launch { folder.look() }
+      }
+      BackupEvent.TurnOffTapped ->
+          if (free()) {
+            work {
+              folder.turnOff()
+              BackupState()
+            }
+          }
       BackupEvent.LoadConfirmed -> confirm()
       BackupEvent.Closed -> shown.update { it.copy(looked = null) }
     }
@@ -101,7 +147,12 @@ class BackupViewModel(
   }
 
   private fun work(block: suspend () -> BackupState) {
-    shown.value = BackupState(busy = true)
-    viewModelScope.launch { shown.value = block() }
+    shown.show(BackupState(busy = true))
+    viewModelScope.launch { shown.show(block()) }
   }
+}
+
+/** Shows [next] in place of what was said, with the folder as it is. */
+private fun MutableStateFlow<BackupState>.show(next: BackupState) = update {
+  next.copy(automatic = it.automatic)
 }

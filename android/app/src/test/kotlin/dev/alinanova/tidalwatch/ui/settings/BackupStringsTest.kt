@@ -41,6 +41,29 @@ class BackupStringsTest {
       )
 
   @Test
+  fun `automatic backups`() {
+    check(
+        R.string.backup_auto_title to "Automatic backups",
+        R.string.backup_auto_about to
+            "The folder can be anywhere your phone can reach. A backup holds your logs and notes, " +
+                "so pick a place you trust.",
+        R.string.backup_auto_off to "Off",
+        R.string.backup_none_yet to "No backup yet.",
+        R.string.backup_folder_gone to
+            "The backup folder can no longer be reached. Choose it again.",
+        R.string.backup_folder_refused to "That folder cannot be used. Choose another one.",
+        R.string.button_choose_folder to "Choose folder",
+        R.string.button_turn_off_backups to "Turn off",
+    )
+    assertEquals("Last backup: today", words.getString(R.string.backup_last_on, "today"))
+    check(
+        R.plurals.backup_auto_kept,
+        "After changes, at most once a day. Only the last 1 is kept.",
+        "After changes, at most once a day. The last 2 are kept.",
+    )
+  }
+
+  @Test
   fun `what the file holds`() {
     check(R.plurals.backup_shark_weeks, "1 shark week", "2 shark weeks")
     check(R.plurals.backup_logged_days, "1 logged day", "2 logged days")

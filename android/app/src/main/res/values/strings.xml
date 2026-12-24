@@ -194,6 +194,29 @@
         <item quantity="one">%1$d setting could not be read and was set to its usual value.</item>
         <item quantity="other">%1$d settings could not be read and were set to their usual values.</item>
     </plurals>
+    <!-- Settings, "Your data": the heading over the backups the app makes by itself. -->
+    <string name="backup_auto_title">Automatic backups</string>
+    <!-- Under that heading: what to think of when picking the folder. -->
+    <string name="backup_auto_about">The folder can be anywhere your phone can reach. A backup holds your logs and notes, so pick a place you trust.</string>
+    <!-- Under that: when a backup is made, and how many stay in the folder. %1$d is that number. -->
+    <plurals name="backup_auto_kept">
+        <item quantity="one">After changes, at most once a day. Only the last %1$d is kept.</item>
+        <item quantity="other">After changes, at most once a day. The last %1$d are kept.</item>
+    </plurals>
+    <!-- No folder is chosen: no automatic backups are made. -->
+    <string name="backup_auto_off">Off</string>
+    <!-- Under the folder's name. %1$s is a date with its year. -->
+    <string name="backup_last_on">Last backup: %1$s</string>
+    <!-- Under the folder's name, before the first automatic backup. -->
+    <string name="backup_none_yet">No backup yet.</string>
+    <!-- The folder was removed, or the app may not use it any more. -->
+    <string name="backup_folder_gone">The backup folder can no longer be reached. Choose it again.</string>
+    <!-- The folder the user just picked cannot be written to. -->
+    <string name="backup_folder_refused">That folder cannot be used. Choose another one.</string>
+    <!-- Button: pick the folder for automatic backups. -->
+    <string name="button_choose_folder">Choose folder</string>
+    <!-- Button: stop automatic backups. The files already made stay. -->
+    <string name="button_turn_off_backups">Turn off</string>
     <string name="settings_version">App version %1$s</string>
     <string name="ask_delete_title">Delete everything?</string>
     <string name="ask_delete_intro">All logs, settings and your key will be removed from this phone. This cannot be undone. Maybe save a backup first.</string>

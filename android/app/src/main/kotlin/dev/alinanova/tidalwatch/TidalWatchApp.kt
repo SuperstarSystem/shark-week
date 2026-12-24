@@ -24,6 +24,8 @@ class TidalWatchApp : Application(), Configuration.Provider {
     container = AppContainer(this)
     // Opens no file: it only waits for the app to come to the front.
     container.followTheFront()
+    // Nor does this: it waits for the app to leave the screen.
+    container.followTheBack()
     // Android keeps the channels itself, so this opens no file of the app's.
     container.reminders.notifier.createChannels()
   }

@@ -1,8 +1,10 @@
 package dev.alinanova.tidalwatch.di
 
 import android.net.Uri
+import dev.alinanova.tidalwatch.core.backup.BackupCardState
 import dev.alinanova.tidalwatch.core.backup.BackupLoaded
 import dev.alinanova.tidalwatch.core.backup.BackupLooked
+import kotlinx.coroutines.flow.Flow
 
 // What the screens are given of the backups: they may not use the backup package themselves.
 //
@@ -13,6 +15,25 @@ import dev.alinanova.tidalwatch.core.backup.BackupLooked
 suspend fun AppContainer.saveBackup(document: Uri): Boolean {
   finishCutShortDelete()
   return backups.save(document)
+}
+
+/** What the card shows of automatic backups. */
+val AppContainer.automaticBackupCard: Flow<BackupCardState>
+  get() = automaticBackups.card
+
+/** Looks whether the backup folder still answers. */
+suspend fun AppContainer.lookAtBackupFolder() = automaticBackups.lookAtFolder()
+
+/** Automatic backups go to [tree] from now on; false when it cannot be used. */
+suspend fun AppContainer.chooseBackupFolder(tree: Uri): Boolean {
+  finishCutShortDelete()
+  return automaticBackups.choose(tree)
+}
+
+/** "Turn off". */
+suspend fun AppContainer.turnOffAutomaticBackups() {
+  finishCutShortDelete()
+  automaticBackups.turnOff()
 }
 
 /** What [document] holds, or why it is refused. Nothing on the phone changes. */
