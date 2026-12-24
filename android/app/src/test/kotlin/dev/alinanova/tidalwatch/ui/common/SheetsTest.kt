@@ -3,9 +3,11 @@ package dev.alinanova.tidalwatch.ui.common
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -53,6 +55,21 @@ class SheetsTest {
     TidalTheme(ThemeName.CLASSIC) {
       StartedSheet(ASKED, TODAY, { answers.add(it) }, { dismissals++ })
     }
+  }
+
+  @Test
+  fun `a field of a shark week of an earlier year says the year`() {
+    val week = SharkWeek(LocalDate.of(2023, 12, 29), LocalDate.of(2024, 1, 2))
+    compose.setContent {
+      TidalTheme(ThemeName.CLASSIC) {
+        val question = editRangeQuestion(week, TODAY)
+        RangeSheetContent(question, question.days, {}, {}, {})
+      }
+    }
+
+    // The field's own text, which is what a screen reader hears after the label.
+    compose.onNodeWithText("Fri, Dec 29, 2023").assert(hasText("Started"))
+    compose.onNodeWithText("Tue, Jan 2").assert(hasText("Ended (leave empty if you don't know)"))
   }
 
   @Test

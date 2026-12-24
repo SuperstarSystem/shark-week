@@ -15,17 +15,24 @@ private const val MILLIS_A_DAY = 86_400_000L
  * A date as the web app's `nice` writes it: the weekday, the day and the month, short, in the order
  * [locale] uses.
  */
-fun niceDate(date: LocalDate, locale: Locale): String =
-    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale)
-        .withDecimalStyle(DecimalStyle.of(locale))
-        .format(date)
+fun niceDate(date: LocalDate, locale: Locale): String = localDate(date, "EEEdMMM", locale)
+
+/**
+ * What a date field shows: [niceDate], and the year too when it is not that of [today], so that a
+ * day picked in the wrong year does not look right.
+ */
+fun fieldDate(date: LocalDate, today: LocalDate, locale: Locale): String =
+    if (date.year == today.year) niceDate(date, locale) else localDate(date, "EEEdMMMy", locale)
 
 /**
  * The day, the month and the year, short, in the order [locale] uses: for a date that may be long
  * past, such as the day a backup was saved.
  */
-fun dateWithYear(date: LocalDate, locale: Locale): String =
-    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMy"), locale)
+fun dateWithYear(date: LocalDate, locale: Locale): String = localDate(date, "dMMMy", locale)
+
+/** [date] with the parts that [skeleton] names, in the order and the digits [locale] uses. */
+private fun localDate(date: LocalDate, skeleton: String, locale: Locale): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
         .withDecimalStyle(DecimalStyle.of(locale))
         .format(date)
 

@@ -26,6 +26,8 @@ import org.robolectric.annotation.GraphicsMode
 // A month long past, as the picker marks the real current day.
 private val TODAY = LocalDate.of(2024, 3, 20)
 private val WEEK = SharkWeek(LocalDate.of(2024, 2, 12), LocalDate.of(2024, 2, 16))
+/** Of an earlier year, so that its fields name it: the widest a field's date gets in English. */
+private val OLD_WEEK = SharkWeek(LocalDate.of(2023, 9, 27), LocalDate.of(2023, 10, 4))
 
 /** The sheets' content, on a surface of the sheet's colour: a sheet is a window of its own. */
 @RunWith(RobolectricTestRunner::class)
@@ -74,6 +76,15 @@ class SheetScreenshotTest {
   }
 
   @Test
+  fun rangeEditOfAnEarlierYear() {
+    show {
+      val question = editRangeQuestion(OLD_WEEK, TODAY)
+      RangeSheetContent(question, question.days, {}, {}, {})
+    }
+    picture("range-edit-earlier-year")
+  }
+
+  @Test
   fun started() {
     val question =
         StartedQuestion(LocalDate.of(2024, 3, 19), LocalDate.of(2024, 3, 18), FlowLevel.LIGHT)
@@ -97,17 +108,26 @@ class SheetLargeFontScreenshotTest {
 
   @get:Rule(order = 1) val compose = createComposeRule()
 
-  @Test
-  fun rangeEdit() {
-    compose.setContent {
-      TidalTheme(ThemeName.CLASSIC, dark = false) {
-        Surface(color = sheetColor) {
-          val question = editRangeQuestion(WEEK, TODAY)
-          RangeSheetContent(question, question.days, {}, {}, {})
-        }
+  private fun show(week: SharkWeek) = compose.setContent {
+    TidalTheme(ThemeName.CLASSIC, dark = false) {
+      Surface(color = sheetColor) {
+        val question = editRangeQuestion(week, TODAY)
+        RangeSheetContent(question, question.days, {}, {}, {})
       }
     }
+  }
+
+  @Test
+  fun rangeEdit() {
+    show(WEEK)
 
     compose.captureGuarded("sheet-range-edit-narrow-large-font.png")
+  }
+
+  @Test
+  fun rangeEditOfAnEarlierYear() {
+    show(OLD_WEEK)
+
+    compose.captureGuarded("sheet-range-edit-earlier-year-narrow-large-font.png")
   }
 }

@@ -219,7 +219,9 @@ Improvements to the maths (for example, trusting recent gaps more) are a later, 
 ## 6. Screens
 
 Same four tabs along the bottom: **Home, Log, History, Settings**. Questions appear as a
-sheet sliding up from the bottom, as now.
+sheet sliding up from the bottom, as now. A date field names the year when it is not this year, so
+that a day picked in the wrong year does not look right (23 Dec 2026); the status line and the list
+on History do not.
 
 - **Home:** status line, heads-up banner, "Shark week started / ended", "Log today",
   "Add an earlier one", and the Tips card if a key is saved.
