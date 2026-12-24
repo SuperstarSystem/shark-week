@@ -2,10 +2,13 @@ package dev.alinanova.tidalwatch.ui.shell
 
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.common.Failure
+import dev.alinanova.tidalwatch.ui.common.QuestionSheet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -117,6 +121,52 @@ class AppShellTest {
     val bar = compose.onNodeWithText("Home").fetchSemanticsNode().boundsInRoot
     assertTrue("$shown $bar", shown.bottom <= bar.top)
 
+    compose.mainClock.advanceTimeBy(60_000)
+    assertEquals(listOf(Failure.SAVE), said)
+  }
+
+  @Test
+  fun `a failure waits while a sheet is in front, and is said once it has closed`() {
+    val failure = mutableStateOf<Failure?>(null)
+    val open = mutableStateOf(true)
+    val said = mutableListOf<Failure>()
+    compose.setContent {
+      // Robolectric gives a sheet's window no focus and takes none from the one under it, so the
+      // shell's window is told here what Android would tell it: not in front while the sheet is.
+      val window = LocalWindowInfo.current
+      val under =
+          object : WindowInfo by window {
+            override val isWindowFocused
+              get() = !open.value
+          }
+      CompositionLocalProvider(LocalWindowInfo provides under) {
+        AppShell(
+            LOADED,
+            Tab.HOME,
+            {},
+            splashes = 0,
+            notice = ShellNotice(failure.value) { said += it },
+        ) {
+          if (open.value) QuestionSheet({ open.value = false }) { Text("The question") }
+        }
+      }
+    }
+    val sentence = "That could not be saved. Your phone may be out of space."
+    compose.onNodeWithText("The question").assertExists()
+
+    failure.value = Failure.SAVE
+    compose.waitForIdle()
+
+    // Behind the sheet it could not be seen, and it would count as said all the same.
+    compose.onNodeWithText(sentence).assertDoesNotExist()
+    compose.mainClock.advanceTimeBy(60_000)
+    assertEquals(emptyList<Failure>(), said)
+
+    open.value = false
+    compose.waitForIdle()
+
+    compose.onNodeWithText("The question").assertDoesNotExist()
+    compose.onNodeWithText(sentence).assertExists()
     compose.mainClock.advanceTimeBy(60_000)
     assertEquals(listOf(Failure.SAVE), said)
   }
