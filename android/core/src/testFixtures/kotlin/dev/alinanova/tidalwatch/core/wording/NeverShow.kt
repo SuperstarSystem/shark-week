@@ -2,11 +2,16 @@ package dev.alinanova.tidalwatch.core.wording
 
 import java.text.Normalizer
 
+/** The language of the plain values folder. Its list is applied to every language. */
+const val ENGLISH = "en"
+
 /**
- * The words the app never shows (HANDOFF.md section 2), with every form written out: no rule adds
- * endings. Which words belong here is a product decision.
+ * One language's never-show words. With [wholeWords] a word counts only when it stands alone;
+ * without, anywhere inside a longer one too, for a language that joins words or writes no spaces.
  */
-val NEVER_SHOW: List<String> =
+class NeverShowList(val words: List<String>, val wholeWords: Boolean = true)
+
+private val ENGLISH_WORDS: List<String> =
     listOf(
         // The usual word
         "period",
@@ -43,8 +48,16 @@ val NEVER_SHOW: List<String> =
     )
 
 /**
- * The words of [NEVER_SHOW] that the tips instructions name on purpose, to forbid them, spelled as
- * they are there. TIPS_SYSTEM holds these and no other listed word.
+ * The words the app never shows (HANDOFF.md section 2), for each language it has words in, by the
+ * language's code ("pl", also for a values-pl-rPL folder). Every form is written out: no rule adds
+ * endings. Which words belong here is a product decision. A new values folder of a language needs
+ * its list here (TRANSLATING.md).
+ */
+val NEVER_SHOW: Map<String, NeverShowList> = mapOf(ENGLISH to NeverShowList(ENGLISH_WORDS))
+
+/**
+ * The English words of [NEVER_SHOW] that the tips instructions name on purpose, to forbid them,
+ * spelled as they are there. TIPS_SYSTEM holds these and no other listed word.
  */
 val NEVER_SHOW_IN_TIPS_SYSTEM: List<String> =
     listOf(
@@ -64,22 +77,28 @@ private val QUOTE_LOOK_ALIKES =
 private val COMBINING_MARKS = Regex("\\p{M}+")
 private val SPACE_RUNS = Regex("[\\s\\p{Z}]+")
 
-private val PATTERNS: List<Pair<String, Regex>> = NEVER_SHOW.map { word ->
-  word to Regex("(?<![\\p{L}\\p{N}])${Regex.escape(word)}(?![\\p{L}\\p{N}])")
+private fun pattern(word: String, wholeWords: Boolean): Regex {
+  val exact = Regex.escape(fold(word))
+  return Regex(if (wholeWords) "(?<![\\p{L}\\p{N}])$exact(?![\\p{L}\\p{N}])" else exact)
 }
 
 /**
- * The words of [NEVER_SHOW] found in [text], in the list's order, each once; empty when it is
- * clean.
+ * The words of [language]'s list in [lists] found in [text], in the list's order, each once; empty
+ * when it is clean. The language must have a list.
  *
- * Only whole words count, in any letter case, after folding accents and look-alike quote marks. A
- * word ends at anything that is not a letter or a digit, and a phrase matches across any run of
- * spaces or line breaks. Escapes written out in a source file are not decoded here: whoever reads
- * the file does that first.
+ * Words count in any letter case, after folding accents and look-alike quote marks. Where only
+ * whole words count, a word ends at anything that is not a letter or a digit. A phrase matches
+ * across any run of spaces or line breaks. Escapes written out in a source file are not decoded
+ * here: whoever reads the file does that first.
  */
-fun neverShowHits(text: String): List<String> {
+fun neverShowHits(
+    text: String,
+    language: String = ENGLISH,
+    lists: Map<String, NeverShowList> = NEVER_SHOW,
+): List<String> {
+  val list = lists.getValue(language)
   val folded = fold(text)
-  return PATTERNS.filter { (_, pattern) -> pattern.containsMatchIn(folded) }.map { it.first }
+  return list.words.filter { pattern(it, list.wholeWords).containsMatchIn(folded) }
 }
 
 // Quote marks come first: decomposing turns an acute accent standing alone into a space.

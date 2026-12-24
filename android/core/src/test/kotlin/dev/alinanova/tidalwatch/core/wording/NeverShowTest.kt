@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+private val WORDS = NEVER_SHOW.getValue(ENGLISH).words
+
 class NeverShowTest {
   /** The plan's table, so that a word cannot drop out of the list, or join it, unseen. */
   private val table =
@@ -26,14 +28,14 @@ class NeverShowTest {
 
   @Test
   fun theListIsTheOneInThePlan() {
-    assertEquals(table.flatMap { it.split(", ") }, NEVER_SHOW)
+    assertEquals(table.flatMap { it.split(", ") }, WORDS)
   }
 
   @Test
   fun theWordsForTheTipsInstructionsAreTheOnesInThePlan() {
     val expected = "fertility, ovulation, pregnancy, women, female, uterus, vagina, breasts"
     assertEquals(expected.split(", "), NEVER_SHOW_IN_TIPS_SYSTEM)
-    assertTrue(NEVER_SHOW.containsAll(NEVER_SHOW_IN_TIPS_SYSTEM))
+    assertTrue(WORDS.containsAll(NEVER_SHOW_IN_TIPS_SYSTEM))
   }
 
   @Test fun findsEachWordAlone() = assertEachWordFound { it }
@@ -65,7 +67,7 @@ class NeverShowTest {
 
   @Test
   fun findsAWordWrittenWithALookAlikeApostrophe() {
-    val withApostrophe = NEVER_SHOW.filter { '\'' in it }
+    val withApostrophe = WORDS.filter { '\'' in it }
     assertTrue(withApostrophe.isNotEmpty())
     for (word in withApostrophe) {
       for (mark in marks) {
@@ -85,7 +87,7 @@ class NeverShowTest {
 
   @Test
   fun findsAPhraseSplitOverSpacesAndLineBreaks() {
-    val phrases = NEVER_SHOW.filter { ' ' in it }
+    val phrases = WORDS.filter { ' ' in it }
     assertTrue(phrases.isNotEmpty())
     val noBreakSpace = "${Char(0x00A0)}"
     val lineSeparator = "${Char(0x2028)}"
@@ -98,8 +100,8 @@ class NeverShowTest {
 
   @Test
   fun findsSeveralWordsInTheListsOrderAndEachOnce() {
-    val first = NEVER_SHOW.first()
-    val last = NEVER_SHOW.last()
+    val first = WORDS.first()
+    val last = WORDS.last()
     assertEquals(listOf(first, last), neverShowHits("$last, $first, $last"))
   }
 
@@ -108,7 +110,7 @@ class NeverShowTest {
     for (text in listOf("periodic", "Periodically", "womanly", "femaleness", "breaststroke")) {
       assertEquals(emptyList<String>(), neverShowHits(text), text)
     }
-    for (word in NEVER_SHOW) {
+    for (word in WORDS) {
       for (text in listOf("x$word", "${word}x", "2$word", "${word}2", "$eAcute$word")) {
         // A phrase or a form with an apostrophe still holds its shorter words whole.
         assertTrue(word !in neverShowHits(text), text)
@@ -123,8 +125,25 @@ class NeverShowTest {
     assertEquals(emptyList<String>(), neverShowHits("Shark week: your chest may feel sore."))
   }
 
+  @Test
+  fun aListFindsItsWordsAloneOrAnywhereAsItSays() {
+    val lists =
+        mapOf(
+            "xx" to NeverShowList(listOf("zorblat", "vum pix")),
+            "yy" to NeverShowList(listOf("zorblat", "vum pix"), wholeWords = false),
+        )
+    val joined = "a Zorblats and vum\npixes"
+    assertEquals(emptyList<String>(), neverShowHits(joined, "xx", lists))
+    assertEquals(listOf("zorblat", "vum pix"), neverShowHits(joined, "yy", lists))
+    assertEquals(listOf("zorblat"), neverShowHits("(zorblat)", "xx", lists))
+    val accented = mapOf("xx" to NeverShowList(listOf("Zörblat")))
+    for (text in listOf("zorblat", "zo${combiningDiaeresis}rblat")) {
+      assertEquals(listOf("Zörblat"), neverShowHits(text, "xx", accented), text)
+    }
+  }
+
   private fun assertEachWordFound(write: (String) -> String) {
-    for (word in NEVER_SHOW) {
+    for (word in WORDS) {
       assertFound(word, write(word))
     }
   }

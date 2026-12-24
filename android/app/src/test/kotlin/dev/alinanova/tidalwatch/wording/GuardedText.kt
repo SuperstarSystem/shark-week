@@ -1,18 +1,48 @@
 package dev.alinanova.tidalwatch.wording
 
+import dev.alinanova.tidalwatch.core.wording.ENGLISH
+import dev.alinanova.tidalwatch.core.wording.NEVER_SHOW
+import dev.alinanova.tidalwatch.core.wording.NeverShowList
 import dev.alinanova.tidalwatch.core.wording.neverShowHits
 import java.io.File
 import org.junit.Assert.fail
 
-/** A text the app can show. [place] says where it was found, for the person who has to look. */
-data class GuardedText(val place: String, val text: String)
+/**
+ * A text the app can show. [place] says where it was found, for the person who has to look.
+ * [language] is that of its resource folder, when the folder names one.
+ */
+data class GuardedText(val place: String, val text: String, val language: String? = null)
 
-/** One line for each never-show word in each of [texts]. */
-fun neverShowFailures(texts: List<GuardedText>): List<String> = texts.flatMap { (place, text) ->
-  neverShowHits(text).map { word ->
-    "Never-show word \"$word\" at $place. Rule: HANDOFF.md section 2. " +
-        "The wording is the maintainer's to change."
-  }
+/**
+ * One line for each never-show word in each of [texts], and one for each language that has no list
+ * of them in [lists]. Every text is read with the English list, and one of another language with
+ * its own as well.
+ */
+fun neverShowFailures(
+    texts: List<GuardedText>,
+    lists: Map<String, NeverShowList> = NEVER_SHOW,
+): List<String> {
+  val (listed, unlisted) =
+      texts.partition { it.language == null || lists[it.language]?.words.orEmpty().isNotEmpty() }
+  val missing =
+      unlisted
+          .distinctBy { it.language }
+          .map {
+            "No never-show words for the language \"${it.language}\", needed at ${it.place}. " +
+                "Add its list to NEVER_SHOW (android/TRANSLATING.md)."
+          }
+  val found =
+      (listed + unlisted.map { it.copy(language = null) }).flatMap { (place, text, own) ->
+        listOfNotNull(ENGLISH, own)
+            .distinct()
+            .flatMap { neverShowHits(text, it, lists) }
+            .distinct()
+            .map { word ->
+              "Never-show word \"$word\" at $place. Rule: HANDOFF.md section 2. " +
+                  "The wording is the maintainer's to change."
+            }
+      }
+  return missing + found
 }
 
 /** Fails, with every finding, when any of [texts] holds a never-show word. */

@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.wording
 
 import java.io.File
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.w3c.dom.Node
@@ -33,11 +34,35 @@ fun resourceTexts(androidDir: File): List<GuardedText> {
   val texts =
       files.sorted().flatMap { file ->
         val place = file.placeIn(androidDir)
-        if (file.extension == "xml") xmlTexts(place, root(file))
-        else listOf(GuardedText(place, decodeEscapes(file.readText())))
+        val found =
+            if (file.extension == "xml") xmlTexts(place, root(file))
+            else listOf(GuardedText(place, decodeEscapes(file.readText())))
+        val language = languageOf(file)
+        found.map { it.copy(language = language) }
       }
   check(texts.isNotEmpty()) { "No texts in the resource files under $androidDir" }
   return texts
+}
+
+private val NETWORK_CODE = Regex("""mcc\d+|mnc\d+""")
+private val LANGUAGE_CODE = Regex("""[a-z]{2,3}""")
+
+/** The one qualifier of two or three letters that is not a language: the car's screen. */
+private const val CAR = "car"
+
+/**
+ * The language of the folder under res that holds [file], "pt" for values-pt-rBR and "sr" for
+ * values-b+sr+Latn, or null when its name has none, as values and values-night have.
+ */
+private fun languageOf(file: File): String? {
+  val folders = generateSequence(file.parentFile) { it.parentFile }
+  val typed = folders.firstOrNull { it.parentFile?.name == "res" } ?: return null
+  val qualifier = typed.name.split('-').drop(1).firstOrNull { !NETWORK_CODE.matches(it) }.orEmpty()
+  val code =
+      if (qualifier.startsWith("b+")) qualifier.split('+')[1]
+      else qualifier.takeIf { LANGUAGE_CODE.matches(it) && it != CAR }
+  // Android still takes the old codes, "iw" for "he": Locale gives the one of today.
+  return code?.let { Locale.forLanguageTag(it).language }
 }
 
 /**
