@@ -1,5 +1,8 @@
 package dev.alinanova.tidalwatch.ui.shell
 
+import android.graphics.Insets
+import android.view.View
+import android.view.WindowInsets
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.Text
@@ -7,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -123,6 +127,34 @@ class AppShellTest {
 
     compose.mainClock.advanceTimeBy(60_000)
     assertEquals(listOf(Failure.SAVE), said)
+  }
+
+  /** With the keyboard up, faked here: what covers the bar would cover the sentence too. */
+  @Test
+  @Config(qualifiers = "w411dp-h900dp")
+  fun `a failure is said above the keyboard`() {
+    lateinit var view: View
+    compose.setContent {
+      view = LocalView.current
+      AppShell(LOADED, Tab.LOG, {}, splashes = 0, notice = ShellNotice(Failure.SAVE) {}) {}
+    }
+    val keyboard = view.height * 2 / 5
+    compose.runOnUiThread {
+      view.dispatchApplyWindowInsets(
+          WindowInsets.Builder()
+              .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, keyboard))
+              .setVisible(WindowInsets.Type.ime(), true)
+              .build()
+      )
+    }
+    compose.waitForIdle()
+
+    val shown =
+        compose
+            .onNodeWithText("That could not be saved. Your phone may be out of space.")
+            .fetchSemanticsNode()
+            .boundsInRoot
+    assertTrue("$shown above ${view.height - keyboard}", shown.bottom <= view.height - keyboard)
   }
 
   @Test
