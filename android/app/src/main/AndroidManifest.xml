@@ -17,11 +17,17 @@
         android:name=".TidalWatchApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/full_backup_content"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.TidalWatch"
         android:usesCleartextTraffic="false">
+        <!-- The app is shut down while its files are copied for a backup or restored, so that the
+             database and its log are taken whole. Android advises against this unless needed and
+             may drop it, see DESIGN.md section 9, "Phone backup". -->
+        <property
+            android:name="android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -303,10 +303,26 @@ other.
   phone's and the file's is kept, so that an old file does not send a reminder twice.
 - **Moving from the web app:** the new app reads the web app's backup file directly, and
   ignores the key inside it. The user taps "Save a backup" in the old app and "Load a backup" in the new one.
+- **Size:** a file over 16 MB is refused, as a backup is held in memory several times over while it
+  is read. Ten years with a 1,000-character note every day is under 4 MB. A history beyond the limit
+  could still be saved, but not loaded back.
 - **Phone backup (decided: on):** the app's data is included in the phone's own Google
-  backup, so it survives a lost or replaced phone with no effort. On a Pixel this backup is
-  locked with the phone's screen lock. The stored API key is left out, because it cannot be
-  unlocked on a different phone; the app simply asks for it again.
+  backup, so it survives a lost or replaced phone with no effort. The stored API key, the saved
+  tips and the mark of a delete under way are in the no-backup folder, which Android never takes:
+  the key cannot be unlocked on a different phone, and the app simply asks for it again. Set in the
+  app:
+  - **To the cloud only when encrypted:** `disableIfNoEncryptionCapabilities` on the cloud backup in
+    the data extraction rules. Android can encrypt it with the screen lock, so a phone with no screen
+    lock has no cloud backup of the app.
+  - **Transfer to a new phone stays on:** it goes from phone to phone and needs no encryption.
+  - **The app is shut down while it is backed up or restored:** the manifest property
+    `android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE` is true, so that the database and its
+    log are copied whole. Without it, from Android 16 the system decides. Google's documentation
+    advises against setting it unless needed, and says it may be deprecated one day, when restricted
+    mode is removed altogether; the copy must then be made safe in another way.
+  - The process then has Android's plain `Application`, so nothing that may run in it counts on
+    the app's own.
+  - There is no `fullBackupContent`: Android 11 and lower read it, and the app runs on neither.
 
 ## 10. Building and installing
 

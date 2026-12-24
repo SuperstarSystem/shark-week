@@ -236,16 +236,14 @@ class EncryptedApiKeyStoreTest {
       assertFalse("$folder", file.canonicalPath.startsWith(folder.canonicalPath + File.separator))
     }
     // Android leaves the folder out by itself, and no rule asks for anything by name.
-    for (rules in listOf(R.xml.data_extraction_rules, R.xml.full_backup_content)) {
-      val parser = context.resources.getXml(rules)
-      val tags = buildList {
-        while (parser.next() != XmlPullParser.END_DOCUMENT) {
-          if (parser.eventType == XmlPullParser.START_TAG) add(parser.name)
-        }
+    val parser = context.resources.getXml(R.xml.data_extraction_rules)
+    val tags = buildList {
+      while (parser.next() != XmlPullParser.END_DOCUMENT) {
+        if (parser.eventType == XmlPullParser.START_TAG) add(parser.name)
       }
-      assertTrue(tags.isNotEmpty())
-      assertFalse("include" in tags)
     }
+    assertTrue(tags.isNotEmpty())
+    assertFalse("include" in tags)
   }
 
   @Test
