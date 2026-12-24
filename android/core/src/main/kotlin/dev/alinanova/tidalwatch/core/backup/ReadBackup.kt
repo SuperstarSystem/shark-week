@@ -74,7 +74,10 @@ private fun readVersion2(root: JsonObject): BackupRead {
   val notes = Notes()
   val settings = notes.objectIn(root[Keys.SETTINGS], BackupNote.Kind.BAD_SETTING)
   val history = readHistory2(weeks, days, root[Keys.NOT_START], notes)
-  return BackupRead.Ok(BackupData(history, readSettings(settings, notes)), notes.toList())
+  // Only said to the user, so one that is not a date is left out and nothing is noted.
+  val savedOn = dateOrNull(root[Keys.SAVED_ON].textOrNull())
+  val data = BackupData(history, readSettings(settings, notes))
+  return BackupRead.Ok(data, notes.toList(), savedOn)
 }
 
 /** A file with no mark is the web app's if it has a list of starts. */

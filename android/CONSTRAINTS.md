@@ -101,6 +101,8 @@ light sets and the flow shades passes.
 7. No `Date` or `Calendar` anywhere, and no `Instant` in `:core`. Dates are `LocalDate`.
 8. Only the `keys` package uses the Keystore (`android.security.keystore`,
    `java.security.KeyStore`).
+9. Only the `backup` package uses `ContentResolver` (the `contentResolver` of a context too) and
+   `DocumentsContract`.
 
 The rules match names in the source text, comments left out, so a name inside a string counts
 too: reword the string. They cannot see everything, for example a `typealias`

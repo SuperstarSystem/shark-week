@@ -57,6 +57,25 @@ class SourceRulesTest {
     )
   }
 
+  @Test
+  fun findsEveryWayToAProvider() {
+    fun found(source: String) =
+        SourceFile("/android/app/src/main/kotlin/Sample.kt", "sample", source)
+            .uses(PROVIDER_ACCESS)
+            .size
+
+    val uses =
+        listOf(
+            "import android.content.ContentResolver",
+            "val a = context.contentResolver.openInputStream(uri)",
+            "val a = context.getContentResolver()",
+            "import android.provider.DocumentsContract as Docs",
+            "val a = android.provider.DocumentsContract.getTreeDocumentId(uri)",
+        )
+    for (source in uses) assertEquals(source, 1, found(source))
+    assertEquals(0, found("// ContentResolver\nval a = MyContentResolverLike()"))
+  }
+
   /** False alarms that are accepted: the alternative is a lexer. */
   @Test
   fun aNameInAStringOrAfterANestedCommentCounts() {

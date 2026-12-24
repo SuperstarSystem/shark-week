@@ -9,8 +9,15 @@ data class BackupData(val history: History, val settings: Settings)
 
 /** What reading a file as a backup gave. */
 sealed interface BackupRead {
-  /** The file was a backup. [notes] say what of it did not come through as it was. */
-  data class Ok(val data: BackupData, val notes: List<BackupNote>) : BackupRead
+  /**
+   * The file was a backup. [notes] say what of it did not come through as it was. [savedOn] is the
+   * day the file says it was saved: the web app's files do not say.
+   */
+  data class Ok(
+      val data: BackupData,
+      val notes: List<BackupNote>,
+      val savedOn: LocalDate? = null,
+  ) : BackupRead
 
   /** The file is not a backup of this app or of the web app. */
   data object NotABackup : BackupRead
