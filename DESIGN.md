@@ -246,6 +246,12 @@ New, small additions:
 - **Changing** the PIN, or switching it or fingerprint or face off or on, asks for the current PIN or a
   fingerprint or face first, when a lock is on. Switching fingerprint or face on also shows the prompt,
   so that the key is known to work. "Hide in recent apps" asks for nothing.
+- **What it does not cover:**
+  - The app removed and installed again, with the phone's own backup on: Android brings the logs back
+    and not the lock, so the app opens without one (from Android's documentation and the code; not
+    tried with a lock on). Open: section 14.
+  - Files the user saved, and automatic backups in the chosen folder: plain JSON that any file
+    manager can open.
 
 ### Recent apps and screenshots
 
@@ -257,9 +263,10 @@ New, small additions:
   live, in its card, until the app is left. That is not a picture, and only blocking captures covers
   it: with the switch on, a capture or recording shows the card black.
 - The app has no picture-in-picture. In split screen it counts as on the screen for as long as it is
-  visible, so it does not lock beside another app (from the code; not tried on a device).
-- The "Select" button of recent apps, which picks text out of a card, was not tried either. The
-  stored card is blank, so only the live card could give it anything. Both are to be checked by hand.
+  visible, so it does not lock beside another app. The card of the pair is blank for the app's half,
+  and the app locks after more than a minute away, as always.
+- With a lock on, the "Select" button of recent apps, which picks text out of a card, does nothing:
+  neither on the live card nor on the stored one.
 
 ### Look and feel (decided: follow Material Design)
 
@@ -525,6 +532,9 @@ Most checking needs no phone, so work can be verified wherever it happens.
 ## 14. Open decisions, in one place
 
 1. Anything the user wants added or dropped while everything is being rebuilt anyway.
+2. Whether the app should ask for the phone's screen lock when its logs come back from the phone's own
+   backup after a lock had been on (section 6, "What it does not cover"). Proposed: yes, with a mark
+   in the backed-up files that says only that there was a lock.
 
 Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project;
 minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, controlled through Android's own notification settings;
