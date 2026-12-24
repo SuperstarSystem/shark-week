@@ -55,10 +55,11 @@ internal class NoteDraft(
   var onScreen: LocalDate? = null
 
   /**
-   * The day whose failure has been said away from its line: once is enough, as a save is tried
-   * again every [NOTE_MILLIS] of typing. Until a save of it works or another day is shown.
+   * The day whose failure has been said away from its line, with [Writes.returns] as it was then:
+   * once is enough, as a save is tried again every [NOTE_MILLIS] of typing. Until a save of it
+   * works, another day is shown or the app has been away, which may have wiped it unseen.
    */
-  private var told: LocalDate? = null
+  private var told: Pair<LocalDate, Int>? = null
 
   fun type(note: Note) {
     if (unsaved?.let { it.day != note.day } == true) saveNow()
@@ -93,18 +94,13 @@ internal class NoteDraft(
             val lineShows = onScreen == note.day && draft.value?.day == note.day
             drop()
             if (say == null) {
-              if (told == note.day) told = null
-            } else if (!lineShows && told != note.day && say()) {
-              // Not when it was dropped, as while the app is away: the next one is still news.
-              told = note.day
+              if (told?.first == note.day) told = null
+            } else if (!lineShows && told != note.day to writes.returns) {
+              told = note.day to writes.returns
+              say()
             }
           }
-          .invokeOnCompletion { cancelled ->
-            // The scope is gone: whether it was taken is nothing to keep any more.
-            if (cancelled != null) {
-              val _ = say?.invoke()
-            }
-          }
+          .invokeOnCompletion { cancelled -> if (cancelled != null) say?.invoke() }
       if (say == null) logs.afterTap(note.day, splashes)
     }
   }

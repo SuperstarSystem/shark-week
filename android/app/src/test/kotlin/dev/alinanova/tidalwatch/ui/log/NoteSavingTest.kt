@@ -271,6 +271,25 @@ class NoteSavingTest {
   }
 
   @Test
+  fun `a failure wiped as the app is left is said again on coming back, once`() = runTest {
+    val logs = FailingLogs()
+    val model = model(logs)
+    logs.failSaves = true
+    tryToSave(model, "helio")
+    assertEquals(Failure.SAVE, failures.waiting.value)
+
+    // Left before the snackbar had shown it.
+    failures.wentAway()
+    failures.cameBack()
+    tryToSave(model, "heliotr")
+    assertEquals(Failure.SAVE, failures.waiting.value)
+    failures.said(Failure.SAVE)
+    tryToSave(model, "heliotrope")
+
+    assertNull(failures.waiting.value)
+  }
+
+  @Test
   fun `a note that fails as the view model goes is still said`() = runTest {
     val logs = FailingLogs()
     val model = model(logs)

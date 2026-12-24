@@ -36,6 +36,10 @@ class Writes(
   /** Goes up each time a block has had its turn. */
   val done: StateFlow<Int> = turns.asStateFlow()
 
+  /** As [Failures.returns]. */
+  val returns: Int
+    get() = failures.returns
+
   /**
    * Puts [block] at the end of the queue. The job ends when the block has, and also if the queue is
    * stopped before the block's turn, so that a caller who waits for it is never left hanging.
@@ -62,10 +66,10 @@ class Writes(
   /**
    * For a block of this queue that has a place of its own to say that [save] failed, and may find
    * that place gone. Runs [save]: null when it worked, or else what says the failure after all, by
-   * the queue's rule, and returns whether it was taken to be said.
+   * the queue's rule.
    */
   // As in [write].
-  suspend fun attempt(save: suspend () -> Unit): (() -> Boolean)? {
+  suspend fun attempt(save: suspend () -> Unit): (() -> Unit)? {
     val before = setAsides()
     return try {
       save()
@@ -78,15 +82,10 @@ class Writes(
     }
   }
 
-  /** False when [failure] is not said: see the class, and [Failures.say]. */
-  private fun say(
-      failure: Exception,
-      setAsidesBefore: Int,
-      setAsidesAfter: Int = setAsides(),
-  ): Boolean =
-      when {
-        failure is ReadFailed -> failures.say(Failure.READ)
-        setAsidesAfter == setAsidesBefore -> failures.say(Failure.SAVE)
-        else -> false
-      }
+  private fun say(failure: Exception, setAsidesBefore: Int, setAsidesAfter: Int = setAsides()) {
+    when {
+      failure is ReadFailed -> failures.say(Failure.READ)
+      setAsidesAfter == setAsidesBefore -> failures.say(Failure.SAVE)
+    }
+  }
 }

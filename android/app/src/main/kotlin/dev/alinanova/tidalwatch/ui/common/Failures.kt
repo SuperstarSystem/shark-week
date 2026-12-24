@@ -30,13 +30,19 @@ class Failures {
   private val state = MutableStateFlow<Failure?>(null)
   private var away = false
 
+  /**
+   * How often the app has come back to the screen after leaving it. What was said before the last
+   * time may never have been seen.
+   */
+  @get:Synchronized
+  var returns = 0
+    private set
+
   val waiting: StateFlow<Failure?> = state.asStateFlow()
 
-  /** Takes [failure] to be said; false while the app is away, when it is dropped. */
   @Synchronized
-  fun say(failure: Failure): Boolean {
+  fun say(failure: Failure) {
     if (!away) state.value = failure
-    return !away
   }
 
   /** [failure] has been on the screen. A newer one stays. */
@@ -54,6 +60,7 @@ class Failures {
   /** The app is on the screen again. */
   @Synchronized
   fun cameBack() {
+    if (away) returns++
     away = false
   }
 }
