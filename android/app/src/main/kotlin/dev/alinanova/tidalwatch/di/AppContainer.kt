@@ -114,10 +114,13 @@ internal constructor(
   /** The logs as the screens watch them: a read that fails is said, and does not end the app. */
   internal val screenLogs: LogRepository = logs.tellingUnread(failures, writes.done)
 
-  private val erasures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+  private val replacements = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-  /** Emits after "Delete everything", for what a screen holds that is not stored. */
-  internal val erased: Flow<Unit> = erasures
+  /**
+   * Emits after "Delete everything", and after a backup has taken the logs' place, for what a
+   * screen holds of them that is not stored.
+   */
+  internal val replaced: Flow<Unit> = replacements
   val splashes = Splashes()
 
   /** The installed app's version name. */
@@ -158,8 +161,11 @@ internal constructor(
           writes,
           today,
           automaticBackups,
-          // The advice to load a backup has been followed.
-          logsReplaced = { setAside.dismiss() },
+          logsReplaced = {
+            replacements.tryEmit(Unit)
+            // The advice to load a backup has been followed.
+            setAside.dismiss()
+          },
       )
 
   /** True while Home says that the logs could not be opened and were set aside. */
@@ -232,7 +238,7 @@ internal constructor(
   init {
     onDeleteEverything(automaticBackups::forget)
     onDeleteEverything(reminders::delete)
-    onDeleteEverything { erasures.tryEmit(Unit) }
+    onDeleteEverything { replacements.tryEmit(Unit) }
     // After the logs: deleting them may be what finds a damaged database and sets it aside.
     onDeleteEverything { setAside.removeAll() }
   }

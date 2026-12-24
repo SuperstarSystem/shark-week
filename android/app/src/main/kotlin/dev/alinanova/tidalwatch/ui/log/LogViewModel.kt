@@ -52,7 +52,7 @@ class LogViewModel(
     private val writes: Writes,
     private val splashes: Splashes,
     private val saved: SavedStateHandle,
-    erased: Flow<Unit> = emptyFlow(),
+    replaced: Flow<Unit> = emptyFlow(),
 ) : ViewModel() {
   private val note = NoteDraft(viewModelScope, logs, writes, splashes)
 
@@ -60,7 +60,7 @@ class LogViewModel(
   private var shown: LocalDate? = null
 
   init {
-    viewModelScope.launch { erased.collect { note.forget() } }
+    viewModelScope.launch { replaced.collect { note.forget() } }
   }
 
   private val days =

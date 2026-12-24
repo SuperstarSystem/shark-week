@@ -104,13 +104,13 @@ class LogViewModelTest {
       logs: LogRepository,
       saved: SavedStateHandle = SavedStateHandle(),
       days: Flow<LocalDate> = today,
-      erased: Flow<Unit> = emptyFlow(),
+      replaced: Flow<Unit> = emptyFlow(),
       setAsides: () -> Int = { 0 },
   ): LogViewModel {
     val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
     val writes = Writes(scope, failures, setAsides)
     val factory = viewModelFactory {
-      initializer { LogViewModel(logs, words(), days, writes, splashes, saved, erased) }
+      initializer { LogViewModel(logs, words(), days, writes, splashes, saved, replaced) }
     }
     return ViewModelProvider.create(store, factory)[LogViewModel::class]
   }
@@ -119,9 +119,9 @@ class LogViewModelTest {
   private fun TestScope.model(
       logs: LogRepository = FakeLogRepository(),
       saved: SavedStateHandle = SavedStateHandle(),
-      erased: Flow<Unit> = emptyFlow(),
+      replaced: Flow<Unit> = emptyFlow(),
   ): LogViewModel {
-    val model = unwatched(logs, saved, erased = erased)
+    val model = unwatched(logs, saved, replaced = replaced)
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
     return model
   }
@@ -441,14 +441,14 @@ class LogViewModelTest {
   @Test
   fun `after everything is deleted no typed note is left`() = runTest {
     val logs = FailingLogs()
-    val erased = MutableSharedFlow<Unit>()
-    val model = model(logs, erased = erased)
+    val replaced = MutableSharedFlow<Unit>()
+    val model = model(logs, replaced = replaced)
     logs.failSaves = true
     model.type("heliotrope")
     model.onEvent(LogEvent.NoteLeft)
     model.type("heliotrope again")
 
-    erased.emit(Unit)
+    replaced.emit(Unit)
     advanceUntilIdle()
 
     assertEquals("", model.now.note)

@@ -5,6 +5,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import dev.alinanova.tidalwatch.TidalWatchApp
+import dev.alinanova.tidalwatch.core.backup.BackupData
+import dev.alinanova.tidalwatch.core.backup.BackupLoaded
+import dev.alinanova.tidalwatch.core.backup.BackupLooked
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
@@ -144,9 +147,23 @@ class AppContainerTest {
 
   @Test
   fun `delete everything tells the screens to drop what they hold`() = runBlocking {
-    val told = async(start = CoroutineStart.UNDISPATCHED) { container.erased.first() }
+    val told = async(start = CoroutineStart.UNDISPATCHED) { container.replaced.first() }
 
     assertTrue(container.deleteEverything())
+
+    withTimeout(10.seconds) { told.await() }
+  }
+
+  // What a screen still holds of a note must not cover the day that was loaded.
+  @Test
+  fun `a loaded backup tells the screens to drop what they hold`() = runBlocking {
+    val told = async(start = CoroutineStart.UNDISPATCHED) { container.replaced.first() }
+    val file = BackupData(History(), Settings())
+
+    assertEquals(
+        BackupLoaded.EVERYTHING,
+        container.loadBackup(BackupLooked.Holds(file, emptyList(), null)),
+    )
 
     withTimeout(10.seconds) { told.await() }
   }

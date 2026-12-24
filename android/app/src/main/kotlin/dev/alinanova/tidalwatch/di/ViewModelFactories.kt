@@ -50,7 +50,7 @@ fun AppContainer.logFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
     val words = LogSettings(settings) { builtInSymptom(app, it) }
     val saved = createSavedStateHandle()
-    LogViewModel(screenLogs, words, today, writes, splashes, saved, erased)
+    LogViewModel(screenLogs, words, today, writes, splashes, saved, replaced)
   }
 }
 

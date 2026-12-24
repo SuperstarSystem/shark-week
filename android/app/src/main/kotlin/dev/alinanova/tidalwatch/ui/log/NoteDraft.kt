@@ -93,7 +93,10 @@ internal class NoteDraft(
     }
   }
 
-  /** Everything has been deleted: what was typed goes too, kept or not. */
+  /**
+   * The logs have been deleted, or a backup has taken their place: what was typed goes, kept or
+   * not.
+   */
   fun forget() {
     wait?.cancel()
     wait = null
