@@ -26,6 +26,25 @@ class ManifestTest {
     assertEquals(emptySet<String>(), allowed - permissionsOf("debug") - permissionsOf("release"))
   }
 
+  // The screens mirror in a right to left language, and Android lists the shipped languages in its
+  // own setting for the app's language.
+  @Test
+  fun bothBuildsMirrorAndListTheirLanguages() {
+    for (buildType in listOf("debug", "release")) {
+      val application = manifestOf(buildType).getElementsByTagName("application").item(0) as Element
+      assertEquals(buildType, "true", application.getAttributeNS(ANDROID_NAMESPACE, "supportsRtl"))
+      val languages = application.getAttributeNS(ANDROID_NAMESPACE, "localeConfig")
+      assertTrue(buildType, languages.startsWith("@xml/"))
+    }
+  }
+
+  // The made-up languages are for looking at screens while building, and never ship.
+  @Test
+  fun onlyTheDebugBuildHasTheMadeUpLanguages() {
+    assertEquals("true", System.getProperty("pseudoLocales.debug"))
+    assertEquals("false", System.getProperty("pseudoLocales.release"))
+  }
+
   @Test
   fun neitherBuildAllowsClearTextTraffic() {
     for (buildType in listOf("debug", "release")) {

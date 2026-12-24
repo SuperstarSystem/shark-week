@@ -33,15 +33,25 @@ android {
   buildTypes {
     debug {
       applicationIdSuffix = ".debug"
+      // Android's two made-up languages, accented and right to left English, to see how the screens
+      // hold up with no translation. Never in the release build: ManifestTest and the gate below.
+      isPseudoLocalesEnabled = true
     }
   }
+
+  // Writes the list of the shipped languages, the values folders, for Android's own per-app
+  // language
+  // setting. res/resources.properties names the language of the plain values folder.
+  androidResources { generateLocaleConfig = true }
 
   buildFeatures {
     compose = true
   }
 
-  // The words are English on every phone, and some are looked up as such, so a bundle must not
-  // leave a language out.
+  // Another of the shipped languages can be chosen at any time, in Android's per-app language
+  // setting, and its words must already be on the phone: the app downloads nothing. So a bundle
+  // does
+  // not split them off.
   bundle { language { enableSplit = false } }
 
   // A unit test reads the debug app's assets, which is where the migration tests look for the
@@ -133,6 +143,15 @@ tasks.withType<Test>().configureEach {
 // The committed pictures of the screenshot tests. "mise run screenshots" records them again.
 roborazzi { outputDir = layout.projectDirectory.dir("src/test/screenshots") }
 
+/** Tells ManifestTest whether one build type is given the made-up languages. */
+abstract class PseudoLocalesArgument : CommandLineArgumentProvider {
+  @get:Input abstract val buildType: Property<String>
+
+  @get:Input abstract val enabled: Property<Boolean>
+
+  override fun asArguments() = listOf("-DpseudoLocales.${buildType.get()}=${enabled.get()}")
+}
+
 /** Hands ManifestTest one build type's merged manifest, and makes the test task depend on it. */
 abstract class MergedManifestArgument : CommandLineArgumentProvider {
   @get:Input abstract val buildType: Property<String>
@@ -148,8 +167,13 @@ androidComponents {
   onVariants { variant ->
     val variantName = variant.name
     val mergedManifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+    val pseudoLocales = variant.pseudoLocalesEnabled
     tasks.withType<Test>().configureEach {
       if (name == "testDebugUnitTest") {
+        val languages = objects.newInstance<PseudoLocalesArgument>()
+        languages.buildType.set(variantName)
+        languages.enabled.set(pseudoLocales)
+        jvmArgumentProviders.add(languages)
         val argument = objects.newInstance<MergedManifestArgument>()
         argument.buildType.set(variantName)
         argument.manifest.set(mergedManifest)
