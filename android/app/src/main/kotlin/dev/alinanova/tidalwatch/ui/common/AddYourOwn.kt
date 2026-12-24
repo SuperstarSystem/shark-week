@@ -75,31 +75,7 @@ internal fun AddYourOwn(look: FieldLook, onAdd: (String) -> Unit, modifier: Modi
       widthOf(word, MaterialTheme.typography.labelLarge) +
           padding.calculateStartPadding(direction) +
           padding.calculateEndPadding(direction)
-  // The text field only brings its cursor into view, which leaves the lower edge of the field and
-  // of the button under the keyboard. Bring the whole row, with room below it, when the field is
-  // focused and again as the keyboard opens and the space shrinks.
-  val requester = remember { BringIntoViewRequester() }
-  var focused by remember { mutableStateOf(false) }
-  var size by remember { mutableStateOf(IntSize.Zero) }
-  // The keyboard's height is read inside the effect, and only while focused: read in composition
-  // it would recompose every field on every frame of the keyboard's animation.
-  val ime = WindowInsets.ime
-  val density = LocalDensity.current
-  val room = with(density) { ROOM_BELOW.toPx() }
-  LaunchedEffect(focused, size) {
-    if (focused && size != IntSize.Zero) {
-      snapshotFlow { ime.getBottom(density) }
-          .collectLatest {
-            requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + room))
-          }
-    }
-  }
-  BoxWithConstraints(
-      modifier
-          .onFocusChanged { focused = it.hasFocus }
-          .onSizeChanged { size = it }
-          .bringIntoViewRequester(requester)
-  ) {
+  BoxWithConstraints(modifier.then(wholeInViewWhenFocused())) {
     val share = (maxWidth - GAP) / (FIELD_SHARE + 1)
     val beside = hintWidth + FIELD_PADDING * 2 <= share * FIELD_SHARE && buttonWidth <= share
     val field = @Composable { place: Modifier -> EntryField(typed, look, place, onDone = add) }
@@ -125,6 +101,34 @@ internal fun AddYourOwn(look: FieldLook, onAdd: (String) -> Unit, modifier: Modi
       }
     }
   }
+}
+
+/**
+ * The text field only brings its cursor into view, which leaves the lower edge of the field and of
+ * the button under the keyboard. This brings the whole row, with room below it, when the field is
+ * focused and again as the keyboard opens and the space shrinks.
+ */
+@Composable
+private fun wholeInViewWhenFocused(): Modifier {
+  val requester = remember { BringIntoViewRequester() }
+  var focused by remember { mutableStateOf(false) }
+  var size by remember { mutableStateOf(IntSize.Zero) }
+  // The keyboard's height is read inside the effect, and only while focused: read in composition
+  // it would recompose every field on every frame of the keyboard's animation.
+  val ime = WindowInsets.ime
+  val density = LocalDensity.current
+  val room = with(density) { ROOM_BELOW.toPx() }
+  LaunchedEffect(focused, size) {
+    if (focused && size != IntSize.Zero) {
+      snapshotFlow { ime.getBottom(density) }
+          .collectLatest {
+            requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + room))
+          }
+    }
+  }
+  return Modifier.onFocusChanged { focused = it.hasFocus }
+      .onSizeChanged { size = it }
+      .bringIntoViewRequester(requester)
 }
 
 /** How wide [text] is on one line. */
