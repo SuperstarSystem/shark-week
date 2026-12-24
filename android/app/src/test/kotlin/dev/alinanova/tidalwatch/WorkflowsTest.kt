@@ -162,6 +162,80 @@ class WorkflowsTest {
     assertTrue(check.indexOfFirst { "gradle/actions/setup-gradle@" in it } in 0 until start)
   }
 
+  // The ruleset on "release" asks for a check by its job's name. A job that waits for another, or
+  // is left out by an "if", is skipped, and GitHub counts a skipped required check as passed.
+  @Test
+  fun theChecksAndThePreviewBuildAreSeparateJobsThatAlwaysRun() {
+    val jobs = jobsOf(workflows.getValue(ANDROID))
+
+    assertEquals(setOf("check", "preview"), jobs.keys)
+    for ((name, lines) in jobs) {
+      val settings = lines.filter { JOB_SETTING.containsMatchIn(it) }.map { it.trim() }
+      assertEquals(
+          name,
+          emptyList<String>(),
+          settings.filter { JOB_CONDITIONS.containsMatchIn(it) },
+      )
+    }
+    assertEquals(listOf("mise run check"), miseRuns(jobs.getValue("check")))
+    assertEquals(listOf("mise run build", "mise run preview"), miseRuns(jobs.getValue("preview")))
+  }
+
+  @Test
+  fun thePreviewBuildIsUploadedOnlyFromAPushToMain() {
+    val jobs = jobsOf(workflows.getValue(ANDROID))
+    val upload = stepOf(jobs.getValue("preview"), "Upload the preview build check")
+
+    assertTrue(
+        "        if: github.event_name == 'push' && github.ref == 'refs/heads/main'" in upload
+    )
+    assertTrue(upload.any { "actions/upload-artifact@" in it })
+    assertEquals(emptyList<String>(), jobs.getValue("check").filter { "outputs/apk" in it })
+  }
+
+  // Both jobs would save under the same key, which the action makes from the build files alone.
+  @Test
+  fun onlyTheChecksSaveTheGradleCacheAndOnlyOnMain() {
+    val jobs = jobsOf(workflows.getValue(ANDROID))
+    fun readOnly(job: String) =
+        jobs.getValue(job).map(String::trim).filter { it.startsWith("cache-read-only:") }
+
+    assertEquals(
+        listOf("cache-read-only: \${{ github.ref != 'refs/heads/main' }}"),
+        readOnly("check"),
+    )
+    assertEquals(listOf("cache-read-only: true"), readOnly("preview"))
+    // No other use of the action anywhere, which would save by its own default.
+    val uses = workflows.values.flatten().count { "gradle/actions/setup-gradle@" in it }
+    assertEquals(2, uses)
+  }
+
+  // The required checks of the release pull request ran them on the same code.
+  @Test
+  fun theBuildForAReleaseRunsNoChecks() {
+    val scripts = scriptLines(jobsOf(release).getValue("build")).map(String::trim)
+
+    assertEquals(emptyList<String>(), miseRuns(jobsOf(release).getValue("build")))
+    assertEquals(
+        listOf(
+            "mise exec -- ./gradlew :app:checkReleaseVersion -PreleaseOutput=\"\$GITHUB_OUTPUT\"",
+            "mise exec -- ./gradlew :app:assembleRelease",
+        ),
+        scripts.filter { "gradlew" in it },
+    )
+    assertTrue("    needs: build" in jobsOf(release).getValue("sign"))
+  }
+
+  private fun miseRuns(job: List<String>) =
+      scriptLines(job).map(String::trim).filter { it.startsWith("mise run ") }
+
+  /** The lines of the step of this name, after its name. */
+  private fun stepOf(job: List<String>, name: String): List<String> {
+    val start = job.indexOfFirst { it.trim() == "- name: $name" }
+    assertTrue(name, start >= 0)
+    return job.drop(start + 1).takeWhile { !it.trimStart().startsWith("- ") }
+  }
+
   /** The lines of every script: a "run: |" block by its indentation, and a one-line "run:". */
   private fun scriptLines(lines: List<String>): List<String> {
     val scripts = mutableListOf<String>()
@@ -202,6 +276,7 @@ class WorkflowsTest {
   private fun withoutComment(line: String) = line.replace(COMMENT, "")
 
   private companion object {
+    const val ANDROID = "android.yml"
     const val RELEASE = "android-release.yml"
 
     // The one line that may print a secret: the keystore, decoded straight into its file.
@@ -215,6 +290,8 @@ class WorkflowsTest {
     val USES = Regex("""^\s*(- )?uses:""")
     val PINNED = Regex("""uses: [\w./-]+@[0-9a-f]{40} # v\d+(\.\d+)*$""")
     val JOB = Regex("""^ {2}([\w-]+):$""")
+    val JOB_SETTING = Regex("""^ {4}\S""")
+    val JOB_CONDITIONS = Regex("""^(needs|if|name|strategy|continue-on-error|uses):""")
 
     // "secrets.NAME", "secrets[...]", "toJSON(secrets)" or a "secrets:" passed to another workflow.
     val SECRET = Regex("""\bsecrets\s*[.\[):}]""")

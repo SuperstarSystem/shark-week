@@ -4,6 +4,9 @@
 #
 # The run uses this file as it is on "release", that is, the merged pull request's own copy. So a
 # change to this file is reviewed in the release pull request that first uses it.
+#
+# It runs no checks: the release pull request's required checks ran on the same code. "release" only
+# ever receives merges of branches cut from main, so the merge has the candidate's tree.
 name: Android release
 
 on:
@@ -35,8 +38,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The whole history and every tag: gitleaks scans the history, and the version check
-          # reads the tags.
+          # Every tag, which the version check reads.
           fetch-depth: 0
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -54,8 +56,6 @@ jobs:
         id: version
         working-directory: android
         run: mise exec -- ./gradlew :app:checkReleaseVersion -PreleaseOutput="$GITHUB_OUTPUT"
-
-      - run: mise run check
 
       - name: Build the unsigned release APK
         working-directory: android
