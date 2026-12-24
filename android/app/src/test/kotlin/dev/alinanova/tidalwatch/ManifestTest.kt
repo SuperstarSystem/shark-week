@@ -49,6 +49,22 @@ class ManifestTest {
     }
   }
 
+  // A tapped check-in reaches the activity that is up, and does not stack a second one on it.
+  @Test
+  fun bothBuildsKeepOneMainActivityOnTop() {
+    for (buildType in listOf("debug", "release")) {
+      val entries = manifestOf(buildType).getElementsByTagName("activity")
+      val main =
+          (0 until entries.length)
+              .map { entries.item(it) as Element }
+              .single {
+                it.getAttributeNS(ANDROID_NAMESPACE, "name") ==
+                    "dev.alinanova.tidalwatch.MainActivity"
+              }
+      assertEquals(buildType, "singleTop", main.getAttributeNS(ANDROID_NAMESPACE, "launchMode"))
+    }
+  }
+
   private fun manifestOf(buildType: String): Document {
     val path = System.getProperty("mergedManifest.$buildType")
     assertNotNull("The mergedManifest.$buildType system property is not set", path)

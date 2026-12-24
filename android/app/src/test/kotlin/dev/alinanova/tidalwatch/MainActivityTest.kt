@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch
 
+import android.Manifest
 import android.os.Looper
 import android.provider.Settings as AndroidSettings
 import androidx.compose.ui.semantics.Role
@@ -129,8 +130,14 @@ class MainActivityTest {
     val started = shadowOf(app).nextStartedActivity
     assertEquals(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS, started.action)
     assertEquals(app.packageName, started.getStringExtra(AndroidSettings.EXTRA_APP_PACKAGE))
-    // With the permission missing, a tap on the switch leaves it off.
+    // With the permission missing, a tap on the switch asks for it, and the switch stays off.
     compose.onNodeWithText("Phone reminders").performScrollTo().performClick()
+    compose.waitForIdle()
+    val asked = shadowOf(activity.get()).lastRequestedPermission
+    assertEquals(
+        listOf(Manifest.permission.POST_NOTIFICATIONS),
+        asked?.requestedPermissions?.toList(),
+    )
     compose.onNodeWithText("Phone reminders").assertIsOff()
   }
 

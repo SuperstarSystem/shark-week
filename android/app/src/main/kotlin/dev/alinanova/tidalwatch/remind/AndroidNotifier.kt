@@ -12,8 +12,8 @@ import dev.alinanova.tidalwatch.core.lists.Message
 
 /**
  * The [Notifier] on the phone: one channel and one notification for each kind, so that a new one
- * takes the place of the old. A notification holds the message and nothing else, as anyone can read
- * it on the lock screen.
+ * takes the place of the old. A notification holds the message and nothing else, as it shows on the
+ * lock screen unless the user has told Android to hide it.
  */
 class AndroidNotifier(context: Context) : Notifier {
   private val app = context.applicationContext
@@ -54,7 +54,8 @@ class AndroidNotifier(context: Context) : Notifier {
             .setContentText(message.body)
             // One line cuts the sentence short.
             .setStyle(Notification.BigTextStyle().bigText(message.body))
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            // Not public, which would show it over a phone-wide "only when unlocked".
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(tapOf(kind))
             .build()

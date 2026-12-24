@@ -26,10 +26,12 @@ class TestWorkManager(private val clock: Clock = Clock { System.currentTimeMilli
     get() = WorkManagerTestInitHelper.getTestDriver(RuntimeEnvironment.getApplication())!!
 
   /** The daily jobs that are there to run. */
-  fun jobs(): List<WorkInfo> = runBlocking {
+  fun jobs(): List<WorkInfo> = known().filterNot { it.state.isFinished }
+
+  /** Every daily job that WorkManager has a record of, a cancelled one too. */
+  fun known(): List<WorkInfo> = runBlocking {
     workManager.getWorkInfosForUniqueWorkFlow(REMINDER_WORK_NAME).first()
   }
-      .filterNot { it.state.isFinished }
 
   override fun before() {
     WorkManagerTestInitHelper.initializeTestWorkManager(

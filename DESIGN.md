@@ -231,7 +231,9 @@ other.
 - **Lock screen (decided):** reminder text shows on the lock screen by default, since the
   messages are already discreet. There is no separate switch in the app: a row in Settings
   opens Android's notification settings for the app, which is the one place to change it.
-  The app only sets the starting value; after that the phone's settings are in charge.
+  The app only sets the starting value; after that the phone's settings are in charge. Each
+  reminder is itself marked private, so that a phone set to show sensitive content only when
+  unlocked keeps its words back too.
   Seen on the emulators for Android 16 and 17: the page of each kind has a "Lock screen" row with
   "Show all notification content" (the start), "Show sensitive content only when unlocked" and "Don't
   show notifications at all". The last one hides the reminder. The row in Settings is called

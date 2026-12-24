@@ -57,10 +57,11 @@ class Reminders(
 
   /**
    * The reminders' part of "Delete everything". It must not wait for the queue of saves, where the
-   * delete itself runs.
+   * delete itself runs. What is shown goes first: a WorkManager that fails must not leave it on the
+   * lock screen.
    */
   suspend fun delete() {
-    scheduler.cancel()
     notifier.clearAll()
+    scheduler.forget()
   }
 }

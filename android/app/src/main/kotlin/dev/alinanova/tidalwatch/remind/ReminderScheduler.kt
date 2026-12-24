@@ -16,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -37,8 +36,9 @@ private const val HOURS_BETWEEN_RUNS = 24L
  * back would move every later one, for good. So each run ends by setting the next one to 13:00
  * again ([aimNextRun]).
  *
- * [workManager] is asked only when there is something to do, as getting it opens its database, and
- * [now] is the phone's date, time and zone.
+ * [workManager] is asked only once the settings have been read, as getting it opens its database.
+ * With both switches off it is still asked, at the first opening of each process, to take away a
+ * job that a change that was cut short left behind. [now] is the phone's date, time and zone.
  */
 class ReminderScheduler(
     private val settings: SettingsRepository,
@@ -49,18 +49,20 @@ class ReminderScheduler(
   private var watching: Job? = null
 
   /**
-   * Follows the settings from now on. Calling it again does nothing, unless the settings could not
-   * be read, which ended the watch: then it starts over. Call it from one place at a time.
+   * Follows the settings from now on. Calling it again does nothing while that works. Settings that
+   * cannot be read, or a job that cannot be scheduled or taken away, end the watch, and the next
+   * call starts over: a watch that went on would not try an unchanged setting again. Call it from
+   * one place at a time.
    */
   fun start() {
     if (watching?.isActive == true) return
     watching = scope.launch {
-      settings.settings
-          .map { it.remindersOn || it.checkin != CheckinMode.OFF }
-          .distinctUntilChanged()
-          // An unreadable file leaves the job as it is. Nothing may escape into the app's scope.
-          .catch {}
-          .collect { wanted -> quietly { if (wanted) schedule() else cancel() } }
+      quietly {
+        settings.settings
+            .map { it.remindersOn || it.checkin != CheckinMode.OFF }
+            .distinctUntilChanged()
+            .collect { wanted -> if (wanted) schedule() else cancel() }
+      }
     }
   }
 
@@ -69,6 +71,15 @@ class ReminderScheduler(
     runInterruptible(Dispatchers.IO) {
       workManager().cancelUniqueWork(REMINDER_WORK_NAME).result.get()
     }
+  }
+
+  /**
+   * Takes the job away and, with it, WorkManager's record of when it last ran, for "Delete
+   * everything".
+   */
+  suspend fun forget() {
+    cancel()
+    runInterruptible(Dispatchers.IO) { workManager().pruneWork().result.get() }
   }
 
   /**
@@ -106,7 +117,7 @@ internal fun nextAim(time: ZonedDateTime): ZonedDateTime {
   else time.toLocalDate().plusDays(1).atTime(AIM).atZone(time.zone)
 }
 
-/** Drops what [step] fails with; the next change or run tries again. */
+/** Drops what [step] fails with; the next start tries again. */
 // Nothing may escape into the app's scope, and there is no log to write it to.
 private suspend fun quietly(step: suspend () -> Unit) {
   try {

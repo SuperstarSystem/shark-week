@@ -92,11 +92,12 @@ class AndroidNotifierTest {
   }
 
   @Test
-  fun `it has the fin, is public and goes away when tapped`() {
+  fun `it has the fin, is private and goes away when tapped`() {
     val notification = show(Part.HEADS_UP)
 
     assertEquals(R.drawable.ic_fin, notification.smallIcon.resId)
-    assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
+    // So that the phone's "show sensitive content only when unlocked" holds for it.
+    assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
     assertTrue(notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
   }
 

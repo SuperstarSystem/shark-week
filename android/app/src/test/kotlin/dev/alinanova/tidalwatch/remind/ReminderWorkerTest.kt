@@ -24,18 +24,25 @@ import java.time.ZonedDateTime
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -120,9 +127,10 @@ class ReminderWorkerTest {
 
   /** The job as the app makes it, without the watch that made it going on. */
   private suspend fun enqueued(): WorkInfo {
-    container.reminders.scheduler.start()
+    val watch = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    ReminderScheduler(container.settings, { work.workManager }, { time }, watch).start()
     until { work.jobs().size == 1 }
-    asked = 0
+    watch.coroutineContext.job.cancelAndJoin()
     return work.jobs().single()
   }
 
@@ -154,6 +162,23 @@ class ReminderWorkerTest {
     container.close()
 
     assertEquals(ListenableWorker.Result.success(), runWorker())
+  }
+
+  @Test
+  fun `a run that is stopped ends cancelled and gives no result`() = runBlocking {
+    due()
+    container.finishCutShortDelete()
+    val release = CompletableDeferred<Unit>()
+    container.writes.write { release.await() }
+    var result: ListenableWorker.Result? = null
+    // Up to where the check waits its turn behind the save that is held.
+    val run = launch(start = CoroutineStart.UNDISPATCHED) { result = runWorker() }
+
+    run.cancelAndJoin()
+    release.complete(Unit)
+
+    assertTrue(run.isCancelled)
+    assertNull(result)
   }
 
   @Test
@@ -249,6 +274,8 @@ class ReminderWorkerTest {
     }
   }
 
+  // No watch is on the settings here, which would take the job away too: only the delete's own
+  // step can.
   @Test
   fun `Delete everything takes away the job and what is shown, also twice`() = runBlocking {
     due()
@@ -258,7 +285,19 @@ class ReminderWorkerTest {
 
     repeat(2) { assertTrue(container.deleteEverything()) }
 
-    assertEquals(0, work.jobs().size)
+    assertEquals(emptyList<WorkInfo>(), work.known())
+    assertTrue(shadowOf(manager).allNotifications.isEmpty())
+  }
+
+  @Test
+  fun `Delete everything clears what is shown, also when WorkManager fails`() = runBlocking {
+    due()
+    runWorker()
+    assertFalse(shadowOf(manager).allNotifications.isEmpty())
+    broken = true
+
+    assertFalse(container.deleteEverything())
+
     assertTrue(shadowOf(manager).allNotifications.isEmpty())
   }
 }

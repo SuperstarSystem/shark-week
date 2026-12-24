@@ -196,17 +196,17 @@ class ReminderSchedulerTest {
   }
 
   @Test
-  fun `a change that cannot be scheduled does not end the watch`() = runBlocking {
-    scheduler().start()
-    aMoment()
+  fun `a WorkManager that fails once is asked again at the next start`() = runBlocking {
+    change { it.copy(remindersOn = true) }
+    val scheduler = scheduler()
     broken = true
-    change { it.copy(remindersOn = true) }
-    aMoment()
+    scheduler.start()
+    // The failure ends the watch, which a second start needs.
+    until { scope.coroutineContext.job.children.none() }
     broken = false
+    assertEquals(0, work.jobs().size)
 
-    change { it.copy(remindersOn = false) }
-    aMoment()
-    change { it.copy(remindersOn = true) }
+    scheduler.start()
 
     until { work.jobs().size == 1 }
   }
