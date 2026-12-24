@@ -226,7 +226,9 @@ Tried with a throwaway worker on 23 December 2026, on the emulators for Android 
 - **Lock screen.** With the channel's starting value (public) the title and text show in full on a
   phone locked with a PIN. Android's page for each kind has a "Lock screen" row; on Android 16 and 17
   its choices are "Show all notification content", "Show sensitive content only when unlocked" and
-  "Don't show notifications at all", and the last one hides it. Android's page for the app hides a kind that has not shown anything
+  "Don't show notifications at all", and the last one hides it. The notification itself is private:
+  a public one showed in full on both emulators although the whole phone was set to hide sensitive
+  content; a private one shows only the app's name then, and in full on a phone that shows all. Android's page for the app hides a kind that has not shown anything
   yet behind "Show unused categories".
 
 Seen with the finished app on the same two emulators, with the system log watched:

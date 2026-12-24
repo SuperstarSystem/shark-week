@@ -211,7 +211,8 @@ other.
   even if Android holds it back for some hours. WorkManager counts a day from the last run as it
   really happened, so a late run would move every later one, for good, and check-ins would stop once
   the job had moved out of their hours. So each run sets the next one to 13:00 again. The job exists
-  only while phone reminders or check-ins are on. No exact alarms.
+  only while phone reminders or check-ins are on. No exact alarms. After a change of time zone the
+  first run may come at another hour, at night at worst; the one after it is at 13:00 again.
 - If the guessed start is within the heads-up days, and no reminder was sent for that guess
   yet, it shows one of the playful messages ("🦈 Fin spotted on the horizon").
 - One reminder per guessed date. None while a shark week is active.
@@ -238,6 +239,8 @@ other.
   "Show all notification content" (the start), "Show sensitive content only when unlocked" and "Don't
   show notifications at all". The last one hides the reminder. The row in Settings is called
   "Notification settings".
+- **Paired watch (decided 23 Dec 2026):** the app does nothing about it. Android may show a reminder
+  on a paired watch as it does for other apps, and the watch's own app has the switch for that.
 
 ## 8. Claude tips
 
