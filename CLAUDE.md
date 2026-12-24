@@ -83,7 +83,9 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
   the unit tests of both modules (architecture rules and permissions among them), coverage
   floors, the dependency list and unused dependencies. It must pass before a merge.
 - `mise run format` formats the Kotlin sources and build files. `mise run deps` rewrites the
-  release dependency list, only for a change that means to alter it.
+  release dependency list, only for a change that means to alter it. `mise run verification`
+  rewrites `android/gradle/verification-metadata.xml` (checksums of every library and plugin) in
+  the same kind of change (`android/CONSTRAINTS.md`, "Dependencies").
 - `android/CONSTRAINTS.md` is the quality bar. It is never lowered to get to green.
 - `mise run build` builds the debug app. `mise run emulator` starts the emulator named by
   `AVD` (default `tidalwatch-pixel10-api37`). `mise run install` installs the debug app on

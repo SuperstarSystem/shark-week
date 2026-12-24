@@ -691,6 +691,11 @@ the words, its never-show list and a run of the checks, with no change to the co
     `android/INSTALLING.md`. Sessions prepare the release; the maintainer releases. That sessions never
     merge it, push to `release` or a tag, or touch the secrets is a rule in `CLAUDE.md`, which GitHub
     does not enforce.
+- **One JDK, and checksums (24 Dec 2026):** Gradle and every test run on Temurin 21, the one version
+  that `mise.toml` installs (Robolectric needs 21 for Android 36); the code is still compiled for Java
+  17. `android/gradle/verification-metadata.xml` holds the SHA-256 of every file Gradle downloads,
+  plugins and test libraries included, and `mise run verification` rewrites it
+  (`android/CONSTRAINTS.md`, "Dependencies").
 - The user's phone gets it through Obtainium (an app that installs and updates straight from
   GitHub releases), or by downloading the APK.
 - **Signing key:** it exists (made on 24 Dec 2026): RSA 4096, valid until 2054. The maintainer owns it

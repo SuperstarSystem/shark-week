@@ -75,6 +75,23 @@ description = "Rewrite the release dependency list; only for a change that means
 dir = "{{config_root}}/android"
 run = "./gradlew dependencyGuardBaseline"
 
+[tasks.verification]
+description = "Rewrite the checksums of every library, plugin and tool the build downloads; only for a change that means to alter them"
+dir = "{{config_root}}/android"
+# Gradle only checks the checksum of a file it downloads. This starts from an empty Gradle home, so that
+# every file is downloaded and so recorded, whatever is cached on this machine, and it runs every
+# task that the checks and the workflows run. It deletes the old file first: the new one then holds
+# only what the build uses now. Needs the network and takes several minutes.
+run = [
+  '''
+  home="$(mktemp -d)"
+  trap 'rm -rf "$home"' EXIT
+  rm -f gradle/verification-metadata.xml
+  GRADLE_USER_HOME="$home" ./gradlew --write-verification-metadata sha256 --no-build-cache --no-configuration-cache --rerun-tasks --continue \
+    spotlessCheck check :app:assembleDebug :app:assemblePreview :app:assembleRelease :app:checkReleaseVersion dependencyGuardBaseline
+  ''',
+]
+
 [tasks.build]
 description = "Build the debug app"
 dir = "{{config_root}}/android"

@@ -35,6 +35,7 @@ The rest run in `./gradlew check`:
 | Screenshots | `verifyRoborazziDebug` | A screenshot test draws a picture that differs from the committed one in any pixel, or there is no committed one |
 | Coverage | `koverVerify` | A module is under its floor |
 | Dependency list | `dependencyGuard` | The release classpath differs from `app/dependencies/releaseRuntimeClasspath.txt`, or that file is missing |
+| Checksums of the libraries | every Gradle build | Gradle downloads or reads a library, plugin or tool whose SHA-256 is not in `gradle/verification-metadata.xml`, or differs from it |
 | Preview's libraries | `previewShipsTheSame` | The preview's runtime classpath does not resolve to the same artifacts as the release one |
 | Unused dependencies | `buildHealth` | Any advice from the Dependency Analysis plugin |
 
@@ -461,6 +462,17 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   in. `buildHealth` asks for this.
 - `mise run deps` rewrites the dependency list. Run it only for a change that means to alter it.
   Nothing else creates the file.
+- `gradle/verification-metadata.xml` holds the SHA-256 of every file Gradle downloads: libraries,
+  Gradle plugins, annotation processors and test libraries, which the dependency list above does
+  not cover (it names versions only). A build fails on a file that is missing from it or differs.
+  `mise run verification` rewrites it, from an empty Gradle home so that every file is downloaded,
+  with every task that the checks and the workflows run. Run it, and commit the result, in the same
+  change that adds, removes or upgrades a library or plugin, or the Android Gradle Plugin, Gradle
+  or Kotlin; read the diff, as each new line is a file the build will now run. Do not edit the file
+  by hand, and do not add trusted artifacts, `ignored-keys` or a switch to turn checks off to get to
+  green. If the build lists a missing checksum with no change of this kind, find out why first.
+  Robolectric's `android-all` jars (the Android 36 framework for the screenshot tests) are
+  downloaded by Robolectric itself into `~/.m2`, outside Gradle, and are not covered.
 
 ## Secrets
 
