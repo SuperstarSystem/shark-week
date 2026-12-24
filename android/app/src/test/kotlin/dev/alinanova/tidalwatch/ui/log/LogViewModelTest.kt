@@ -278,9 +278,11 @@ class LogViewModelTest {
 
       names.forEach { model.symptom(it) }
 
-      withContext(Dispatchers.Default) {
-        withTimeout(10.seconds) { logs.history.first { it.logs[TODAY]?.symptoms == names } }
-      }
+      // A save reads the database again after it has written, so the history can show the twenty
+      // while the last one is still at it. All of them are over when one queued after them is, and
+      // only then may the database be closed.
+      withContext(Dispatchers.Default) { withTimeout(10.seconds) { writes.write {}.join() } }
+      assertEquals(names, logs.log()!!.symptoms)
     }
   }
 
