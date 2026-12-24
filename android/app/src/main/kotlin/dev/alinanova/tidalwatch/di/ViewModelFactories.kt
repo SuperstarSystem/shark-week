@@ -13,6 +13,7 @@ import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
 import dev.alinanova.tidalwatch.ui.settings.PhoneAllows
 import dev.alinanova.tidalwatch.ui.settings.RemindersViewModel
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
@@ -84,6 +85,11 @@ private fun AppContainer.phoneAllows() =
           )
         },
     )
+
+/** Makes the view model of the backups in Settings' "Your data" card. */
+fun AppContainer.backupFactory(): ViewModelProvider.Factory = viewModelFactory {
+  initializer { BackupViewModel(::saveBackup, ::lookAtBackup, ::loadBackup) }
+}
 
 /** Makes the view model of Home's Tips card. */
 fun AppContainer.tipsCardFactory(): ViewModelProvider.Factory = viewModelFactory {

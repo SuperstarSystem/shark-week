@@ -1,0 +1,107 @@
+package dev.alinanova.tidalwatch.ui.settings
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.alinanova.tidalwatch.core.backup.BackupLoaded
+import dev.alinanova.tidalwatch.core.backup.BackupLooked
+import dev.alinanova.tidalwatch.core.backup.BackupNote
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** What is said in the card after a save or a load. */
+sealed interface BackupSentence {
+  data object Saved : BackupSentence
+
+  data object SaveFailed : BackupSentence
+
+  /** How a load ended, with what the file's reader left out. */
+  data class Loaded(val how: BackupLoaded, val notes: List<BackupNote>) : BackupSentence
+}
+
+/** What the backup buttons of the "Your data" card show. */
+data class BackupState(
+    /** A file is being saved, looked at or loaded. */
+    val busy: Boolean = false,
+    /** A looked-at file with its question still open, or why it was refused. */
+    val looked: BackupLooked? = null,
+    val sentence: BackupSentence? = null,
+)
+
+sealed interface BackupEvent {
+  /** The settings are drawn anew, not merely again after a rotation: an old sentence goes. */
+  data object Arrived : BackupEvent
+
+  /** "Load it". */
+  data object LoadConfirmed : BackupEvent
+
+  /** The question or the refusal was closed, in whatever way. */
+  data object Closed : BackupEvent
+}
+
+/**
+ * Saving and loading a backup by hand. The three functions are `di`'s, and [load] must finish also
+ * when its caller is cancelled.
+ *
+ * A looked-at file is all the user's logs, so it is held here in memory and never in saved state: a
+ * question left open when the process is ended is simply gone.
+ */
+class BackupViewModel(
+    private val save: suspend (Uri) -> Boolean,
+    private val look: suspend (Uri) -> BackupLooked,
+    private val load: suspend (BackupLooked.Holds) -> BackupLoaded,
+) : ViewModel() {
+  private val shown = MutableStateFlow(BackupState())
+  val state: StateFlow<BackupState> = shown.asStateFlow()
+
+  /** The answer of "create document": null when it was closed without one. */
+  fun saveTo(document: Uri?) {
+    if (document == null || !free()) return
+    work {
+      BackupState(
+          sentence = if (save(document)) BackupSentence.Saved else BackupSentence.SaveFailed
+      )
+    }
+  }
+
+  /** The answer of "open document": null when it was closed without one. */
+  fun open(document: Uri?) {
+    if (document == null || !free()) return
+    work { BackupState(looked = look(document)) }
+  }
+
+  /** The phone has no screen to create a document with. */
+  fun saveFailed() {
+    if (free()) shown.value = BackupState(sentence = BackupSentence.SaveFailed)
+  }
+
+  /** The phone has no screen to open a document with. */
+  fun openFailed() {
+    if (free()) shown.value = BackupState(looked = BackupLooked.Unreadable)
+  }
+
+  fun onEvent(event: BackupEvent) {
+    when (event) {
+      BackupEvent.Arrived -> shown.update { it.copy(sentence = null) }
+      BackupEvent.LoadConfirmed -> confirm()
+      BackupEvent.Closed -> shown.update { it.copy(looked = null) }
+    }
+  }
+
+  /** One thing at a time, and nothing new while the question waits for its answer. */
+  private fun free() = shown.value.let { !it.busy && it.looked !is BackupLooked.Holds }
+
+  /** Takes the question away first, so that a second tap finds nothing to answer. */
+  private fun confirm() {
+    val looked = shown.value.looked as? BackupLooked.Holds ?: return
+    work { BackupState(sentence = BackupSentence.Loaded(load(looked), looked.notes)) }
+  }
+
+  private fun work(block: suspend () -> BackupState) {
+    shown.value = BackupState(busy = true)
+    viewModelScope.launch { shown.value = block() }
+  }
+}
