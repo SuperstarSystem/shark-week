@@ -3,8 +3,10 @@ package dev.alinanova.tidalwatch
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -144,5 +146,23 @@ class ModelChooserActivityTest {
     answer(ModelsAnswer.NotSent)
     waitFor { exists(NOT_LOADED) }
     watching.cancel()
+  }
+
+  @Test
+  fun `the open list says the list is missing inside itself, and turning the phone closes it`() {
+    saveAKey()
+    answer(ModelsAnswer.NotSent)
+    tap("Model")
+    waitFor { models.asked.size == 2 }
+    answer(ModelsAnswer.NotSent)
+    waitFor { exists(NOT_LOADED) }
+
+    // The list covers the sentence under the field, so it is also a line in the list.
+    compose.onNode(hasText(NOT_LOADED) and hasAnyAncestor(isPopup())).assertExists()
+
+    activity.recreate()
+    compose.waitForIdle()
+
+    compose.onNode(isPopup()).assertDoesNotExist()
   }
 }
