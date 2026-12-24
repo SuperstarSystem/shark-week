@@ -33,7 +33,7 @@ description = "Fail if the golden test data no longer matches the web app (not p
 run = "node android/tools/golden/generate.mjs --check"
 
 [tasks.check]
-description = "Run all checks, fastest first: secrets, workflows, formatting, then the whole Gradle check"
+description = "Run all checks, fastest first: secrets, workflows, formatting, then the release script's tests, then the whole Gradle check"
 dir = "{{config_root}}/android"
 run = [
   # Committed content only, and only the history of HEAD: by default gitleaks reads every branch,
@@ -52,10 +52,18 @@ run = [
   ''',
   # shellcheck and pyflakes are off so that results do not depend on what is installed.
   'actionlint -shellcheck= -pyflakes= "{{config_root}}"/.github/workflows/*.yml',
+  # The tests of the release-pr script, with a fake gh: no network.
+  "bash tools/release/release-pr-test.sh",
   # On its own first, so that a formatting slip fails before anything is compiled.
   "./gradlew spotlessCheck",
   "./gradlew check",
 ]
+
+[tasks.release-pr]
+description = "Ask for a release: open the release pull request for <version>"
+dir = "{{config_root}}"
+# mise appends the arguments given after the task name to a plain command string.
+run = "bash android/tools/release/release-pr.sh"
 
 [tasks.screenshots]
 description = "Record the screenshot pictures again; only for a change that means to alter one"
