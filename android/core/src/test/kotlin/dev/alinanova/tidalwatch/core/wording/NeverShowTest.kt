@@ -108,6 +108,15 @@ class NeverShowTest {
   }
 
   @Test
+  fun findsAWordSeparatedByAZeroWidthSpaceFromTheOnesAroundIt() {
+    // In Thai, Khmer and Lao it is what separates words, so a whole word still stands alone.
+    val space = Char(0x200B)
+    assertEachWordFound { "x$space$it" }
+    assertEachWordFound { "$it${space}x" }
+    assertEachWordFound { "x$space$it${space}x" }
+  }
+
+  @Test
   fun findsAPhraseSplitOverSpacesAndLineBreaks() {
     val phrases = WORDS.filter { ' ' in it }
     assertTrue(phrases.isNotEmpty())
