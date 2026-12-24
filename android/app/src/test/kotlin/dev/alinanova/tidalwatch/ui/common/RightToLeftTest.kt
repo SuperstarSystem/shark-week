@@ -20,9 +20,13 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.ThemeName
+import dev.alinanova.tidalwatch.ui.shell.AppShell
+import dev.alinanova.tidalwatch.ui.shell.ShellLook
+import dev.alinanova.tidalwatch.ui.shell.Tab
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import org.junit.Assert.assertEquals
@@ -98,5 +102,17 @@ class RightToLeftTest {
     val three = compose.onNodeWithText("3").getBoundsInRoot()
 
     assertTrue(one.left < three.left)
+  }
+
+  @Test
+  fun `the name is on the right in the top bar, also with no flag stripe under it`() {
+    compose.setContent {
+      RightToLeft { AppShell(ShellLook(ThemeName.CLASSIC, false, 0.0), Tab.HOME, {}, 0) {} }
+    }
+
+    val screen = compose.onRoot().getBoundsInRoot()
+    val name = compose.onNodeWithText("Tidal Watch").getBoundsInRoot()
+
+    assertTrue(name.left > screen.right - name.right)
   }
 }
