@@ -37,6 +37,8 @@ data class BackupNote(val kind: Kind, val count: Int) {
     BAD_END,
     /** A day whose flow word is not known, so its flow is not logged. */
     UNKNOWN_FLOW,
+    /** A note longer than the app keeps, so its end is left out. */
+    LONG_NOTE,
     /** A setting that was not as it should be, and was put right. */
     BAD_SETTING,
   }

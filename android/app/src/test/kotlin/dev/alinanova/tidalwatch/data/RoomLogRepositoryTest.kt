@@ -61,6 +61,18 @@ class RoomLogRepositoryTest {
   }
 
   @Test
+  fun `no way of saving a day stores a note longer than the longest`() = test { _, repository ->
+    val long = "a".repeat(10_001)
+    val log = DayLog(LEAP_DAY, null, emptyList(), long)
+
+    repository.saveDay(log)
+    assertEquals(10_000, repository.read().logs.getValue(LEAP_DAY).note.length)
+
+    repository.replaceAll(History(logs = mapOf(LEAP_DAY to log)))
+    assertEquals(10_000, repository.read().logs.getValue(LEAP_DAY).note.length)
+  }
+
+  @Test
   fun `everything is back after a restart, symptoms in their order`() = runBlocking {
     withDatabase { RoomLogRepository(it).replaceAll(EVERYTHING) }
 

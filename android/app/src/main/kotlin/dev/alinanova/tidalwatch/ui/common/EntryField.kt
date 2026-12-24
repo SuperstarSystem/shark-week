@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -56,7 +57,8 @@ internal data class FieldLook(val label: String?, val hint: String, val height: 
 /**
  * A field to type in, as the web app draws one. Its label, if it has one, is a part of it, so that
  * a screen reader says it with the field. With [onDone] it is one line, and the keyboard has "Done"
- * to call it; without, it takes as many lines as are typed.
+ * to call it; without, it takes as many lines as are typed. [input] may change or refuse what is
+ * typed.
  */
 @Composable
 internal fun EntryField(
@@ -64,6 +66,7 @@ internal fun EntryField(
     look: FieldLook,
     modifier: Modifier = Modifier,
     onDone: (() -> Unit)? = null,
+    input: InputTransformation? = null,
 ) {
   var focused by remember { mutableStateOf(false) }
   val colors = MaterialTheme.colorScheme
@@ -72,6 +75,7 @@ internal fun EntryField(
   BasicTextField(
       state,
       modifier.onFocusChanged { focused = it.isFocused },
+      inputTransformation = input,
       textStyle = text.copy(color = colors.onSurface),
       cursorBrush = SolidColor(colors.primary),
       lineLimits =

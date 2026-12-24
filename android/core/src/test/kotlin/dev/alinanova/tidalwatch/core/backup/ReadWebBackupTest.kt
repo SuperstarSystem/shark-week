@@ -215,6 +215,24 @@ class ReadWebBackupTest {
   }
 
   @Test
+  fun aNoteOverTheLongestIsShortenedAndCounted() {
+    val longest = "a".repeat(10_000)
+    val logs =
+        """{"2025-03-01": {"note": "${longest}b"}, "2025-03-02": {"note": "$longest"},
+            "2025-03-03": {"note": "${longest.repeat(3)}"}}"""
+    val days =
+        """[{"date": "2025-03-01", "note": "${longest}b"}, {"date": "2025-03-02", "note": "$longest"},
+            {"date": "2025-03-03", "note": "${longest.repeat(3)}"}]"""
+
+    for (text in listOf(version1(logs = logs), version2(days = days))) {
+      val read = readOk(text)
+
+      assertEquals(List(3) { longest }, read.data.history.logs.values.map { it.note })
+      assertEquals(listOf(note(BackupNote.Kind.LONG_NOTE, 2)), read.notes)
+    }
+  }
+
+  @Test
   fun aByteOrderMarkInFrontIsLeftOut() {
     assertEquals(SAMPLE_HISTORY, readOk("\uFEFF" + webSample()).data.history)
   }

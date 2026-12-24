@@ -122,6 +122,11 @@ class BackupStringsTest {
         "The flow of 2 days could not be read and was left out.",
     )
     check(
+        R.plurals.backup_long_notes,
+        "1 note was longer than the app keeps and was shortened.",
+        "2 notes were longer than the app keeps and were shortened.",
+    )
+    check(
         R.plurals.backup_bad_settings,
         "1 setting could not be read and was set to its usual value.",
         "2 settings could not be read and were set to their usual values.",

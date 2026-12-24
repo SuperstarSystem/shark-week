@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.core.model.cutNote
 import dev.alinanova.tidalwatch.ui.common.EntryField
 import dev.alinanova.tidalwatch.ui.common.FieldLook
 import java.time.LocalDate
@@ -46,8 +47,14 @@ private class NoteText(val day: LocalDate, initial: String) {
   }
 
   fun report(onEvent: (LogEvent) -> Unit) {
-    val now = field.text.toString()
-    if (now == known) return
+    val typed = field.text.toString()
+    if (typed == known) return
+    // Undo can bring back a note from before there was a longest one: it is cut as it is kept.
+    val now = cutNote(typed)
+    if (now != typed) {
+      field.setTextAndPlaceCursorAtEnd(now)
+      field.undoState.clearHistory()
+    }
     known = now
     onEvent(LogEvent.NoteTyped(day, now))
   }
@@ -96,5 +103,6 @@ internal fun NoteField(
         if (focused && !it.isFocused) leave(note)
         focused = it.isFocused
       },
+      input = NoteLimit,
   )
 }

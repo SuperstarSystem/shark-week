@@ -38,6 +38,19 @@ private val WORDS =
     )
 
 class WriteBackupTest {
+  /** As one stored before there was a longest note: the file must load without a word. */
+  @Test
+  fun aLongerNoteIsWrittenAsItWouldBeKept() {
+    val date = LocalDate.of(2025, 3, 1)
+    val log = DayLog(date, null, emptyList(), "a".repeat(10_001))
+    val data = BackupData(History(logs = mapOf(date to log)), Settings())
+
+    val read = readOk(writeBackup(data, date))
+
+    assertEquals(emptyList<BackupNote>(), read.notes)
+    assertEquals(10_000, read.data.history.logs.getValue(date).note.length)
+  }
+
   private val savedOn = day("2025-05-01")
 
   @Test

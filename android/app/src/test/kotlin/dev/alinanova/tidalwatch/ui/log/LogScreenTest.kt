@@ -29,10 +29,12 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.ThemeName
@@ -298,6 +300,73 @@ class LogScreenTest {
     compose.waitForIdle()
 
     assertEquals(listOf(LogEvent.NoteTyped(LOG_TODAY, "tea")), typed())
+  }
+
+  @Test
+  fun `the note field stops at the longest note`() {
+    show()
+    field(NOTE_FIELD).performTextReplacement("a".repeat(9_999))
+
+    field(NOTE_FIELD).performTextInput("bc")
+    compose.waitForIdle()
+    val full = "a".repeat(9_999) + "b"
+    assertEquals(full, textOf(NOTE_FIELD))
+    val sent = typed().size
+
+    field(NOTE_FIELD).performTextInput("d")
+    compose.waitForIdle()
+    assertEquals(full, textOf(NOTE_FIELD))
+    assertEquals(sent, typed().size)
+    assertEquals(
+        10_000,
+        field(NOTE_FIELD).fetchSemanticsNode().config[SemanticsProperties.MaxTextLength],
+    )
+  }
+
+  @Test
+  fun `of a paste only what fits goes in, where it was put, with the cursor after it`() {
+    show()
+    field(NOTE_FIELD).performTextReplacement("a".repeat(9_997))
+    field(NOTE_FIELD).performTextInputSelection(TextRange(1))
+
+    // The wave is two units, and only one of them would still fit.
+    field(NOTE_FIELD).performTextInput("12🌊34")
+    compose.waitForIdle()
+
+    assertEquals("a12" + "a".repeat(9_996), textOf(NOTE_FIELD))
+    val cursor =
+        field(NOTE_FIELD).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+    assertEquals(TextRange(3), cursor)
+  }
+
+  @Test
+  fun `a longer stored note is all there, and looking at it sends nothing`() {
+    val long = "a".repeat(10_005)
+    show(LogStates.empty.copy(note = long))
+
+    field(NOTE_FIELD).performClick()
+    field(ADD_FIELD).performClick()
+    compose.waitForIdle()
+
+    assertEquals(long, textOf(NOTE_FIELD))
+    assertEquals(emptyList<LogEvent.NoteTyped>(), typed())
+  }
+
+  @Test
+  fun `changing a longer stored note cuts it, and undo does not bring the rest back`() {
+    show(LogStates.empty.copy(note = "a".repeat(10_005)))
+    field(NOTE_FIELD).performTextInputSelection(TextRange(0))
+
+    field(NOTE_FIELD).performTextInput("b")
+    compose.waitForIdle()
+    val cut = "b" + "a".repeat(9_999)
+    assertEquals(cut, textOf(NOTE_FIELD))
+    assertEquals(LogEvent.NoteTyped(LOG_TODAY, cut), typed().last())
+
+    undo()
+
+    assertTrue(textOf(NOTE_FIELD).length <= 10_000)
+    assertEquals(LogEvent.NoteTyped(LOG_TODAY, textOf(NOTE_FIELD)), typed().last())
   }
 
   @Test

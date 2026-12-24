@@ -295,6 +295,11 @@
         <item quantity="one">The flow of %1$d day could not be read and was left out.</item>
         <item quantity="other">The flow of %1$d days could not be read and was left out.</item>
     </plurals>
+    <!-- After a load: days that are there, but whose note was too long, so its end was cut off. -->
+    <plurals name="backup_long_notes">
+        <item quantity="one">%1$d note was longer than the app keeps and was shortened.</item>
+        <item quantity="other">%1$d notes were longer than the app keeps and were shortened.</item>
+    </plurals>
     <!-- After a load: settings in the file that made no sense, so the app's defaults are used. -->
     <plurals name="backup_bad_settings">
         <item quantity="one">%1$d setting could not be read and was set to its usual value.</item>

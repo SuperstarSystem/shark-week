@@ -3,6 +3,7 @@ package dev.alinanova.tidalwatch.core.backup
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
+import dev.alinanova.tidalwatch.core.model.MAX_NOTE_LENGTH
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.asKept
 import java.time.LocalDate
@@ -95,6 +96,7 @@ private fun readDay(date: LocalDate, day: JsonObject, notes: Notes): DayLog? {
   val flow = readFlow(day[Keys.FLOW], notes)
   val symptoms = (day[Keys.SYMPTOMS] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }
   val note = day[Keys.NOTE].textOrNull().orEmpty()
+  if (note.length > MAX_NOTE_LENGTH) notes.add(BackupNote.Kind.LONG_NOTE)
   return DayLog(date, flow, symptoms, note).asKept()
 }
 

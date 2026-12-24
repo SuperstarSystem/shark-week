@@ -80,6 +80,15 @@ and gear suggestions stay as fixed lists in `core`, same as today.
 A change to one part of a day reads and writes the day in one step (`updateDay`), so two quick
 taps cannot lose one.
 
+**The longest note is 10,000 characters** (the maintainer's decision, 23 Dec 2026): Android cannot
+read back a row of about 2 MB. The web app has no limit. A character here is a UTF-16 unit, as
+`String.length` counts, so an emoji is two or more; a cut never goes through one, also not a joined
+one or a flag. `core` applies it to every day that is saved or loaded, and to what a backup file is
+written with. The note field stops there: typing stops, and of a paste only what fits goes in. A
+note stored longer, from before the limit, is shown whole and stays so until that day is changed;
+any change to the day, also a tap on a chip, shortens it, and the first change in the field does so
+in sight.
+
 "Delete everything" also clears what the deleted rows left in the file: deleted rows are
 overwritten, and the write-ahead log is emptied. Restoring a backup, which replaces everything,
 does the same for what was there before.
@@ -525,7 +534,8 @@ the words, its never-show list and a run of the checks, with no change to the co
   else is not a backup: loading replaces everything, so a stray file must not read as an empty one.
 - **Reading is forgiving, and says so:** what cannot be read (a date that is not on the calendar, an
   unknown flow word, a setting of the wrong kind) is dropped or set to its default, the rest is
-  loaded, and the app is told what and how many. A date is never guessed.
+  loaded, and the app is told what and how many. A date is never guessed. A note over the longest
+  one (section 4) is shortened and counted.
 - **`model`** is a model id as text. Any id of a sane shape (lower-case letters, digits, dots and
   dashes, 1 to 100 characters) is taken as it is, whether or not this build has heard of it; anything
   else gives the default and is noted. The settings file is read the same way.

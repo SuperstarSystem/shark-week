@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.core.backup
 
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
+import dev.alinanova.tidalwatch.core.model.cutNote
 import java.time.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -46,7 +47,9 @@ private fun JsonObjectBuilder.putHistory(history: History) {
             put(Keys.DATE, log.date.toString())
             put(Keys.FLOW, log.flow?.key)
             put(Keys.SYMPTOMS, texts(log.symptoms))
-            put(Keys.NOTE, log.note)
+            // Also one stored before there was a longest note, so that the file loads without a
+            // word.
+            put(Keys.NOTE, cutNote(log.note))
           }
         }
   }
