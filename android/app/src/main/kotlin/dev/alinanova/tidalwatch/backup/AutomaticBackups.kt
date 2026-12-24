@@ -92,10 +92,15 @@ internal class AutomaticBackups(
     /** Called once each time the small file of the folder cannot be read for the card. */
     unread: () -> Unit = {},
 ) {
-  private var running: Job? = null
-
-  /** What [running] waits for: it is stopped at once, and [running] ends when it has cleaned up. */
-  private var working: Job? = null
+  private val runs =
+      SupervisedRuns(scope, runLimit, cleanUpWait) {
+        var chosen: String? = null
+        failureOf { chosen = prefs.kept.first().folder }
+        val folder = chosen ?: return@SupervisedRuns
+        // A write that fails records nothing, so the next one tries again.
+        failureOf { write(folder) }
+        lookAtFolder()
+      }
 
   /** The folder that could not be reached when it was last looked at. */
   private val gone = MutableStateFlow<String?>(null)
@@ -122,51 +127,10 @@ internal class AutomaticBackups(
    * may start. A call to a provider cannot be stopped, so the old work may go on until the provider
    * answers; it is cancelled, writes nothing more, records nothing, and takes nothing away.
    */
-  @Synchronized
-  fun run(): Job {
-    running
-        ?.takeUnless { it.isCompleted }
-        ?.let {
-          return it
-        }
-    val given = GivenUp()
-    val work = scope.launch(given) { runOnce() }
-    return scope
-        .launch {
-          try {
-            if (withTimeoutOrNull(runLimit) { work.join() } == null) {
-              given.yes = true
-              work.cancel()
-            }
-          } catch (stopped: CancellationException) {
-            withContext(NonCancellable) {
-              work.cancel()
-              if (withTimeoutOrNull(cleanUpWait) { work.join() } == null) given.yes = true
-            }
-            throw stopped
-          }
-        }
-        .also {
-          running = it
-          working = work
-        }
-  }
-
-  private suspend fun runOnce() {
-    var chosen: String? = null
-    failureOf { chosen = prefs.kept.first().folder }
-    val folder = chosen ?: return
-    // A write that fails records nothing, so the next one tries again.
-    failureOf { write(folder) }
-    lookAtFolder()
-  }
+  fun run(): Job = runs.start()
 
   /** Stops a write under way, which then records nothing. It does not wait. */
-  @Synchronized
-  fun cancel() {
-    working?.cancel()
-    running?.cancel()
-  }
+  fun cancel() = runs.cancel()
 
   /** Looks whether the chosen folder still answers. The choice stays whatever it finds. */
   suspend fun lookAtFolder() {
@@ -237,7 +201,7 @@ internal class AutomaticBackups(
    * longer than [cleanUpWait]: a provider may never answer, and a call to it cannot be stopped.
    */
   private suspend fun stopAndRemoveHalfFile() {
-    val job = synchronized(this) { running }
+    val job = runs.current()
     cancel()
     val tidied = scope.launch {
       job?.join()
@@ -309,3 +273,57 @@ private suspend fun BackupFiles.mayReplace(
         (due.begun == due.day || isNoBackup(todays.document, compute))
 
 private fun History.holdsSomething() = sharkWeeks.isNotEmpty() || logs.isNotEmpty()
+
+/**
+ * The one run of [AutomaticBackups] at a time, and the limits on it: [block] is the work, given up
+ * when it has not ended within [limit], or, once stopped, within [cleanUpWait].
+ */
+private class SupervisedRuns(
+    private val scope: CoroutineScope,
+    private val limit: Duration,
+    private val cleanUpWait: Duration,
+    private val block: suspend () -> Unit,
+) {
+  private var running: Job? = null
+
+  /** What [running] waits for: it is stopped at once, and [running] ends when it has cleaned up. */
+  private var working: Job? = null
+
+  @Synchronized fun current(): Job? = running
+
+  @Synchronized
+  fun start(): Job {
+    running
+        ?.takeUnless { it.isCompleted }
+        ?.let {
+          return it
+        }
+    val given = GivenUp()
+    val work = scope.launch(given) { block() }
+    return scope
+        .launch {
+          try {
+            if (withTimeoutOrNull(limit) { work.join() } == null) {
+              given.yes = true
+              work.cancel()
+            }
+          } catch (stopped: CancellationException) {
+            withContext(NonCancellable) {
+              work.cancel()
+              if (withTimeoutOrNull(cleanUpWait) { work.join() } == null) given.yes = true
+            }
+            throw stopped
+          }
+        }
+        .also {
+          running = it
+          working = work
+        }
+  }
+
+  @Synchronized
+  fun cancel() {
+    working?.cancel()
+    running?.cancel()
+  }
+}
