@@ -75,29 +75,31 @@ internal fun AddYourOwn(look: FieldLook, onAdd: (String) -> Unit, modifier: Modi
       widthOf(word, MaterialTheme.typography.labelLarge) +
           padding.calculateStartPadding(direction) +
           padding.calculateEndPadding(direction)
-  BoxWithConstraints(modifier.then(wholeInViewWhenFocused())) {
-    val share = (maxWidth - GAP) / (FIELD_SHARE + 1)
-    val beside = hintWidth + FIELD_PADDING * 2 <= share * FIELD_SHARE && buttonWidth <= share
-    val field = @Composable { place: Modifier -> EntryField(typed, look, place, onDone = add) }
-    val button =
-        @Composable { place: Modifier ->
-          TidalOutlinedButton(add, place.heightIn(min = BUTTON_HEIGHT)) { Text(word) }
+  WholeInViewWhenFocused(modifier) { inView ->
+    BoxWithConstraints(inView) {
+      val share = (maxWidth - GAP) / (FIELD_SHARE + 1)
+      val beside = hintWidth + FIELD_PADDING * 2 <= share * FIELD_SHARE && buttonWidth <= share
+      val field = @Composable { place: Modifier -> EntryField(typed, look, place, onDone = add) }
+      val button =
+          @Composable { place: Modifier ->
+            TidalOutlinedButton(add, place.heightIn(min = BUTTON_HEIGHT)) { Text(word) }
+          }
+      if (beside) {
+        Row(
+            Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(GAP),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+          field(Modifier.weight(FIELD_SHARE.toFloat()))
+          // As tall as a field alone; under a label it keeps its own height.
+          val tall = if (look.label == null) Modifier.fillMaxHeight() else Modifier
+          button(Modifier.weight(1f).then(tall))
         }
-    if (beside) {
-      Row(
-          Modifier.height(IntrinsicSize.Min),
-          horizontalArrangement = Arrangement.spacedBy(GAP),
-          verticalAlignment = Alignment.Bottom,
-      ) {
-        field(Modifier.weight(FIELD_SHARE.toFloat()))
-        // As tall as a field alone; under a label it keeps its own height.
-        val tall = if (look.label == null) Modifier.fillMaxHeight() else Modifier
-        button(Modifier.weight(1f).then(tall))
-      }
-    } else {
-      Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
-        field(Modifier.fillMaxWidth())
-        button(Modifier.fillMaxWidth())
+      } else {
+        Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+          field(Modifier.fillMaxWidth())
+          button(Modifier.fillMaxWidth())
+        }
       }
     }
   }
@@ -105,11 +107,15 @@ internal fun AddYourOwn(look: FieldLook, onAdd: (String) -> Unit, modifier: Modi
 
 /**
  * The text field only brings its cursor into view, which leaves the lower edge of the field and of
- * the button under the keyboard. This brings the whole row, with room below it, when the field is
- * focused and again as the keyboard opens and the space shrinks.
+ * the button under the keyboard. This brings the whole row ([content], given the modifier to use),
+ * with room below it, when the field is focused and again as the keyboard opens and the space
+ * shrinks.
  */
 @Composable
-private fun wholeInViewWhenFocused(): Modifier {
+private fun WholeInViewWhenFocused(
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
   val requester = remember { BringIntoViewRequester() }
   var focused by remember { mutableStateOf(false) }
   var size by remember { mutableStateOf(IntSize.Zero) }
@@ -126,9 +132,12 @@ private fun wholeInViewWhenFocused(): Modifier {
           }
     }
   }
-  return Modifier.onFocusChanged { focused = it.hasFocus }
-      .onSizeChanged { size = it }
-      .bringIntoViewRequester(requester)
+  content(
+      modifier
+          .onFocusChanged { focused = it.hasFocus }
+          .onSizeChanged { size = it }
+          .bringIntoViewRequester(requester)
+  )
 }
 
 /** How wide [text] is on one line. */
