@@ -302,7 +302,9 @@ other.
   - **Files:** `tidal-watch-auto-<date>.json`, a name of its own, so that a backup saved by hand
     into the same folder is never touched. Only files of exactly that name are written over or
     removed. The newest 5 are kept, and nothing is removed when the history just written has no
-    shark week and no logged day.
+    shark week and no logged day. Such an empty history is also never written over a file that is
+    there: after "Delete everything" or "Turn off", choosing the same folder again the same day
+    leaves that day's backup as it was, and nothing is recorded.
   - **When:** as the whole app leaves the screen, in the app's own process: no background job and
     no new permission. Today's file is used again if it is there. A write that fails or is cut short
     records nothing and is tried the next time; a half file left by the end of the process is removed

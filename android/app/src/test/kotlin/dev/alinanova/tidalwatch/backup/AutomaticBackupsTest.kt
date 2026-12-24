@@ -130,6 +130,24 @@ class AutomaticBackupsTest {
   }
 
   @Test
+  fun `an empty history is never written over today's file`() = test {
+    choose()
+    leave()
+    val before = newest()
+
+    // As after "Turn off" or "Delete everything": the same folder is chosen again that day.
+    automatic.turnOff()
+    logs.deleteEverything()
+    choose()
+    leave()
+
+    assertEquals(before, newest())
+    assertEquals(null, kept().lastOn)
+    assertEquals("", kept().mark)
+    assertEquals(null, kept().begun)
+  }
+
+  @Test
   fun `nothing is written or removed while it may not run`() = test {
     choose()
     leave()

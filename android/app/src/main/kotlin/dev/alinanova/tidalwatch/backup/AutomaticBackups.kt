@@ -161,9 +161,13 @@ internal class AutomaticBackups(
     val folder = tree.toString()
     val unfinished = due.begun?.takeIf { it != due.day }
     val others = unfinished?.let { files.withoutHalfFile(listed, it, compute) } ?: listed
+    val name = autoBackupFileName(due.day)
+    // An empty history, as after "Delete everything", must not replace a backup that may hold
+    // something.
+    if (!due.data.history.holdsSomething() && others.any { it.name == name }) return
     val text = withContext(compute) { writeBackup(due.data, due.day) }
     if (!prefs.begin(folder, due.day)) return
-    val written = files.writeNamed(tree, others, autoBackupFileName(due.day), text) ?: return
+    val written = files.writeNamed(tree, others, name, text) ?: return
     // An empty history must not push out the backups that hold something.
     if (prefs.record(folder, due.day, due.mark) && due.data.history.holdsSomething()) {
       files.removeOld(others, written)
