@@ -10,8 +10,7 @@ import dev.alinanova.tidalwatch.ui.common.SelectField
 private val DAY_CHOICES = (1..7).toList()
 
 /**
- * The web app's "Heads-up" card, without the reminders: they come with [extra], which is drawn
- * under the days.
+ * The web app's "Heads-up" card. The reminders come with [extra], which is drawn under the days.
  */
 @Composable
 internal fun HeadsUpCard(

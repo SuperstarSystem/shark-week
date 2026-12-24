@@ -205,12 +205,25 @@ other.
 
 ## 7. Reminders
 
-- A check runs about once a day (Android picks the exact moment). It also runs when the app opens.
+- A check runs about once a day (Android picks the exact moment). It also runs when the app opens,
+  for the heads-up only.
+- **When it runs (decided 23 Dec 2026):** each run is aimed at 13:00, inside the hours of a check-in
+  even if Android holds it back for some hours. WorkManager counts a day from the last run as it
+  really happened, so a late run would move every later one, for good, and check-ins would stop once
+  the job had moved out of their hours. So each run sets the next one to 13:00 again. The job exists
+  only while phone reminders or check-ins are on. No exact alarms. After a change of time zone the
+  first run may come at another hour, at night at worst; the one after it is at 13:00 again.
 - If the guessed start is within the heads-up days, and no reminder was sent for that guess
   yet, it shows one of the playful messages ("🦈 Fin spotted on the horizon").
 - One reminder per guessed date. None while a shark week is active.
 - The messages live in one place (today they are copied in two files).
-- Asks for notification permission the first time reminders are switched on.
+- Asks for notification permission when phone reminders or check-ins are switched on, never at the start.
+- **The switches tell the truth (decided 23 Dec 2026):** a setting shows as off while its notifications
+  cannot arrive, because the permission is missing or that kind is switched off in Android's settings.
+  Looking changes nothing that is stored. Switching one on first stores the other as it is shown, so
+  that allowing notifications does not quietly bring back something that looked off. The web app shows
+  the stored value.
+- A tap on a check-in opens Log on the day of the tap; a tap on a heads-up opens the app as it was.
 - **Check-in reminders:** a gentle nudge to log during shark week, and optionally now and
   then outside it, to catch aches and moods before and after. Separate on/off switch, run by
   the same daily check.
@@ -219,8 +232,15 @@ other.
 - **Lock screen (decided):** reminder text shows on the lock screen by default, since the
   messages are already discreet. There is no separate switch in the app: a row in Settings
   opens Android's notification settings for the app, which is the one place to change it.
-  The app only sets the starting value; after that the phone's settings are in charge.
-  To check on the emulator: how the lock-screen option appears on Android 16 and 17.
+  The app only sets the starting value; after that the phone's settings are in charge. Each
+  reminder is itself marked private, so that a phone set to show sensitive content only when
+  unlocked keeps its words back too.
+  Seen on the emulators for Android 16 and 17: the page of each kind has a "Lock screen" row with
+  "Show all notification content" (the start), "Show sensitive content only when unlocked" and "Don't
+  show notifications at all". The last one hides the reminder. The row in Settings is called
+  "Notification settings".
+- **Paired watch (decided 23 Dec 2026):** the app does nothing about it. Android may show a reminder
+  on a paired watch as it does for other apps, and the watch's own app has the switch for that.
 
 ## 8. Claude tips
 

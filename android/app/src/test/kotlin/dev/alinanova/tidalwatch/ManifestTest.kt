@@ -3,7 +3,9 @@ package dev.alinanova.tidalwatch
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -30,6 +32,36 @@ class ManifestTest {
       val application = manifestOf(buildType).getElementsByTagName("application").item(0) as Element
       val allowed = application.getAttributeNS(ANDROID_NAMESPACE, "usesCleartextTraffic")
       assertEquals(buildType, "false", allowed)
+    }
+  }
+
+  @Test
+  fun neitherBuildStartsWorkManagerWithTheApp() {
+    for (buildType in listOf("debug", "release")) {
+      val entries = manifestOf(buildType).getElementsByTagName("meta-data")
+      val names =
+          (0 until entries.length).map { index ->
+            (entries.item(index) as Element).getAttributeNS(ANDROID_NAMESPACE, "name")
+          }
+      assertFalse(buildType, "androidx.work.WorkManagerInitializer" in names)
+      // The provider itself stays: the app follows the front through lifecycle's entry.
+      assertTrue(buildType, "androidx.lifecycle.ProcessLifecycleInitializer" in names)
+    }
+  }
+
+  // A tapped check-in reaches the activity that is up, and does not stack a second one on it.
+  @Test
+  fun bothBuildsKeepOneMainActivityOnTop() {
+    for (buildType in listOf("debug", "release")) {
+      val entries = manifestOf(buildType).getElementsByTagName("activity")
+      val main =
+          (0 until entries.length)
+              .map { entries.item(it) as Element }
+              .single {
+                it.getAttributeNS(ANDROID_NAMESPACE, "name") ==
+                    "dev.alinanova.tidalwatch.MainActivity"
+              }
+      assertEquals(buildType, "singleTop", main.getAttributeNS(ANDROID_NAMESPACE, "launchMode"))
     }
   }
 
@@ -65,6 +97,11 @@ class ManifestTest {
           "dev.alinanova.tidalwatch.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
           // Tips plan (ALI-6797): the tips request to api.anthropic.com, the only network call.
           "android.permission.INTERNET",
+          // Reminders plan (ALI-6787): the heads-up and the check-ins, both off until switched on.
+          "android.permission.POST_NOTIFICATIONS",
+          // Reminders plan (ALI-6787): WorkManager, so that the daily job is set up again after a
+          // restart of the phone.
+          "android.permission.RECEIVE_BOOT_COMPLETED",
       )
 
   private companion object {

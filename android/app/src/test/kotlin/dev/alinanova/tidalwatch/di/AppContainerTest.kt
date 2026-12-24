@@ -13,6 +13,7 @@ import dev.alinanova.tidalwatch.data.DATABASE_NAME
 import dev.alinanova.tidalwatch.data.settingsFile
 import dev.alinanova.tidalwatch.keys.KEY_FILE_NAME
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.MARKER_KEY
 import dev.alinanova.tidalwatch.tips.TIPS_FILE_NAME
@@ -36,6 +37,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,6 +49,9 @@ private val TODAY = LocalDate.parse("2024-03-20")
 /** "Delete everything" over the real files. */
 @RunWith(RobolectricTestRunner::class)
 class AppContainerTest {
+  // The app schedules its job when it comes to the front, and takes it away on a delete.
+  @get:Rule val work = TestWorkManager()
+
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
   private val secretKeys = SoftwareSecretKeys()
   private val client = HandClient()

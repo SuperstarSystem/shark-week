@@ -1,10 +1,13 @@
 package dev.alinanova.tidalwatch
 
+import android.Manifest
 import android.os.Looper
+import android.provider.Settings as AndroidSettings
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -20,6 +23,7 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
+import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.ui.history.fullDate
 import java.security.Security
 import java.time.Duration
@@ -50,6 +54,9 @@ private const val TIMEOUT_MILLIS = 10_000L
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en-rUS-w411dp-h2000dp")
 class MainActivityTest {
+  // The app schedules its job when it comes to the front, and takes it away on a delete.
+  @get:Rule val work = TestWorkManager()
+
   @get:Rule val compose = createEmptyComposeRule()
 
   private lateinit var activity: ActivityController<MainActivity>
@@ -110,6 +117,28 @@ class MainActivityTest {
     tab("Home").performClick()
 
     compose.onNodeWithText("Get tips").assertDoesNotExist()
+  }
+
+  @Test
+  fun `Settings has the reminders, and their row opens Android's notification settings`() {
+    openTab("Settings")
+    compose.onNodeWithText("Phone reminders").performScrollTo().assertExists()
+
+    compose.onNodeWithText("Notification settings").performScrollTo().performClick()
+
+    val app = RuntimeEnvironment.getApplication()
+    val started = shadowOf(app).nextStartedActivity
+    assertEquals(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS, started.action)
+    assertEquals(app.packageName, started.getStringExtra(AndroidSettings.EXTRA_APP_PACKAGE))
+    // With the permission missing, a tap on the switch asks for it, and the switch stays off.
+    compose.onNodeWithText("Phone reminders").performScrollTo().performClick()
+    compose.waitForIdle()
+    val asked = shadowOf(activity.get()).lastRequestedPermission
+    assertEquals(
+        listOf(Manifest.permission.POST_NOTIFICATIONS),
+        asked?.requestedPermissions?.toList(),
+    )
+    compose.onNodeWithText("Phone reminders").assertIsOff()
   }
 
   @Test
