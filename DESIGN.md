@@ -370,6 +370,12 @@ screenshot test draws, and fails the build if any word from the never-show list 
 instructions name words from that list in order to forbid them; a test checks the two against each
 other. Each language has a list of its own: see "Languages".
 
+The list (decided 23 Dec 2026) holds more than the words `HANDOFF.md` section 2 spells out, since
+that section names topics too: the other words for the usual word, "PMS" among them; the words of
+fertility, conceiving and conception among them; gendered words such as "girl" and "lady"; the words
+of anatomy, "anatomy" itself among them; and the words of guilt, such as "streak" and "you forgot".
+"Cycle" on its own is not on it: it is an ordinary word. Every form is in the list itself.
+
 ### Languages (decided 23 Dec 2026)
 
 English is the only language shipped. The app is ready for more: a new one is a translated copy of

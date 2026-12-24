@@ -119,6 +119,7 @@ They read Kotlin only, so production code must be Kotlin, not Java.
 No never-show word (`HANDOFF.md` section 2) may reach anything the app can show. The list is
 `NEVER_SHOW`, in `:core`'s test fixtures: one for each language the app has words in. In the English
 one only whole words count; another language's says whether its words also count inside a longer one.
+Which words and topics the list holds is `DESIGN.md`'s "Wording guard".
 A resource folder of a language (`values-de`) is read with that language's list and with the English
 one, and fails with no list of its own. The guard reads:
 
