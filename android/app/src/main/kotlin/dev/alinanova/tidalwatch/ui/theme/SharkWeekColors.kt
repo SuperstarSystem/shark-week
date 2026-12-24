@@ -54,10 +54,13 @@ internal fun sharkWeekColors(
       ?: choices.maxBy { it.apart() }
 }
 
+/** The flare WCAG adds to both luminances before dividing them. */
+private const val FLARE = 0.05
+
 /** The WCAG contrast ratio of two colours. */
 internal fun contrast(a: Color, b: Color): Double {
-  val hi = maxOf(a.luminance(), b.luminance()) + 0.05
-  val lo = minOf(a.luminance(), b.luminance()) + 0.05
+  val hi = maxOf(a.luminance(), b.luminance()) + FLARE
+  val lo = minOf(a.luminance(), b.luminance()) + FLARE
   return hi / lo
 }
 
