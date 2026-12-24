@@ -23,17 +23,23 @@ fun ToggleRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
   Row(
       modifier
           .fillMaxWidth()
-          .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+          .toggleable(
+              value = checked,
+              enabled = enabled,
+              role = Role.Switch,
+              onValueChange = onChange,
+          )
           .heightIn(min = BUTTON_HEIGHT),
       horizontalArrangement = Arrangement.spacedBy(12.dp),
       verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(label, Modifier.weight(1f))
     // The row takes the taps.
-    Switch(checked, onCheckedChange = null)
+    Switch(checked, onCheckedChange = null, enabled = enabled)
   }
 }

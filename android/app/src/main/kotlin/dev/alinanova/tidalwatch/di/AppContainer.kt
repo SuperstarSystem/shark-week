@@ -2,12 +2,17 @@ package dev.alinanova.tidalwatch.di
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.lifecycle.ProcessLifecycleOwner
 import dev.alinanova.tidalwatch.backup.AutomaticBackups
 import dev.alinanova.tidalwatch.backup.BackupFiles
 import dev.alinanova.tidalwatch.backup.BackupPrefs
 import dev.alinanova.tidalwatch.backup.Backups
 import dev.alinanova.tidalwatch.backup.UserData
+import dev.alinanova.tidalwatch.backup.bootCount
+import dev.alinanova.tidalwatch.core.lock.BiometricGate
+import dev.alinanova.tidalwatch.core.lock.Moment
+import dev.alinanova.tidalwatch.core.lock.PinHasher
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.core.tips.ModelChoices
@@ -18,8 +23,14 @@ import dev.alinanova.tidalwatch.data.RoomLogRepository
 import dev.alinanova.tidalwatch.data.SetAside
 import dev.alinanova.tidalwatch.data.settingsStore
 import dev.alinanova.tidalwatch.keys.EncryptedApiKeyStore
+import dev.alinanova.tidalwatch.keys.KeystorePinHasher
+import dev.alinanova.tidalwatch.keys.KeystorePinKeys
 import dev.alinanova.tidalwatch.keys.KeystoreSecretKeys
 import dev.alinanova.tidalwatch.keys.SecretKeys
+import dev.alinanova.tidalwatch.keys.androidBiometricGate
+import dev.alinanova.tidalwatch.lock.AppLock
+import dev.alinanova.tidalwatch.lock.LockParts
+import dev.alinanova.tidalwatch.lock.LockStore
 import dev.alinanova.tidalwatch.remind.ReminderSources
 import dev.alinanova.tidalwatch.remind.Reminders
 import dev.alinanova.tidalwatch.tips.AnthropicModelsClient
@@ -35,6 +46,7 @@ import dev.alinanova.tidalwatch.ui.common.Writes
 import java.io.File
 import java.time.LocalDate
 import java.time.ZonedDateTime
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +56,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
+/** Which start of the phone this is, and the time since: a changed clock moves neither. */
+private fun phoneClock(context: Context): () -> Moment {
+  val app = context.applicationContext
+  return { Moment(bootCount(app), SystemClock.elapsedRealtime()) }
+}
+
 /** Empty, and there only while "Delete everything" runs. See [Deletion]. */
 internal const val DELETION_MARKER_NAME = "delete-under-way"
 
@@ -52,8 +70,9 @@ internal const val DELETION_MARKER_NAME = "delete-under-way"
  * one store at a time. Building it touches no file; the database and the other files are opened
  * when they are first used, so that the app can start without waiting for the disk.
  *
- * Only tests give [secretKeys], [tipsClient], [reminderSources] and [modelsClient]: they have no
- * Android Keystore and no network, and they set the time.
+ * Only tests give [secretKeys], [tipsClient], [reminderSources], [modelsClient], [pinHasher],
+ * [biometricGate], [clock] and [lockFiles]: they have no Android Keystore, no fingerprint and no
+ * network, and they set the time.
  */
 class AppContainer
 internal constructor(
@@ -62,6 +81,10 @@ internal constructor(
     tipsClient: TipsClient = AnthropicTipsClient(),
     reminderSources: ReminderSources = ReminderSources(context),
     modelsClient: ModelsClient = AnthropicModelsClient(),
+    pinHasher: PinHasher = KeystorePinHasher(KeystorePinKeys()),
+    biometricGate: BiometricGate = androidBiometricGate(context),
+    clock: () -> Moment = phoneClock(context),
+    lockFiles: CoroutineDispatcher = Dispatchers.IO,
 ) {
   internal val app: Context = context.applicationContext
 
@@ -142,7 +165,18 @@ internal constructor(
   /** The daily job, the check and what shows a notification. */
   val reminders = Reminders(app, logs, settings, writes, scope, reminderSources)
 
-  private val deletion =
+  /** Not a child of [scope]: it works on the main thread, which [close] may be holding. */
+  private val lockScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+
+  /** The app lock. Screens are given only what it shows. */
+  internal val appLock =
+      AppLock(
+          LockParts(LockStore(app, lockFiles), pinHasher, biometricGate, clock),
+          lockScope,
+          ::deleteEverything,
+      )
+
+  private val deletion: Deletion =
       Deletion(
           writes,
           // A backup under way is stopped first: it is of what is about to go.
@@ -154,12 +188,22 @@ internal constructor(
               tips::delete,
           ),
           marker = { File(app.noBackupFilesDir, DELETION_MARKER_NAME) },
+          // The lock goes only when nothing that it guards is left.
+          last = appLock::remove,
       )
 
+  /** True when a delete that was cut short could not be finished. */
+  @Volatile private var deleteFailed = false
+
   private val opening =
-      Opening(scope, { deletion.finishCutShort() }) {
-        tips.onOpened()
+      Opening(
+          scope,
+          finish = { deleteFailed = !deletion.finishCutShort() },
+          show = { lockScope.launch { appLock.start(deleteFailed) } },
+      ) {
         reminders.onOpened()
+        // Today's tips are shown, so they are asked for only once the app is open.
+        lockScope.launch { appLock.whenOpen(tips::onOpened) }
       }
 
   init {
@@ -227,6 +271,7 @@ internal constructor(
    * which outlive the app they start.
    */
   internal suspend fun close() {
+    lockScope.cancel()
     scope.cancel()
     scope.coroutineContext.job.join()
     databases.close()

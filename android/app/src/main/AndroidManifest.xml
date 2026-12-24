@@ -8,6 +8,9 @@
     <!-- For the heads-up and the check-ins. Asked for when the user switches one of them on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- For the app lock: Android's own fingerprint or face prompt. Never asked of the user. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <!-- WorkManager asks for these three; the one job here has no use for them. See
          android/CONSTRAINTS.md, "Permissions". -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />

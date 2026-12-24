@@ -5,17 +5,22 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.alinanova.tidalwatch.core.backup.backupFileName
+import dev.alinanova.tidalwatch.core.lock.LockCardState
+import dev.alinanova.tidalwatch.core.lock.WindowSettings
+import dev.alinanova.tidalwatch.di.appLockFactory
 import dev.alinanova.tidalwatch.di.backupFactory
 import dev.alinanova.tidalwatch.di.historyFactory
 import dev.alinanova.tidalwatch.di.homeFactory
@@ -25,6 +30,9 @@ import dev.alinanova.tidalwatch.di.settingsFactory
 import dev.alinanova.tidalwatch.di.shellFactory
 import dev.alinanova.tidalwatch.di.tipsCardFactory
 import dev.alinanova.tidalwatch.di.tipsSettingsFactory
+import dev.alinanova.tidalwatch.lock.FileAnswer
+import dev.alinanova.tidalwatch.lock.HeldForUnlock
+import dev.alinanova.tidalwatch.lock.Phase
 import dev.alinanova.tidalwatch.ui.history.HistoryEvent
 import dev.alinanova.tidalwatch.ui.history.HistoryScreen
 import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
@@ -36,6 +44,8 @@ import dev.alinanova.tidalwatch.ui.home.TipsCardState
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogScreen
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.settings.AppLockCard
+import dev.alinanova.tidalwatch.ui.settings.AppLockViewModel
 import dev.alinanova.tidalwatch.ui.settings.BackupCard
 import dev.alinanova.tidalwatch.ui.settings.BackupState
 import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
@@ -85,17 +95,33 @@ class MainActivity : ComponentActivity() {
     (application as TidalWatchApp).container.backupFactory()
   }
 
+  private val appLockModel: AppLockViewModel by viewModels {
+    (application as TidalWatchApp).container.appLockFactory()
+  }
+
+  private val held: HeldForUnlock by viewModels()
+
+  private val appLock
+    get() = (application as TidalWatchApp).container.appLock
+
+  /** Whether the recent apps view may have a picture. Android has no getter; tests read this. */
+  internal var recentsPicture = true
+    private set
+
   // Android's file screens are registered here and not in a composable: what is on screen can be
-  // replaced while one is open, and an answer to a launcher that is gone is lost.
+  // replaced while one is open, and an answer to a launcher that is gone is lost. An answer is held
+  // until the app is open, and only then used.
   private val createBackup =
       registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
-        backupModel.saveTo(it)
+        held.hold(FileAnswer.SAVE_TO, it, appLock.startedOver)
       }
   private val openBackup =
-      registerForActivityResult(ActivityResultContracts.OpenDocument()) { backupModel.open(it) }
+      registerForActivityResult(ActivityResultContracts.OpenDocument()) {
+        held.hold(FileAnswer.LOAD_FROM, it, appLock.startedOver)
+      }
   private val openBackupFolder =
       registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
-        backupModel.chooseFolder(it)
+        held.hold(FileAnswer.FOLDER, it, appLock.startedOver)
       }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,13 +131,35 @@ class MainActivity : ComponentActivity() {
     // which hands the old intent over once more.
     val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
     if (savedInstanceState == null && !fromRecents) openLogIfAsked(intent)
-    val opened = (application as TidalWatchApp).container.opened
+    apply(appLock.window.value)
     setContent {
       // A delete that was cut short is finished before anything is read, so that nothing deleted is
-      // shown, not even for a moment.
-      val isOpened by opened.collectAsStateWithLifecycle()
-      if (isOpened) App() else AppShell(null, Tab.HOME, {}, 0) {}
+      // shown, not even for a moment. Then the lock is read.
+      val opened by (application as TidalWatchApp).container.opened.collectAsStateWithLifecycle()
+      // Read here and not only in the effect, so that a change draws this anew.
+      val wanted = appLock.window.collectAsStateWithLifecycle().value
+      SideEffect { apply(wanted) }
+      BehindTheLock(opened, appLock) {
+        TakeHeld(held, appLock, shellModel.shell, backupModel, settingsModel)
+        App()
+      }
     }
+  }
+
+  override fun onStart() {
+    // Decided at once, and before anything hears that the app is in front again. When it locks,
+    // what was on screen is thrown away here and now, sheets and their windows with it, so that not
+    // one frame of it is drawn. So too when it is locked already: another instance of this
+    // activity may have locked it, and this one still holds the open app's screens.
+    if (appLock.cameBack() || appLock.phase.value == Phase.LOCKED) composeAnew()
+    apply(appLock.window.value)
+    super.onStart()
+  }
+
+  override fun onStop() {
+    // A turned phone has not left the screen.
+    if (!isChangingConfigurations) appLock.wentAway()
+    super.onStop()
   }
 
   /** A tap on a notification while the app is there. */
@@ -121,10 +169,17 @@ class MainActivity : ComponentActivity() {
     openLogIfAsked(intent)
   }
 
-  // Any app can send an intent here, so nothing but this one flag is read from it. With a lock,
-  // Log opens after unlocking: the lock plan must keep that.
+  // Any app can send an intent here, so nothing but this one flag is read from it. Log opens once
+  // the app is open: after unlocking, when it is locked.
   private fun openLogIfAsked(intent: Intent) {
-    if (intent.getBooleanExtra(EXTRA_OPEN_LOG, false)) shellModel.shell.openLog(LocalDate.now())
+    if (intent.getBooleanExtra(EXTRA_OPEN_LOG, false)) held.openLog(LocalDate.now())
+  }
+
+  private fun apply(settings: WindowSettings) {
+    if (settings.secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    recentsPicture = settings.recentsPicture
+    setRecentsScreenshotEnabled(settings.recentsPicture)
   }
 
   @Composable
@@ -140,6 +195,7 @@ class MainActivity : ComponentActivity() {
     val tipsSettings = tipsSettingsModel.state.collectAsStateWithLifecycle()
     val reminders = remindersModel.state.collectAsStateWithLifecycle()
     val backup = backupModel.state.collectAsStateWithLifecycle()
+    val lockCard = appLockModel.state.collectAsStateWithLifecycle()
     val ready by remember {
       derivedStateOf {
         listOf(home, log, history, settings, tipsCard, tipsSettings, reminders).all {
@@ -160,7 +216,13 @@ class MainActivity : ComponentActivity() {
               SettingsScreen(
                   it,
                   settingsModel::onEvent,
-                  slots = settingsSlots(reminders.value, tipsSettings.value, backup.value),
+                  slots =
+                      settingsSlots(
+                          reminders.value,
+                          tipsSettings.value,
+                          lockCard.value,
+                          backup.value,
+                      ),
               )
             }
       }
@@ -176,6 +238,7 @@ class MainActivity : ComponentActivity() {
   private fun settingsSlots(
       reminders: RemindersState?,
       tips: TipsSettingsState?,
+      lockCard: LockCardState,
       backup: BackupState,
   ): Map<SettingsSlot, @Composable () -> Unit> =
       mapOf(
@@ -189,6 +252,7 @@ class MainActivity : ComponentActivity() {
                   TipsSettingsCard(it, tipsSettingsModel::saveKey, tipsSettingsModel::onEvent)
                 }
               },
+          SettingsSlot.APP_LOCK to { AppLockCard(lockCard, appLockModel::onEvent) },
           SettingsSlot.YOUR_DATA to
               {
                 BackupCard(

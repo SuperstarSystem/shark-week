@@ -1,7 +1,9 @@
 package dev.alinanova.tidalwatch
 
+import android.os.Looper
 import dev.alinanova.tidalwatch.backup.BACKUP_PREFS_FILE_NAME
 import dev.alinanova.tidalwatch.backup.FakeDocumentsProvider
+import dev.alinanova.tidalwatch.core.lock.Tries
 import dev.alinanova.tidalwatch.data.DATABASE_NAME
 import dev.alinanova.tidalwatch.data.RUBBISH
 import dev.alinanova.tidalwatch.data.SET_ASIDE_FOLDER
@@ -13,6 +15,11 @@ import dev.alinanova.tidalwatch.di.DELETION_MARKER_NAME
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
 import dev.alinanova.tidalwatch.keys.KEY_FILE_NAME
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.lock.FakeBiometricGate
+import dev.alinanova.tidalwatch.lock.FakePinHasher
+import dev.alinanova.tidalwatch.lock.LOCK_FILE_NAME
+import dev.alinanova.tidalwatch.lock.LockRecord
+import dev.alinanova.tidalwatch.lock.LockStore
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.HandModelsClient
@@ -23,6 +30,7 @@ import java.io.File
 import java.security.Security
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -37,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /**
  * What belongs to this phone alone is in the no-backup folder, which neither the backup to the
@@ -49,7 +58,14 @@ class PhoneBoundFilesTest {
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
   private val client = HandClient()
   private val container =
-      AppContainer(app, SoftwareSecretKeys(), client, modelsClient = HandModelsClient())
+      AppContainer(
+          app,
+          SoftwareSecretKeys(),
+          client,
+          modelsClient = HandModelsClient(),
+          pinHasher = FakePinHasher(),
+          biometricGate = FakeBiometricGate(),
+      )
 
   @Before
   fun start() {
@@ -64,7 +80,13 @@ class PhoneBoundFilesTest {
   }
 
   private suspend fun until(condition: suspend () -> Boolean) =
-      withTimeout(10.seconds) { while (!condition()) delay(10.milliseconds) }
+      withTimeout(10.seconds) {
+        while (!condition()) {
+          // The lock works on the main thread, which this test holds.
+          shadowOf(Looper.getMainLooper()).idle()
+          delay(10.milliseconds)
+        }
+      }
 
   private fun phoneBound() = app.noBackupFilesDir.list().orEmpty().toSet()
 
@@ -99,6 +121,16 @@ class PhoneBoundFilesTest {
 
     assertTrue("${phoneBound()}", BACKUP_PREFS_FILE_NAME in phoneBound())
     assertTrue(BACKUP_PREFS_FILE_NAME !in backedUp())
+  }
+
+  @Test
+  fun `the lock is kept out of backups`() = runBlocking {
+    val store = LockStore(app, Dispatchers.IO)
+
+    store.write(LockRecord(pin = null, biometric = false, hide = true, tries = Tries()))
+
+    assertTrue("${phoneBound()}", LOCK_FILE_NAME in phoneBound())
+    assertTrue(LOCK_FILE_NAME !in backedUp())
   }
 
   @Test

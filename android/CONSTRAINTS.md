@@ -91,7 +91,7 @@ light sets and the flow shades passes.
 
 1. `:core` uses nothing from `android.*` or `androidx.*`.
 2. `:core` reads no clock and does no I/O. The date and the data are passed in.
-3. A `ui` package never uses `data`, `keys`, `tips`, `remind` or `backup`.
+3. A `ui` package never uses `data`, `keys`, `tips`, `remind`, `backup` or `lock`.
 4. Only the `tips` package uses a network class. `android.net.http`, `android.webkit` and
    `DownloadManager` count as one.
 5. Only the `remind` package uses notification classes.
@@ -189,6 +189,9 @@ manifest asks for fails too.
 `INTERNET` is there for the tips request and the list of models alone. `usesCleartextTraffic` is off, and the client refuses
 any address but `https://api.anthropic.com`.
 
+`USE_BIOMETRIC` is there for the app lock's fingerprint or face, through Android's own prompt. It is a
+normal permission: the user is never asked for it.
+
 WorkManager's own manifest asks for four permissions. `RECEIVE_BOOT_COMPLETED` stays: WorkManager does
 not have Android keep its jobs over a restart of the phone, but schedules them again when told of one.
 The other three are removed in the app's manifest, because the one job here does not use them:
@@ -262,6 +265,33 @@ Tried with the finished app on 23 December 2026, on the emulators for Android 16
   went well.
 - **Without it** Android refused the backup ("Transport rejected package because it wasn't able to
   process it at the time") and nothing came back after installing again.
+
+## The app lock
+
+Seen on 24 December 2026 with the debug build, on the emulators for Android 16 (API 36,
+`tidalwatch-pixel6-api36`) and 17 (API 37, `tidalwatch-pixel10-api37`). Unit tests have no Keystore
+and no biometrics, so this is checked by hand.
+
+- **How:** `adb shell locksettings set-pin <PIN>` gives the emulator a screen lock, and
+  `adb shell locksettings clear --old <PIN>` takes it away. For a fingerprint,
+  `adb shell am start -a android.settings.BIOMETRIC_ENROLL`, then `adb emu finger touch 1` until it is
+  taken; the same command answers a prompt, and another number is a wrong finger. Remove the screen
+  lock afterwards.
+- **Prompt:** it works with a `Mac` as its `CryptoObject`, with strong biometrics alone and with the
+  screen lock as well, asked with the application context. The screen lock is shown inside the
+  prompt's own window, and the app's activity stays in front.
+- **Screen lock removed and set again** with the app closed: a new key, a new prompt, no lockout.
+- **PIN:** five wrong tries, the wait, a restart during it (the whole wait again) and the right PIN
+  went as `DESIGN.md` says. The system log held no PIN.
+- **One PIN check** took 2.9 s on Android 17 and 2.7 s on Android 16, with the computer under heavy
+  load. That says little about a phone: time it on a real Pixel 6.
+- **Recent apps:** with a lock on and "Hide in recent apps" off, the stored card is blank, and the
+  running app still shows live in its card until it is left (`DESIGN.md` section 6). Coming back after
+  66 seconds, recorded: a blank stand-in, then the lock screen, and no frame of the app's content.
+- **TalkBack** (Android 17): the sentences and the number of digits typed are spoken; a countdown as
+  it starts and ends, not in between.
+- **The phone's start count** (`Settings.Global.BOOT_COUNT`) is read in the `backup` package, because
+  rule 9 lets only that package use the content resolver.
 
 ## The tips request
 

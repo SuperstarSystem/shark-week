@@ -32,7 +32,7 @@ The purpose and the rules do not change. They come from `CLAUDE.md` and are the 
 | API key stored as plain text, and included in backup files | Key protected by the phone's key store, never in backups |
 | Backups only when remembered | Automatic backups to a folder of the user's choosing |
 | One 720-line file, no tests | Separate parts, with tests for the logic and the screens |
-| No lock | Optional PIN lock and/or fingerprint/face unlock (Android BiometricPrompt, data key kept in the Android Keystore) |
+| No lock | Optional PIN lock and/or fingerprint/face unlock (Android BiometricPrompt, proven by a key in the Android Keystore): a gate on opening the app, with no data key |
 
 ## 3. Building blocks
 
@@ -115,13 +115,22 @@ writes over it. In it:
 - the colour theme, and whether the tide background is shown
 
 Values bound to one phone (app lock, backup folder, last backup date, the API key) are not in
-this file. They get a store of their own in the plans that add them. The backup folder's is a small
+this file. Each has a store of its own, added by the plan that needs it. The backup folder's is a small
 file in the no-backup folder with the folder's address and name, the day of the last automatic
 backup, a mark of what was last written, the day of a write that has begun and not finished, and the
 first day written since the folder was chosen. A damaged file reads as no folder.
 
-Neither the database nor this file is encrypted yet. The app lock plan decides that with the
-maintainer; the function that builds each one takes what encryption would need.
+Neither the database nor this file has encryption of its own (the maintainer's decision, 23 Dec 2026):
+Android's storage encryption covers the app's files, and the app lock is a gate on opening the app.
+
+### The app lock's store
+
+One plain file, `app-lock`, in the no-backup folder, so it is in no backup and on no other phone. It
+holds the PIN's salt, rounds and keyed hash (never the PIN), the two switches, "Hide in recent apps",
+and the wrong tries with their wait. Each write goes to a second file that is then moved over the
+first. No file means no lock. A file that cannot be read keeps the app locked: the lock screen says
+so, nothing is written over the file, it is read again each time the app comes back, and the way out
+is to start over.
 
 ### The API key
 
@@ -142,6 +151,11 @@ the no-backup folder is there while it runs. If the app is stopped part way, the
 next time the app comes to the front, and the delete is run again before any screen is shown. A delete
 in which a step failed leaves no marker: the question comes back, and the user may decide to keep
 their logs.
+
+The app lock goes last, its file and then its two Keystore keys, and only when every other step
+worked, also when a delete that was cut short is finished at the next start. If a step failed the lock
+stays. From the lock screen the app then stays locked and "Are you sure?" comes again, as it does at
+the next start after a cut-short delete that could not be finished.
 
 ## 5. Prediction (carried over exactly)
 
@@ -194,6 +208,65 @@ New, small additions:
 - **App lock** (optional, off by default): the app's own PIN and/or fingerprint/face unlock (BiometricPrompt), as separate options that can be used alone or together. Changed 22 Dec 2026 from "PIN only" at the user's request.
 - **Hide in recent apps** (optional): the app shows blank in the app switcher and blocks screenshots.
 - **Home-screen widget:** later, not in version 1.
+
+### App lock (built)
+
+- **The PIN** is 4 to 8 digits, typed on the app's own number pad, twice to set it. Kept: a random
+  16-byte salt and a PBKDF2-HMAC-SHA-256 hash of 600,000 rounds (OWASP's count; stored, so it can be
+  raised), which is then keyed with an HMAC key in the Android Keystore. A copy of the file is thus no
+  help in guessing the PIN elsewhere. That key needs neither authentication nor an unlocked phone.
+- **Wrong tries:** 5 bring a wait of 30 seconds, and each further 5 double it, up to 15 minutes. A try
+  is written down before the check, so closing the app gives no free one. There is one count for the
+  lock screen and Settings. The wait is measured with the time since the phone started and its start
+  count, so a changed clock does not shorten it, and after a restart the whole wait starts again. A
+  right PIN, or a proven fingerprint or face, clears the count.
+- **Could not be checked:** a Keystore failure, or a try that cannot be written down, uses no try and
+  says so.
+- **Fingerprint or face:** Android's own prompt, strong biometrics only. The prompt's word is not
+  enough: a Keystore key that needs that authentication for each use has to work. The key also accepts
+  the phone's screen lock, so that a new fingerprint does not make it invalid. The prompt offers the
+  screen lock only when no PIN is set, and then has no "Cancel" button. It opens by itself once each
+  time the locked app is shown.
+- **When a key is gone:**
+  - The phone has no screen lock any more: fingerprint or face is switched off with a sentence. A
+    PIN still applies; with none, "OK" under the sentence opens the app.
+  - The phone has a screen lock but the fingerprint key is invalid or missing: a new key is made and
+    the prompt asked.
+  - Any other failure: the app stays locked.
+  - The PIN's own key is gone: the PIN cannot be checked. The way in is fingerprint or face, if on
+    (Settings then takes it for setting a new PIN), or starting over.
+- **When it locks:** on opening, also after the process was ended, and after more than 1 minute away
+  (or when the phone has restarted in between). Time in a screen the app opened itself counts.
+- **While locked** only the lock screen is there. Tips on opening, a tapped check-in and the answer of
+  a file screen wait for the unlock: tips are not asked for if the app is left first, and the picked
+  file is kept in memory and dropped by "start over". The daily reminder check and automatic backups
+  do not wait.
+- **The lock screen** has the default colour theme: the chosen one is in the settings, which are not
+  read while the app is locked.
+- **Changing** the PIN, or switching it or fingerprint or face off or on, asks for the current PIN or a
+  fingerprint or face first, when a lock is on. Switching fingerprint or face on also shows the prompt,
+  so that the key is known to work. "Hide in recent apps" asks for nothing.
+- **What it does not cover:**
+  - The app removed and installed again, with the phone's own backup on: Android brings the logs back
+    and not the lock, so the app opens without one (from Android's documentation and the code; not
+    tried with a lock on). Open: section 14.
+  - Files the user saved, and automatic backups in the chosen folder: plain JSON that any file
+    manager can open.
+
+### Recent apps and screenshots
+
+- "Hide in recent apps" or a lock: Android keeps no picture of the app for recent apps
+  (`setRecentsScreenshotEnabled`).
+- "Hide in recent apps", the lock screen and a PIN sheet in Settings also block screenshots and
+  recordings (`FLAG_SECURE`). With a lock on and the switch off, the open app can be captured.
+- Seen on Android 16 and 17: opening recent apps straight from the app still shows the running app,
+  live, in its card, until the app is left. That is not a picture, and only blocking captures covers
+  it: with the switch on, a capture or recording shows the card black.
+- The app has no picture-in-picture. In split screen it counts as on the screen for as long as it is
+  visible, so it does not lock beside another app. The card of the pair is blank for the app's half,
+  and the app locks after more than a minute away, as always.
+- With a lock on, the "Select" button of recent apps, which picks text out of a card, does nothing:
+  neither on the live card nor on the stored one.
 
 ### Look and feel (decided: follow Material Design)
 
@@ -459,12 +532,15 @@ Most checking needs no phone, so work can be verified wherever it happens.
 ## 14. Open decisions, in one place
 
 1. Anything the user wants added or dropped while everything is being rebuilt anyway.
-2. App lock: what happens when the PIN is forgotten (start again with empty data, or restore
-   from a backup). Match what the web app does from version 13.
+2. Whether the app should ask for the phone's screen lock when its logs come back from the phone's own
+   backup after a lock had been on (section 6, "What it does not cover"). Proposed: yes, with a mark
+   in the backed-up files that says only that there was a lock.
 
 Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project;
 minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, controlled through Android's own notification settings;
-app lock optional, PIN and/or biometric (changed from PIN only on 22 Dec 2026); optional tips on open, once a day; the name is "Tidal Watch"
+app lock optional, PIN and/or biometric (changed from PIN only on 22 Dec 2026), a gate with no
+encryption of its own; a forgotten PIN cannot be recovered, and the way back is to delete everything
+and start over, then load a backup; optional tips on open, once a day; the name is "Tidal Watch"
 (before any public launch, check app stores for another tracker using the name).
 
 ## 15. Look and feel preferences from the app's user (from the web-app chat, 22 Dec 2026)
@@ -504,3 +580,12 @@ wallpaper-colour proposal in section 6.
   - Forgotten PIN: it cannot be recovered. "Forgot PIN?" explains this and offers "Delete everything and start over" (confirmed twice). The app then opens empty, and the user can load a backup.
   - Backups never contain the lock settings, the API key or saved tips. Loading a backup keeps the phone's current lock.
   - The lock does not encrypt the data, and the app says so.
+  - Android differs: 600,000 rounds, the hash keyed with a key of the phone, and a wait that grows
+    (section 6).
+- Sentences of the lock that its plan did not give, in the app's words (the maintainer may reword
+  them): "Change PIN"; "Enter your current PIN" / "It is asked for before the lock is changed.";
+  "Choose a PIN" / "Type 4 to 8 digits, then tap OK."; "Type it again" / "The same digits once more,
+  then tap OK."; "The app shows blank in recent apps, and screenshots are blocked."; "With the lock
+  on, the app already shows blank in recent apps. This also blocks screenshots."; "The lock could not
+  be read, so the app stays locked."; "You can also open the app with your fingerprint or face and
+  set a new PIN in Settings."; read aloud, "3 digits typed".

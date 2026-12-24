@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.di
 
+import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -13,6 +14,8 @@ import dev.alinanova.tidalwatch.data.DATABASE_NAME
 import dev.alinanova.tidalwatch.data.settingsFile
 import dev.alinanova.tidalwatch.keys.KEY_FILE_NAME
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.lock.FakeBiometricGate
+import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.HandModelsClient
@@ -43,6 +46,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowLog
 
 private val TODAY = LocalDate.parse("2024-03-20")
@@ -58,7 +62,15 @@ class AppContainerTest {
   private val client = HandClient()
 
   // Not the application's own, which opens nothing here: a test has no Android Keystore.
-  private val container = AppContainer(app, secretKeys, client, modelsClient = HandModelsClient())
+  private val container =
+      AppContainer(
+          app,
+          secretKeys,
+          client,
+          modelsClient = HandModelsClient(),
+          pinHasher = FakePinHasher(),
+          biometricGate = FakeBiometricGate(),
+      )
   private val marker = File(app.noBackupFilesDir, DELETION_MARKER_NAME)
   private val tipsFile = File(app.noBackupFilesDir, TIPS_FILE_NAME)
 
@@ -69,7 +81,13 @@ class AppContainerTest {
   }
 
   private suspend fun until(condition: suspend () -> Boolean) =
-      withTimeout(10.seconds) { while (!condition()) delay(10.milliseconds) }
+      withTimeout(10.seconds) {
+        while (!condition()) {
+          // The lock works on the main thread, which this test holds.
+          shadowOf(Looper.getMainLooper()).idle()
+          delay(10.milliseconds)
+        }
+      }
 
   private suspend fun tips(): TipsState = container.tipsState.first()
 
