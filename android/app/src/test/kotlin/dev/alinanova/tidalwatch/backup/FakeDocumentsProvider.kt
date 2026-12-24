@@ -214,8 +214,10 @@ class FakeDocumentsProvider : DocumentsProvider() {
     if (!writing) reads++
     // Robolectric does not truncate by the mode; a real file system does.
     if ('t' in mode) file.writeBytes(ByteArray(0))
+    // Opened before the hook, so that a held call truncates nothing when it is let go at last.
+    val opened = ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
     if (writing) onWrite()
-    return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
+    return opened
   }
 
   override fun createDocument(

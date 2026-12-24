@@ -124,11 +124,17 @@ val NEVER_SHOW_IN_TIPS_SYSTEM: List<String> =
 // Curly and prime marks, the modifier apostrophe, the acute and grave accents, the fullwidth mark.
 private val QUOTE_LOOK_ALIKES =
     Regex("[\\x{2018}\\x{2019}\\x{201B}\\x{2032}\\x{02BC}\\x{00B4}\\x{0060}\\x{FF07}]")
+// The soft hyphen, the zero-width non-joiner and joiner, the word joiner and the byte order mark:
+// invisible, so a word with one inside still reads as the word.
+private val INVISIBLES = Regex("[\\x{00AD}\\x{200C}\\x{200D}\\x{2060}\\x{FEFF}]")
+// The zero-width space is both: it is invisible inside a word, and it is what separates words in
+// Thai, Khmer and Lao. So the text is looked at twice, with it dropped and with it as a space.
+private val ZERO_WIDTH_SPACE = Regex("\\x{200B}")
 private val COMBINING_MARKS = Regex("\\p{M}+")
 private val SPACE_RUNS = Regex("[\\s\\p{Z}]+")
 
 private fun pattern(word: String, wholeWords: Boolean): Regex {
-  val exact = Regex.escape(fold(word))
+  val exact = Regex.escape(fold(word, ""))
   return Regex(if (wholeWords) "(?<![\\p{L}\\p{N}])$exact(?![\\p{L}\\p{N}])" else exact)
 }
 
@@ -136,7 +142,9 @@ private fun pattern(word: String, wholeWords: Boolean): Regex {
  * The words of [language]'s list in [lists] found in [text], in the list's order, each once; empty
  * when it is clean. The language must have a list.
  *
- * Words count in any letter case, after folding accents and look-alike quote marks. Where only
+ * Words count in any letter case, after folding accents and look-alike quote marks and dropping
+ * invisible characters (soft hyphen, zero-width ones). A zero-width space counts both ways, as
+ * nothing and as a space, so that a word split by one is found as one word and as two. Where only
  * whole words count, a word ends at anything that is not a letter or a digit. A phrase matches
  * across any run of spaces or line breaks. Escapes written out in a source file are not decoded
  * here: whoever reads the file does that first.
@@ -147,13 +155,22 @@ fun neverShowHits(
     lists: Map<String, NeverShowList> = NEVER_SHOW,
 ): List<String> {
   val list = lists.getValue(language)
-  val folded = fold(text)
-  return list.words.filter { pattern(it, list.wholeWords).containsMatchIn(folded) }
+  val foldings = listOf(fold(text, ""), fold(text, " "))
+  return list.words.filter { word ->
+    val pattern = pattern(word, list.wholeWords)
+    foldings.any { pattern.containsMatchIn(it) }
+  }
 }
 
 // Quote marks come first: decomposing turns an acute accent standing alone into a space.
-private fun fold(text: String): String =
-    Normalizer.normalize(text.replace(QUOTE_LOOK_ALIKES, "'"), Normalizer.Form.NFKD)
+private fun fold(text: String, zeroWidthSpace: String): String =
+    Normalizer.normalize(
+            text
+                .replace(INVISIBLES, "")
+                .replace(ZERO_WIDTH_SPACE, zeroWidthSpace)
+                .replace(QUOTE_LOOK_ALIKES, "'"),
+            Normalizer.Form.NFKD,
+        )
         .replace(COMBINING_MARKS, "")
         .lowercase()
         .replace(SPACE_RUNS, " ")

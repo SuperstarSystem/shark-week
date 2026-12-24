@@ -42,6 +42,7 @@ private val REFUSALS =
 @RunWith(RobolectricTestRunner::class)
 class BackupViewModelTest {
   private val saves = mutableListOf<Uri>()
+  private val dropped = mutableListOf<Uri>()
   private val looks = mutableListOf<Uri>()
   private val loads = mutableListOf<BackupLooked.Holds>()
 
@@ -89,6 +90,7 @@ class BackupViewModelTest {
             loaded.await()
           },
           folder,
+          { dropped += it },
       )
 
   private val BackupViewModel.shown
@@ -106,6 +108,42 @@ class BackupViewModelTest {
     saved = CompletableDeferred(false)
     model.saveTo(DOCUMENT)
     assertEquals(BackupState(sentence = BackupSentence.SaveFailed), model.shown)
+  }
+
+  @Test
+  fun `a place that is not used says the app locked, and its file is dropped`() {
+    val model = model()
+
+    model.saveTo(DOCUMENT, locked = true)
+
+    assertEquals(BackupState(sentence = BackupSentence.LockedBeforeSaving), model.shown)
+    assertEquals(listOf(DOCUMENT), dropped)
+    assertEquals(emptyList<Uri>(), saves)
+  }
+
+  @Test
+  fun `that sentence stays when the card is drawn anew, and goes with the next save`() {
+    val model = model()
+    model.saveTo(DOCUMENT, locked = true)
+
+    model.onEvent(BackupEvent.Arrived)
+    assertEquals(BackupSentence.LockedBeforeSaving, model.shown.sentence)
+
+    model.saveTo(DOCUMENT)
+    assertEquals(BackupSentence.Saved, model.shown.sentence)
+    model.onEvent(BackupEvent.Arrived)
+    assertEquals(null, model.shown.sentence)
+  }
+
+  @Test
+  fun `a place that is not used is dropped even while a question waits, and says nothing`() {
+    val model = model()
+    model.open(DOCUMENT)
+
+    model.saveTo(DOCUMENT, locked = true)
+
+    assertEquals(listOf(DOCUMENT), dropped)
+    assertEquals(BackupState(looked = HOLDS), model.shown)
   }
 
   @Test
@@ -315,6 +353,7 @@ class BackupViewModelTest {
               }
             },
             folder,
+            {},
         )
     val store = ViewModelStore().apply { put("backup", model) }
     model.open(DOCUMENT)

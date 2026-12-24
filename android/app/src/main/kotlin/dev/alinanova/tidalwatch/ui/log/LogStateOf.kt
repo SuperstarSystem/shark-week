@@ -16,6 +16,7 @@ internal fun logState(
     days: ShownDays,
     typed: Note?,
     asked: String?,
+    resets: Int = 0,
 ): LogState {
   val log = history.logs[days.shown]
   val draft = typed?.takeIf { it.day == days.shown }
@@ -27,6 +28,7 @@ internal fun logState(
       selected = log?.symptoms.orEmpty().toSet(),
       note = draft?.text ?: log?.note.orEmpty(),
       noteUnkept = draft?.unkept == true,
+      noteResets = resets,
       question = asked?.let { startedQuestion(history, LocalDate.parse(it)) },
   )
 }

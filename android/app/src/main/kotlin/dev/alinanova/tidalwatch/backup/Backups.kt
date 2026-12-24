@@ -51,6 +51,12 @@ internal class Backups(
     return files.write(document, text)
   }
 
+  /**
+   * A place to save that was picked but is not going to be used: its file is removed if it is still
+   * empty, as the phone's file screen made it, and left if it holds anything.
+   */
+  suspend fun dropPlace(document: Uri) = files.removeEmpty(document)
+
   /** The app left the screen: writes today's automatic backup if one is due. */
   fun automatic(): Job = automatic.run()
 

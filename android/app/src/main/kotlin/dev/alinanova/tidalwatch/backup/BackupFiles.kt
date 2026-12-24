@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -23,6 +25,18 @@ internal sealed interface DocumentRead {
 
   data object Unreadable : DocumentRead
 }
+
+/**
+ * Marks work whose caller stopped waiting for it, as a provider did not answer. When the provider
+ * does, that work must not tidy up: the run that took its place may be using the same files.
+ */
+internal class GivenUp : AbstractCoroutineContextElement(Key) {
+  @Volatile var yes = false
+
+  companion object Key : CoroutineContext.Key<GivenUp>
+}
+
+internal suspend fun givenUp(): Boolean = coroutineContext[GivenUp]?.yes == true
 
 /** A document in a folder, under the name the provider has for it. */
 internal data class FolderDocument(val document: Uri, val name: String)
@@ -63,7 +77,9 @@ internal class BackupFiles(context: Context, private val io: CoroutineContext) {
         }
       }
     } catch (cancelled: CancellationException) {
-      before?.let { withContext(NonCancellable + io) { resolver.putBack(document, it) } }
+      if (!givenUp()) {
+        before?.let { withContext(NonCancellable + io) { resolver.putBack(document, it) } }
+      }
       throw cancelled
     }
   }
@@ -90,7 +106,7 @@ internal class BackupFiles(context: Context, private val io: CoroutineContext) {
         }
       }
     } catch (cancelled: CancellationException) {
-      made?.let { withContext(NonCancellable + io) { resolver.remove(it) } }
+      if (!givenUp()) made?.let { withContext(NonCancellable + io) { resolver.remove(it) } }
       throw cancelled
     }
   }

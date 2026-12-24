@@ -9,8 +9,10 @@ import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.core.tips.TipsState
 import dev.alinanova.tidalwatch.ui.common.Failures
 import dev.alinanova.tidalwatch.ui.common.Writes
+import dev.alinanova.tidalwatch.ui.common.tellingUnread
 import java.io.IOException
 import java.time.LocalDate
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -35,7 +37,12 @@ internal class BreakableSettings(private val inner: FakeSettingsRepository) :
     SettingsRepository by inner {
   var broken = false
 
+  /** How often the settings were read, counting the reads that failed. */
+  var reads = 0
+    private set
+
   override val settings = flow {
+    reads++
     if (broken) throw IOException("made up")
     emit(inner.settings.first())
   }
@@ -57,10 +64,14 @@ internal class TipsBench(private val test: TestScope) {
   private val stores = TipsStores(keys, keys, store, logs, settings)
   val tips = Tips(client, stores, day, writes, scope)
   val modelsClient = HandModelsClient()
-  val list = ModelList(modelsClient, stores, writes, scope)
+  val list =
+      ModelList(modelsClient, stores, settings.tellingUnread(failures, writes.done), writes, scope)
 
   /** Runs everything that can run until only answers are waited for. */
   fun settle() = test.advanceUntilIdle()
+
+  /** Lets [by] of the test's time pass, for what would be done again and again. */
+  fun pass(by: Duration) = test.testScheduler.advanceTimeBy(by)
 
   suspend fun withKey(tipsOnOpen: Boolean = false): TipsBench {
     keys.save(MARKER_KEY)

@@ -61,6 +61,7 @@ import dev.alinanova.tidalwatch.ui.settings.TipsSettingsCard
 import dev.alinanova.tidalwatch.ui.settings.TipsSettingsState
 import dev.alinanova.tidalwatch.ui.settings.TipsSettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.AppShell
+import dev.alinanova.tidalwatch.ui.shell.LogsUnread
 import dev.alinanova.tidalwatch.ui.shell.ShellNotice
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
 import dev.alinanova.tidalwatch.ui.shell.Tab
@@ -207,11 +208,13 @@ class MainActivity : ComponentActivity() {
     val reminders = remindersModel.state.collectAsStateWithLifecycle()
     val backup = backupModel.state.collectAsStateWithLifecycle()
     val lockCard = appLockModel.state.collectAsStateWithLifecycle()
+    // While the logs cannot be read their screens have nothing to show, and the tabs are shown all
+    // the same, so that Settings can be reached: "Load a backup" and "Delete everything" mend it.
+    val unread by failures.unread.collectAsStateWithLifecycle(false)
     val ready by remember {
       derivedStateOf {
-        listOf(home, log, history, settings, tipsCard, tipsSettings, reminders).all {
-          it.value != null
-        }
+        listOf(settings, tipsCard, tipsSettings, reminders).all { it.value != null } &&
+            (unread || listOf(home, log, history).all { it.value != null })
       }
     }
     val tab by shellModel.shell.tab.collectAsStateWithLifecycle()
@@ -227,8 +230,12 @@ class MainActivity : ComponentActivity() {
       when (shown) {
         Tab.HOME ->
             home.value?.let { HomeScreen(it, ::onHomeEvent, tips = { HomeTips(tipsCard.value) }) }
-        Tab.LOG -> log.value?.let { LogScreen(it, logModel::onEvent, logModel::noteOnScreen) }
-        Tab.HISTORY -> history.value?.let { HistoryScreen(it, ::onHistoryEvent) }
+                ?: LogsUnread(unread)
+        Tab.LOG ->
+            log.value?.let { LogScreen(it, logModel::onEvent, logModel::noteOnScreen) }
+                ?: LogsUnread(unread)
+        Tab.HISTORY ->
+            history.value?.let { HistoryScreen(it, ::onHistoryEvent) } ?: LogsUnread(unread)
         Tab.SETTINGS ->
             settings.value?.let {
               SettingsScreen(

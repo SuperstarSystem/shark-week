@@ -35,6 +35,8 @@ class ShellScreenshotTest(private val shot: Shot) {
       val level: Double? = null,
       /** With a failure to say. */
       val failure: Failure? = null,
+      /** With the sentence of logs that cannot be read where a screen of them would be. */
+      val logsUnread: Boolean = false,
   ) {
     override fun toString() =
         "shell-" +
@@ -42,7 +44,8 @@ class ShellScreenshotTest(private val shot: Shot) {
             (if (dark) "-dark" else "-light") +
             (if (narrowLargeFont) "-narrow-large-font" else "") +
             (level?.let { "-tide-${(it * 100).toInt()}" } ?: "") +
-            (failure?.let { "-${it.name.lowercase()}-failed" } ?: "")
+            (failure?.let { "-${it.name.lowercase().replace('_', '-')}-failed" } ?: "") +
+            (if (logsUnread) "-logs-unread" else "")
   }
 
   @get:Rule(order = 0) val fontSize = fontSizeRule { shot.narrowLargeFont }
@@ -69,7 +72,9 @@ class ShellScreenshotTest(private val shot: Shot) {
           {},
           splashes = 0,
           notice = ShellNotice(shot.failure) {},
-      ) {}
+      ) {
+        LogsUnread(shot.logsUnread)
+      }
     }
 
     compose.captureGuarded("$shot.png")
@@ -110,6 +115,9 @@ class ShellScreenshotTest(private val shot: Shot) {
             Shot(ThemeName.CLASSIC, dark = false, failure = Failure.SAVE),
             Shot(ThemeName.CLASSIC, dark = true, failure = Failure.READ),
             Shot(ThemeName.CLASSIC, dark = false, narrowLargeFont = true, failure = Failure.SAVE),
+            Shot(ThemeName.CLASSIC, dark = false, logsUnread = true),
+            Shot(ThemeName.CLASSIC, dark = true, narrowLargeFont = true, logsUnread = true),
+            Shot(ThemeName.CLASSIC, dark = false, failure = Failure.SETTINGS_READ),
         ) + LEVELS.map { Shot(ThemeName.CLASSIC, dark = false, level = it) }
   }
 }

@@ -92,7 +92,7 @@ class DirectionActivityTest {
     compose.onAllNodes(tabs)[1].performClick()
     text(R.string.log_day).performClick()
     assertEquals(listOf(direction), directions(isDialog()))
-    compose.onNode(hasText(app.getString(android.R.string.cancel))).performClick()
+    text(R.string.button_cancel).performClick()
 
     compose.onAllNodes(tabs)[3].performClick()
     text(R.string.settings_heads_up_days).performScrollTo().performClick()

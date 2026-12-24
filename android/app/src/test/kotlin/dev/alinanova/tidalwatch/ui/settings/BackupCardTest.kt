@@ -49,6 +49,14 @@ class BackupCardTest {
   }
 
   @Test
+  fun `a place that was not used says the app locked`() {
+    show(BackupState(sentence = BackupSentence.LockedBeforeSaving))
+
+    text("The app locked before the backup was saved. Save it again.").assertExists()
+    text("Save a backup").assertIsEnabled()
+  }
+
+  @Test
   fun `the buttons wait while something is under way`() {
     show(BackupState(busy = true))
 

@@ -1,28 +1,21 @@
-# Tools for the Android build. Versions are exact and were looked up on 22 Dec 2026 (jdk21 on
-# 23 Dec 2026):
-# Android Gradle Plugin 9.5.3 (current stable) asks for JDK 17 and Gradle 9.6.0 or newer.
+# Tools for the Android build. Versions are exact and were looked up on 22 Dec 2026 (the JDK on
+# 24 Dec 2026):
+# Android Gradle Plugin 9.5.3 (current stable) asks for JDK 17 or newer and Gradle 9.6.0 or newer.
 [tools]
-java = "temurin-17.0.21.1+2"   # the JDK that AGP 9.5 names as its minimum and default
-# Only runs :app's unit tests: Robolectric needs JDK 21 for Android 36.
-jdk21 = "temurin-21.0.13.1+2.0.LTS"
+# One JDK for Gradle and the tests: Robolectric needs 21 for Android 36. The code is still compiled
+# for Java 17 (jvmTarget in the build files).
+java = "temurin-21.0.13.1+2.0.LTS"
 node = "26.13.0"               # LTS; only for the golden test data script (HANDOFF.md section 7)
 actionlint = "1.7.12"          # checks the GitHub workflows
 gitleaks = "8.30.1"            # looks for secrets in the committed history
-
-# A second name for mise's own java. Two versions under "java" would make tools.java a list, which the
-# [env] block of a mise.toml in a parent folder (a checkout above a git worktree) cannot read.
-[tool_alias]
-jdk21 = "core:java"
 
 [env]
 # The Android SDK is not managed by mise: it is the machine's shared one.
 # A value that is already set (as on GitHub's runner) is kept.
 ANDROID_HOME = "{% if env.ANDROID_HOME %}{{ env.ANDROID_HOME }}{% else %}{{ env.HOME }}/Android/Sdk{% endif %}"
 
-# Gradle must start on JDK 17 (java above), even where another JAVA_HOME is set.
+# Gradle must start on this JDK, even where another JAVA_HOME is set.
 JAVA_HOME = { value = "{{ tools.java.path }}", tools = true }
-# Where Gradle looks for the JDK 21 of the unit tests (android/gradle.properties names this).
-TIDALWATCH_JDK21 = { value = "{{ tools.jdk21.path }}", tools = true }
 
 [tasks.golden]
 description = "Write the golden test data by running the web app's own code"
@@ -81,6 +74,31 @@ run = "./gradlew spotlessApply"
 description = "Rewrite the release dependency list; only for a change that means to alter it"
 dir = "{{config_root}}/android"
 run = "./gradlew dependencyGuardBaseline"
+
+[tasks.verification]
+description = "Rewrite the checksums of every library, plugin and tool the build downloads; only for a change that means to alter them"
+dir = "{{config_root}}/android"
+# Gradle only checks the checksum of a file it downloads. This starts from an empty Gradle home, so that
+# every file is downloaded and so recorded, whatever is cached on this machine, and it runs every
+# task that the checks and the workflows run. It deletes the old file first: the new one then holds
+# only what the build uses now. The first task that fails stops it, and the old file is put back, so a
+# failed run never leaves a partial file. Needs the network and takes several minutes.
+run = [
+  '''
+  file=gradle/verification-metadata.xml
+  home="$(mktemp -d)"
+  old="$(mktemp)"
+  trap 'rm -rf "$home" "$old"' EXIT
+  cp "$file" "$old"
+  rm -f "$file"
+  if ! GRADLE_USER_HOME="$home" ./gradlew --write-verification-metadata sha256 --no-build-cache --no-configuration-cache --rerun-tasks \
+    spotlessCheck check :app:assembleDebug :app:assemblePreview :app:assembleRelease :app:checkReleaseVersion dependencyGuardBaseline; then
+    cp "$old" "$file"
+    echo "verification: the build failed; $file is as it was." >&2
+    exit 1
+  fi
+  ''',
+]
 
 [tasks.build]
 description = "Build the debug app"

@@ -21,6 +21,9 @@ sealed interface BackupSentence {
 
   data object SaveFailed : BackupSentence
 
+  /** The place picked for a save was not used, as the app locked before the file was written. */
+  data object LockedBeforeSaving : BackupSentence
+
   /** How a load ended, with what the file's reader left out. */
   data class Loaded(val how: BackupLoaded, val notes: List<BackupNote>) : BackupSentence
 }
@@ -71,6 +74,7 @@ class BackupViewModel(
     private val look: suspend (Uri) -> BackupLooked,
     private val load: suspend (BackupLooked.Holds) -> BackupLoaded,
     private val folder: FolderActions,
+    private val dropPlace: suspend (Uri) -> Unit,
 ) : ViewModel() {
   private val shown = MutableStateFlow(BackupState())
   val state: StateFlow<BackupState> = shown.asStateFlow()
@@ -82,13 +86,28 @@ class BackupViewModel(
     }
   }
 
-  /** The answer of "create document": null when it was closed without one. */
-  fun saveTo(document: Uri?) {
-    if (document == null || !free()) return
-    work {
-      BackupState(
-          sentence = if (save(document)) BackupSentence.Saved else BackupSentence.SaveFailed
-      )
+  /**
+   * The answer of "create document": null when it was closed without one. A place that is [locked]
+   * out, as the app locked after it was picked, is not written to: its empty file is removed and
+   * the card says that nothing was saved.
+   */
+  fun saveTo(document: Uri?, locked: Boolean = false) {
+    when {
+      document == null -> Unit
+      !locked ->
+          if (free()) {
+            work {
+              BackupState(
+                  sentence = if (save(document)) BackupSentence.Saved else BackupSentence.SaveFailed
+              )
+            }
+          }
+      free() ->
+          work {
+            dropPlace(document)
+            BackupState(sentence = BackupSentence.LockedBeforeSaving)
+          }
+      else -> viewModelScope.launch { dropPlace(document) }
     }
   }
 
@@ -122,7 +141,14 @@ class BackupViewModel(
   fun onEvent(event: BackupEvent) {
     when (event) {
       BackupEvent.Arrived -> {
-        shown.update { it.copy(sentence = null, folderRefused = false) }
+        // What the lock kept from being saved is said until the next thing is done: the card may
+        // be drawn anew only after the answer came.
+        shown.update {
+          it.copy(
+              sentence = it.sentence.takeIf { s -> s == BackupSentence.LockedBeforeSaving },
+              folderRefused = false,
+          )
+        }
         viewModelScope.launch { folder.look() }
       }
       BackupEvent.TurnOffTapped ->

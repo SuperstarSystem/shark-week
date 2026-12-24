@@ -132,6 +132,9 @@ loop, and the error is never written anywhere.
   It belongs to the day: another day does not show it. Typing on another day lets the unkept text
   go, and so does the process ending; the day then shows what is stored. "Delete everything" and a
   backup that has replaced the logs let it go too, kept or not: it was of the logs that are gone.
+  What was typed and not yet saved goes the same way, and the note field, focused or not, takes
+  the stored text then (the loaded note, or none after "Delete everything"); typing on starts from
+  it, not from the old text, which would be written over the note just loaded.
   When the save fails and that line is not in sight, because the keyboard or the edge of the screen
   covers it, Log has been left, the field shows another day or the screen is gone, the sentence is
   said in the snackbar instead, never both, by the rules below. The snackbar says it once while the
@@ -141,8 +144,16 @@ loop, and the error is never written anywhere.
   has then gone with it.
 - **A read of the logs:** "Your logs could not be read just now." A tap that was saved and then
   could not be read back says this, not the one above. The screens go on showing what they had, and
-  read again after the next save and when they are next opened. Before there is anything to show,
-  the sentence is over the empty background.
+  read again after the next save and when they are next opened. **While there is nothing to show**
+  (the logs have not been read since the app started, as with a note too big for one read of the
+  database), the tabs are shown all the same, and Home, Log and History each show the sentence
+  where their content would be, for as long as the read fails, not only for a few seconds as a
+  snackbar (the sentence is not also said as a snackbar then: it would be twice on one screen).
+  Settings opens as usual, so that "Load a backup" or "Delete everything" can mend it.
+  Both are saves, and a save makes the logs be read again: the content then takes the sentence's
+  place at once, with no restart. Opening the app again with the same damage gives the same
+  screens and the sentence again, never an empty screen. The tide behind them is the one of an
+  empty history until the logs have been read.
 - **A damaged database that cannot be moved** is as before: the screens wait and try again, with no
   sentence.
 - **One sentence at a time,** the newest. While a sheet or a dialog is in front, the snackbar would
@@ -155,7 +166,8 @@ loop, and the error is never written anywhere.
 ### Settings (DataStore)
 
 The settings that go in a backup are one JSON file, in the shape of the backup's `settings`
-object, and each change is one atomic step. A damaged file falls back to the defaults, and a reset
+object, and each change is one atomic step. A file that cannot be read (as opposed to a damaged
+one, below) is not replaced: see "A read of the settings" below. A damaged file falls back to the defaults, and a reset
 writes over it. In it:
 
 - heads-up days (1 to 7, default 3), reminders on/off, the guessed start last reminded about
@@ -169,6 +181,22 @@ this file. Each has a store of its own, added by the plan that needs it. The bac
 file in the no-backup folder with the folder's address and name, the day of the last automatic
 backup, a mark of what was last written, the day of a write that has begun and not finished, and the
 first day written since the folder was chosen. A damaged file reads as no folder.
+
+**A read of the settings.** A file that cannot be read from the disk (an I/O error, not a damaged
+file) is never read as the defaults and written back: the store writes nothing over it, so every
+change of a setting fails and says the sentence for a save, until a read works. The screens meanwhile
+show the usual settings and say once, in a snackbar, "Your settings could not be read just now."
+(also when the small file of the automatic backups' folder cannot be read: the card then reads as
+off, and is looked at again every second). The settings are read again after the next save and when a
+screen next starts to watch them; nothing tries in a loop. Only the screens are given the defaults:
+the automatic backup, the reminders' check and the tips request read the settings themselves and
+fail rather than work from defaults, so a backup is never written with them in place of the user's.
+
+**The lock and "Hide in recent apps" are not in this file** but in the lock's own (next section), so
+a settings file that cannot be read never touches them: a lock that was on stays on, the app stays
+locked, and "Hide in recent apps" stays as it was, also at a cold start with nothing yet read from
+the settings. A failed read never unlocks or shows the app in recent apps; the lock's own unreadable
+file keeps the app locked, as below.
 
 Neither the database nor this file has encryption of its own (the maintainer's decision, 23 Dec 2026):
 Android's storage encryption covers the app's files, and the app lock is a gate on opening the app.
@@ -314,10 +342,13 @@ New, small additions:
 - **When it locks:** on opening, also after the process was ended, and after more than 1 minute away
   (or when the phone has restarted in between). Time in a screen the app opened itself counts.
 - **While locked** only the lock screen is there. Tips on opening, a tapped check-in and the answer of
-  a file screen wait for the unlock: tips are not asked for if the app is left first, and the picked
+  a file screen wait for the unlock: tips are not asked for if the app is left first (a stay under 700 ms, which Android does not report as leaving, does not count), and the picked
   file is kept in memory and dropped by "start over". A place to save to or a folder for automatic
   backups is also dropped if the app has locked since its file screen was opened, as it would be used
-  without a question, whoever picked it; the empty file the phone made to save into stays. A backup
+  without a question, whoever picked it. After the unlock the backup card says "The app locked before
+  the backup was saved. Save it again." (until the next thing is done in the card, also if the card
+  is only drawn after the answer came), and the file the phone made to save into is removed if it is
+  still empty, and left if it holds anything. A backup
   to load is kept, as loading asks first. The daily reminder check and automatic backups
   do not wait.
 - **The lock screen** has the default colour theme: the chosen one is in the settings, which are not
@@ -433,6 +464,16 @@ the words, its never-show list and a run of the checks, with no change to the co
   shipped shows English, laid out left to right.
 - **Dates, digits and the first day of the week** come from the phone's language and region. An app
   language with no region takes the phone's.
+- **The date picker's words (decided 24 Dec 2026).** Its title, OK and Cancel are the app's own
+  strings (`date_picker_title`, `button_ok`, `button_cancel`), not Android's or Material's, so they
+  are in the words' language with the rest of the sheet. The dates in it stay in the phone's locale,
+  as above. What Material draws inside the picker by itself (the text input mode and its errors, the
+  empty headline, descriptions read by a screen reader) still follows the phone's language. The
+  headline (the long date) stays Material's. In English at the largest font on a 360dp screen the
+  widest date ("Mar 28, 2024") fits with room to spare. In the accented made-up language it is cut
+  before the year, because that language's own month names carry padding words no real month has;
+  that is not a reason to change the headline. A phone language with a much longer date may clip it
+  at the largest font; that is accepted.
 - **Never-show words, per language.** A language with no list of its own fails the build. Each folder
   is read with its own list and with the English one.
 - **Proof without a translation.** The debug build has Android's two made-up languages: accented,
@@ -590,6 +631,13 @@ the words, its never-show list and a run of the checks, with no change to the co
     no new permission. Today's file is used again if it is there. A write that fails or is cut short
     records nothing and is tried the next time; a half file left by the end of the process is removed
     before it can count among the 5.
+  - **A folder that never answers:** a call to a folder's provider cannot be stopped, so a run that
+    has not ended after 2 minutes is given up, and the next time the app leaves the screen starts
+    a new one instead of waiting for the process to end. The old call may still return later; its
+    work is then cancelled, and it records nothing, removes nothing and puts nothing back, as the
+    new run may be using the same files. If the provider then still completes the old write, that
+    file may briefly hold the older copy of the same day; the next change writes it again. Saving
+    by hand never waited on this.
   - **Before the folder is forgotten** ("Delete everything", "Turn off", another folder) that half
     file is looked for too, as its day is forgotten with the folder. Only the file of the day whose
     write did not finish is removed, and only if it is clearly not a whole backup. The app waits a
@@ -605,6 +653,8 @@ the words, its never-show list and a run of the checks, with no change to the co
     notification and no dialog.
   - **Folder refused:** when the permission for a picked folder cannot be kept, or the provider
     gives it no name, the choice before stays and the card says so.
+  - **"Turn off" that cannot be kept** (the small file cannot be written) leaves the folder chosen,
+    and says the sentence for a save that failed, like any other save.
 - **Manual:** "Save a backup" and "Load a backup" as today. A file chosen to be replaced whose
   contents cannot be read is not written to, unless the provider says it is empty.
 - **What loading does:** it replaces the logs, then the settings, as one step in the queue of
@@ -691,6 +741,11 @@ the words, its never-show list and a run of the checks, with no change to the co
     `android/INSTALLING.md`. Sessions prepare the release; the maintainer releases. That sessions never
     merge it, push to `release` or a tag, or touch the secrets is a rule in `CLAUDE.md`, which GitHub
     does not enforce.
+- **One JDK, and checksums (24 Dec 2026):** Gradle and every test run on Temurin 21, the one version
+  that `mise.toml` installs (Robolectric needs 21 for Android 36); the code is still compiled for Java
+  17. `android/gradle/verification-metadata.xml` holds the SHA-256 of every file Gradle downloads,
+  plugins and test libraries included, and `mise run verification` rewrites it
+  (`android/CONSTRAINTS.md`, "Dependencies").
 - The user's phone gets it through Obtainium (an app that installs and updates straight from
   GitHub releases), or by downloading the APK.
 - **Signing key:** it exists (made on 24 Dec 2026): RSA 4096, valid until 2054. The maintainer owns it

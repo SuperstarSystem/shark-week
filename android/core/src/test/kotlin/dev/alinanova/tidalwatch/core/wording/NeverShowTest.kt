@@ -98,6 +98,25 @@ class NeverShowTest {
   }
 
   @Test
+  fun findsAWordWithAnInvisibleCharacterInsideIt() {
+    // A soft hyphen, and the zero-width space, non-joiner, joiner, word joiner and byte order mark.
+    val invisible = listOf(0x00AD, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF).map { Char(it) }
+    for (mark in invisible) {
+      assertEachWordFound { it.substring(0, 2) + mark + it.substring(2) }
+      assertEachWordFound { it.replace(" ", "$mark $mark") }
+    }
+  }
+
+  @Test
+  fun findsAWordSeparatedByAZeroWidthSpaceFromTheOnesAroundIt() {
+    // In Thai, Khmer and Lao it is what separates words, so a whole word still stands alone.
+    val space = Char(0x200B)
+    assertEachWordFound { "x$space$it" }
+    assertEachWordFound { "$it${space}x" }
+    assertEachWordFound { "x$space$it${space}x" }
+  }
+
+  @Test
   fun findsAPhraseSplitOverSpacesAndLineBreaks() {
     val phrases = WORDS.filter { ' ' in it }
     assertTrue(phrases.isNotEmpty())

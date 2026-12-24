@@ -6,6 +6,7 @@ import dev.alinanova.tidalwatch.core.repo.FakeLogRepository
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -47,6 +48,17 @@ class TellingUnreadTest {
   }
 
   @Test
+  fun `logs that were never read say it by the sentence in place, not as well as a snackbar`() =
+      runTest {
+        logs.broken.value = true
+        watch()
+
+        assertNull(failures.waiting.value)
+        assertEquals(true, failures.unread.first())
+        assertEquals(emptyList<History>(), seen)
+      }
+
+  @Test
   fun `it is read again after the next save, and a later failure is said again`() = runTest {
     watch()
     logs.broken.value = true
@@ -61,5 +73,46 @@ class TellingUnreadTest {
 
     logs.broken.value = true
     assertEquals(Failure.READ, failures.waiting.value)
+  }
+
+  @Test
+  fun `the logs are unread for as long as the read fails, and not once it works again`() = runTest {
+    val states = mutableListOf<Boolean>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      failures.unread.collect { states += it }
+    }
+    watch()
+    assertEquals(listOf(false), states)
+
+    logs.broken.value = true
+    // Said and gone, yet still unread.
+    failures.said(Failure.READ)
+    assertEquals(listOf(false, true), states)
+
+    logs.broken.value = false
+    saves.value++
+    assertEquals(listOf(false, true, false), states)
+  }
+
+  @Test
+  fun `a screen that stops watching leaves the logs read`() = runTest {
+    val watching = watch()
+    logs.broken.value = true
+    assertEquals(true, failures.unread.first())
+
+    watching.cancel()
+
+    assertEquals(false, failures.unread.first())
+  }
+
+  @Test
+  fun `several screens that cannot read the logs are one unread, until all read again`() = runTest {
+    val first = watch()
+    watch()
+    logs.broken.value = true
+    assertEquals(true, failures.unread.first())
+
+    first.cancel()
+    assertEquals(true, failures.unread.first())
   }
 }

@@ -90,6 +90,10 @@ class BackupScreenshotTest(private val shot: Shot) {
             Shot("settings-card-backup", BackupState()),
             Shot("settings-card-backup-classic-dark", BackupState(), dark = true),
             Shot("settings-card-backup-loaded-notes", BackupState(sentence = LOADED_WITH_NOTES)),
+            Shot(
+                "settings-card-backup-locked-before-saving",
+                BackupState(sentence = BackupSentence.LockedBeforeSaving),
+            ),
             Shot("settings-card-backup-on", BackupState(automatic = ON)),
             Shot("settings-card-backup-on-classic-dark", BackupState(automatic = ON), dark = true),
             Shot(

@@ -10,7 +10,8 @@ import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
 import dev.alinanova.tidalwatch.ui.common.Writes
 import java.io.File
 import java.time.LocalDate
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,9 +28,10 @@ internal fun auto(after: Long = 0) = autoBackupFileName(FIRST_DAY.plusDays(after
 
 /**
  * The automatic backups over made-up stores in memory, a real [BackupPrefs] and the fake provider,
- * with a date that the test sets.
+ * with a date that the test sets. [cleanUpWait] is long, so that a slow machine is not taken for a
+ * provider that never answers; a test about the wait itself gives a short one.
  */
-internal class AutomaticBench {
+internal class AutomaticBench(cleanUpWait: Duration = 30.seconds) {
   val context: Context = RuntimeEnvironment.getApplication()
   val provider = FakeDocumentsProvider.install()
   val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -40,6 +42,9 @@ internal class AutomaticBench {
   val prefs = BackupPrefs(context, scope)
   val prefsFile = File(context.noBackupFilesDir, BACKUP_PREFS_FILE_NAME)
   var allowed = true
+
+  /** How often the card said that the store cannot be read. */
+  var unreadSaid = 0
 
   /** What [allowed] becomes once it has been asked this often; -1 for never. */
   var holdsAfter = -1
@@ -53,7 +58,9 @@ internal class AutomaticBench {
           day,
           scope,
           mayRun = { allowed && asked++ != holdsAfter },
-          cleanUpWait = 200.milliseconds,
+          cleanUpWait = cleanUpWait,
+          runLimit = 1.seconds,
+          unread = { unreadSaid++ },
       )
 
   /** Something new to back up: a logged day of its own for [note]. */

@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
   alias(libs.plugins.android.lint)
   alias(libs.plugins.dependency.analysis)
@@ -9,8 +11,21 @@ plugins {
   `java-test-fixtures`
 }
 
+// Gradle runs on JDK 21; the code is still compiled for Java 17.
+java {
+  sourceCompatibility = JavaVersion.VERSION_17
+  targetCompatibility = JavaVersion.VERSION_17
+}
+
+// :core has no toolchain, so it is compiled with JDK 21: these keep it to the Java 17 API, which is
+// what the phones have, and make a newer call fail to compile instead of at run time.
+tasks.withType<JavaCompile>().configureEach { options.release = 17 }
+
 kotlin {
-  jvmToolchain(17)
+  compilerOptions {
+    jvmTarget = JvmTarget.JVM_17
+    freeCompilerArgs.add("-Xjdk-release=17")
+  }
 }
 
 lint {

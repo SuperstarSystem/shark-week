@@ -41,6 +41,7 @@ import dev.alinanova.tidalwatch.tips.Tips
 import dev.alinanova.tidalwatch.tips.TipsClient
 import dev.alinanova.tidalwatch.tips.TipsStore
 import dev.alinanova.tidalwatch.tips.TipsStores
+import dev.alinanova.tidalwatch.ui.common.Failure
 import dev.alinanova.tidalwatch.ui.common.Failures
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
@@ -76,8 +77,8 @@ internal const val DELETION_MARKER_NAME = "delete-under-way"
  * when they are first used, so that the app can start without waiting for the disk.
  *
  * Only tests give [secretKeys], [tipsClient], [reminderSources], [modelsClient], [pinHasher],
- * [biometricGate], [clock] and [lockFiles]: they have no Android Keystore, no fingerprint and no
- * network, and they set the time.
+ * [biometricGate], [clock], [lockFiles] and [logsInstead]: they have no Android Keystore, no
+ * fingerprint and no network, and they set the time.
  */
 class AppContainer
 internal constructor(
@@ -90,6 +91,7 @@ internal constructor(
     biometricGate: BiometricGate = androidBiometricGate(context),
     clock: () -> Moment = phoneClock(context),
     lockFiles: CoroutineDispatcher = Dispatchers.IO,
+    logsInstead: LogRepository? = null,
 ) {
   internal val app: Context = context.applicationContext
 
@@ -99,7 +101,7 @@ internal constructor(
   private val setAside = SetAside(app)
   private val databases = LogDatabase(app, setAside, scope)
 
-  val logs: LogRepository = RoomLogRepository(databases)
+  val logs: LogRepository = logsInstead ?: RoomLogRepository(databases)
   val settings: SettingsRepository = DataStoreSettingsRepository(settingsStore(context, scope))
 
   /** See [todayFlow]. */
@@ -113,6 +115,12 @@ internal constructor(
 
   /** The logs as the screens watch them: a read that fails is said, and does not end the app. */
   internal val screenLogs: LogRepository = logs.tellingUnread(failures, writes.done)
+
+  /**
+   * The settings as the screens watch them: a file that cannot be read shows the defaults, said
+   * once, and does not end the app. Changes go to the store, which writes nothing over such a file.
+   */
+  internal val screenSettings: SettingsRepository = settings.tellingUnread(failures, writes.done)
 
   private val replacements = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -136,7 +144,7 @@ internal constructor(
   private val tipsStores =
       TipsStores(keys, keys, TipsStore(app, scope), logs, settings, app::answerLanguage)
   private val tips = Tips(tipsClient, tipsStores, today, writes, scope)
-  private val models = ModelList(modelsClient, tipsStores, writes, scope)
+  private val models = ModelList(modelsClient, tipsStores, screenSettings, writes, scope)
 
   private val backupFiles = BackupFiles(app, Dispatchers.IO)
   private val userData = UserData(logs, settings, setAside::standsNow)
@@ -151,6 +159,7 @@ internal constructor(
           scope,
           // A history that started over must not push out the backups of the one set aside.
           mayRun = { !setAside.standsNow() },
+          unread = { failures.say(Failure.SETTINGS_READ) },
       )
 
   internal val backups =

@@ -54,8 +54,10 @@ They come from section 2 of `HANDOFF.md`. Changing one needs the maintainer's sa
 
 ## Rules of the files
 
-- Keep `%1$s`, `%1$d` and the like as they are. They may move within the sentence. **Check those in
-  `<plurals>` by eye:** Lint does not, and a wrong one stops the app.
+- Keep `%1$s`, `%1$d` and the like as they are. They may move within the sentence. A plural form may leave
+  the number out ("one day"), but may not add or retype a place. `PlaceholdersTest` compares them with
+  the English in every string and plural form, and rejects a format such as `%y`; Lint does not
+  look inside `<plurals>`.
 - Give every plural each form your language needs, such as `few` and `many`.
 - Arrays keep their order and length. A fact is chosen by the date, and each message title goes with
   the body at the same place.

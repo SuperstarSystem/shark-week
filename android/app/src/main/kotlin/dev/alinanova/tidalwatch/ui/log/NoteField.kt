@@ -8,6 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,6 +36,12 @@ private val NOTE_HEIGHT = 90.dp
 private class NoteText(val day: LocalDate, initial: String) {
   val field = TextFieldState(initial)
 
+  /**
+   * True from the logs being replaced until the next key: the stored note is taken, focused or not.
+   */
+  var adopting = false
+    private set
+
   /** The text as it was last sent, or taken from the state: what differs was typed. */
   private var known = initial
 
@@ -46,9 +53,16 @@ private class NoteText(val day: LocalDate, initial: String) {
     known = stored
   }
 
+  /** What was typed is forgotten: [stored] is the text, and the next stored note too. */
+  fun adopt(stored: String) {
+    adopting = true
+    take(stored)
+  }
+
   fun report(onEvent: (LogEvent) -> Unit) {
     val typed = field.text.toString()
     if (typed == known) return
+    adopting = false
     // Undo can bring back a note from before there was a longest one: it is cut as it is kept.
     val now = cutNote(typed)
     if (now != typed) {
@@ -80,9 +94,15 @@ internal fun NoteField(
     left.report(latest)
     latest(LogEvent.NoteLeft)
   }
+  var resets by remember(note) { mutableIntStateOf(state.noteResets) }
   SideEffect {
-    if (state.note != seen) {
-      if (!focused) note.take(state.note)
+    if (state.noteResets != resets) {
+      // What was typed is gone from the stored side, so it goes from the field too, focused or not.
+      resets = state.noteResets
+      note.adopt(state.note)
+      seen = state.note
+    } else if (state.note != seen) {
+      if (!focused || note.adopting) note.take(state.note)
       seen = state.note
     }
   }

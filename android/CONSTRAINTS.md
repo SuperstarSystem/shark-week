@@ -35,6 +35,7 @@ The rest run in `./gradlew check`:
 | Screenshots | `verifyRoborazziDebug` | A screenshot test draws a picture that differs from the committed one in any pixel, or there is no committed one |
 | Coverage | `koverVerify` | A module is under its floor |
 | Dependency list | `dependencyGuard` | The release classpath differs from `app/dependencies/releaseRuntimeClasspath.txt`, or that file is missing |
+| Checksums of the libraries | every Gradle build | Gradle downloads or reads a library, plugin or tool whose SHA-256 is not in `gradle/verification-metadata.xml`, or differs from it |
 | Preview's libraries | `previewShipsTheSame` | The preview's runtime classpath does not resolve to the same artifacts as the release one |
 | Unused dependencies | `buildHealth` | Any advice from the Dependency Analysis plugin |
 
@@ -136,8 +137,9 @@ A new text is covered like this:
 - A folder added to `guardedTextRoots`, or a third module, must also be declared as an input of the
   test task, or a change there may not run the guard again.
 
-`CaptureCallsTest` also reads test sources that are not all declared as Gradle inputs of `:app`'s
-test task (those of `:core`), so a change there alone may not rerun it.
+`CaptureCallsTest` also reads the test sources of `:core`, which are not `:app`'s own: the build
+file declares them (`coreTestSources`) as inputs of `:app`'s test tasks, so a change there alone
+reruns it.
 
 What it cannot see in texts and code:
 
@@ -147,7 +149,6 @@ What it cannot see in texts and code:
 - Literals joined by anything but a bare `+`.
 - Strings from the build files (`buildConfigField`, `resValue`) or from libraries.
 - The `TIPS_SYSTEM` declaration, which is skipped.
-- A word with an invisible soft hyphen or zero-width character inside it.
 
 A string that the reader of literals cannot follow fails the scan, with its file and line. A set,
 map or array of texts in `:core`, or a list inside an object, is read only as literals in the code.
@@ -171,6 +172,7 @@ which takes no picture.
 | The English words are those of the web app | `LabelsTest`, `FactsAndMessagesTest`, against `lists.json` |
 | Every built-in key has a label, and a tap stores the key in any language | `LabelsTest`, `KeysAcrossLanguagesTest`, `OtherLanguageScreensTest` |
 | No missing text, no missing plural form, no array of another length | Lint (`MissingTranslation`, `MissingQuantity`, `InconsistentArrays`), `ArrayLengthsTest` |
+| A translation keeps the placeholders of the English in every string and plural form (a form may leave the number out), and every format parses | `PlaceholdersTest`; Lint compares strings only |
 | Every folder of words names its language | `WordsLanguageTest` |
 | Every text has a comment for translators | `TranslatorNotesTest` |
 | Every language has a never-show list | the wording guard |
@@ -461,6 +463,20 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   in. `buildHealth` asks for this.
 - `mise run deps` rewrites the dependency list. Run it only for a change that means to alter it.
   Nothing else creates the file.
+- `gradle/verification-metadata.xml` holds the SHA-256 of every file Gradle downloads: libraries,
+  Gradle plugins, annotation processors and test libraries, which the dependency list above does
+  not cover (it names versions only). A build fails on a file that is missing from it or differs.
+  `mise run verification` rewrites it, from an empty Gradle home so that every file is downloaded,
+  with every task that the checks and the workflows run; it stops at the first failure and leaves
+  the old file as it was. Run it, and commit the result, in the same
+  change that adds, removes or upgrades a library or plugin, or the Android Gradle Plugin, Gradle
+  or Kotlin; read the diff, as each new line is a file the build will now run. Do not edit the file
+  by hand, and do not add trusted artifacts, `ignored-keys` or a switch to turn checks off to get to
+  green. If the build lists a missing checksum with no change of this kind, find out why first.
+  Robolectric's `android-all` jars (the Android 36 framework for the screenshot tests) are
+  downloaded by Robolectric itself into `~/.m2`, outside Gradle, and are not covered. The checksums
+  cover Linux x86_64 builds only (for one, `aapt2` comes as the Linux jar): that is what the build
+  machines are, and another platform's jar would fail the check.
 
 ## Secrets
 
@@ -485,13 +501,14 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
 - actionlint 1.7.12: catches workflow mistakes before a push.
 - Compile SDK 37.1 with Compose BOM 2026.12.00: the Android Gradle Plugin takes it, and the debug build and Lint pass. targetSdk stays 37.
 - Robolectric 4.18.1 runs the screenshot tests at API 36 (`robolectric.properties`). On JDK 17 it
-  stops with "Android SDK 36 requires Java 21 (have Java 17)", so `:app`'s unit tests, and nothing
-  else, run on a JDK 21 toolchain. `mise.toml` installs it under the name `jdk21` and passes its
-  folder in `TIDALWATCH_JDK21`, which Gradle reads; Gradle never downloads a JDK. `JAVA_HOME` and
-  Gradle itself stay on 17. A second version under `java` was not used: it turns `tools.java` into a
-  list, and mise then cannot read the `[env]` block of a `mise.toml` in a parent folder, as for a
-  git worktree inside the main checkout. Gradle also looks for JDKs on its own, so on a machine with
-  another JDK 21 it may run the tests on that one.
+  stops with "Android SDK 36 requires Java 21 (have Java 17)", so the whole build runs on one JDK,
+  Temurin 21 (`java` in `mise.toml`, which also sets `JAVA_HOME`; decided by the maintainer on
+  24 Dec 2026, replacing a JDK 17 for Gradle plus a second JDK 21 launcher for the tests). The code
+  is still compiled for Java 17 (`jvmTarget` and `compileOptions`), which the Android Gradle Plugin
+  and the minimum Android version allow. Gradle never downloads a JDK. `:app` gets the Java 17 API
+  from the Android Gradle Plugin (`android.jar`); `:core` has no toolchain, so its build file sets
+  `options.release = 17` for Java and `-Xjdk-release=17` for Kotlin: a call that exists only in JDK
+  18 to 21 (such as `Math.clamp`) does not compile there.
 - Roborazzi 1.83.0 with Android Gradle Plugin 9.5.3: record and verify both work with the
   configuration cache on, and a second run reuses it. `check` depends on `verifyRoborazziDebug`.
   A test result from Gradle's cache records nothing anew, so `mise run screenshots` reruns the tests.

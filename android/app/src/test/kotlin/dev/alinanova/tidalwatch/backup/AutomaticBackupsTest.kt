@@ -8,10 +8,13 @@ import dev.alinanova.tidalwatch.core.backup.readBackup
 import dev.alinanova.tidalwatch.core.backup.writeBackup
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.tips.await
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -19,6 +22,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,8 +34,11 @@ private const val CUT_SHORT = """{"format": "tidal-watch-backup", "version": 2, 
 /** When a backup is written by itself, what is kept, and what a troubled provider leaves. */
 @RunWith(RobolectricTestRunner::class)
 class AutomaticBackupsTest {
-  private val bench = AutomaticBench()
-  private val provider = bench.provider
+  // Long, so that a slow machine is not taken for a provider that never answers.
+  private var cleanUpWait = 30.seconds
+  private val bench by lazy { AutomaticBench(cleanUpWait) }
+  private val provider
+    get() = bench.provider
 
   @After fun close() = runBlocking { bench.close() }
 
@@ -290,16 +297,20 @@ class AutomaticBackupsTest {
   }
 
   @Test
-  fun `looking for a half file does not wait for ever for a hanging provider`() = test {
-    cutShort()
-    val latch = Latch()
-    provider.onList = latch::hold
+  fun `looking for a half file does not wait for ever for a hanging provider`() {
+    // About the wait itself.
+    cleanUpWait = 200.milliseconds
+    test {
+      cutShort()
+      val latch = Latch()
+      provider.onList = latch::hold
 
-    withTimeout(5.seconds) { automatic.forget() }
+      withTimeout(5.seconds) { automatic.forget() }
 
-    assertEquals(emptyList<Any>(), holdsPermission())
-    assertEquals(BackupCardState.Off, card())
-    latch.release()
+      assertEquals(emptyList<Any>(), holdsPermission())
+      assertEquals(BackupCardState.Off, card())
+      latch.release()
+    }
   }
 
   /** What an install before this one left: five older days and today's, each a whole backup. */
@@ -473,6 +484,29 @@ class AutomaticBackupsTest {
   }
 
   @Test
+  fun `a store that cannot be read is said once, however often it is looked at`() = test {
+    prefsFile.mkdirs()
+    val seen = MutableStateFlow<BackupCardState?>(null)
+    val watching = scope.launch { automatic.card.collect { seen.value = it } }
+    withTimeout(5.seconds) { seen.first { it == BackupCardState.Off } }
+
+    delay(2.5.seconds)
+    assertEquals(1, unreadSaid)
+    watching.cancel()
+  }
+
+  @Test
+  fun `turning off says whether the folder was forgotten`() = test {
+    choose()
+    assertTrue(automatic.turnOff())
+    assertEquals(BackupCardState.Off, card())
+
+    prefsFile.delete()
+    prefsFile.mkdirs()
+    assertFalse(automatic.turnOff())
+  }
+
+  @Test
   fun `a file given another name is removed, and the next time tries again`() = test {
     choose()
     provider.rename = { "$it.txt" }
@@ -534,6 +568,35 @@ class AutomaticBackupsTest {
   }
 
   @Test
+  fun `a write that never ends is given up, and the next one runs and is left alone later`() =
+      test {
+        choose()
+        val latch = Latch()
+        provider.onWrite = latch::hold
+        val before = scope.coroutineContext.job.children.toSet()
+        val stuck = automatic.run()
+        latch.awaitReached()
+        // The old write itself, which goes on in the provider's call after the run is given up.
+        val oldWrite = scope.coroutineContext.job.children.toSet() - before - stuck
+
+        assertTrue(oldWrite.isNotEmpty())
+        withTimeout(10.seconds) { stuck.join() }
+        val next = automatic.run()
+        assertNotSame(stuck, next)
+        withTimeout(10.seconds) { next.join() }
+        assertEquals(listOf(auto(0)), documents())
+        assertEquals(FIRST_DAY, kept().lastOn)
+
+        // The provider answers at last: the old write, now cancelled, takes nothing away, and does
+        // not put back what it saw before over the new run's file.
+        latch.release()
+        withTimeout(10.seconds) { oldWrite.forEach { it.join() } }
+        assertEquals(listOf(auto(0)), documents())
+        assertEquals(FIRST_DAY, kept().lastOn)
+        assertTrue(readBackup(provider.textOf(document(auto(0)))) is BackupRead.Ok)
+      }
+
+  @Test
   fun `a write cancelled in its middle leaves nothing and records nothing`() = test {
     choose()
     val latch = Latch()
@@ -574,20 +637,24 @@ class AutomaticBackupsTest {
           .document
 
   @Test
-  fun `Delete everything does not wait for ever for a hanging provider`() = test {
-    choose()
-    val latch = Latch()
-    provider.onList = latch::hold
-    val job = automatic.run()
-    latch.awaitReached()
+  fun `Delete everything does not wait for ever for a hanging provider`() {
+    // About the wait itself.
+    cleanUpWait = 200.milliseconds
+    test {
+      choose()
+      val latch = Latch()
+      provider.onList = latch::hold
+      val job = automatic.run()
+      latch.awaitReached()
 
-    withTimeout(5.seconds) { automatic.forget() }
+      withTimeout(5.seconds) { automatic.forget() }
 
-    assertEquals(emptyList<Any>(), holdsPermission())
-    latch.release()
-    job.join()
-    assertEquals(emptyList<String>(), documents())
-    assertEquals(BackupCardState.Off, card())
+      assertEquals(emptyList<Any>(), holdsPermission())
+      latch.release()
+      job.join()
+      assertEquals(emptyList<String>(), documents())
+      assertEquals(BackupCardState.Off, card())
+    }
   }
 
   @Test
