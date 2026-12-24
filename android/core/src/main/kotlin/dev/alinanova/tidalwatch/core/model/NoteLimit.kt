@@ -16,8 +16,7 @@ private val CHARACTER = Pattern.compile("\\X")
  * the two units of one code point.
  */
 fun cutPoint(text: CharSequence, at: Int): Int {
-  if (at >= text.length) return text.length
-  if (at <= 0) return 0
+  if (at <= 0 || at >= text.length) return at.coerceIn(0, text.length)
   // Whether a character ends somewhere hangs on what is before and on the one code point after, so
   // what follows [at] by more need not be read. And one matcher: on Android each new one copies its
   // whole text.

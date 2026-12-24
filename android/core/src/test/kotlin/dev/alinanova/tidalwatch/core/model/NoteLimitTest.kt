@@ -55,8 +55,7 @@ class NoteLimitTest {
 
   /** The cut as the whole text gives it, read once from its start. */
   private fun cutOfTheWhole(text: String, at: Int): Int {
-    if (at >= text.length) return text.length
-    if (at <= 0) return 0
+    if (at <= 0 || at >= text.length) return at.coerceIn(0, text.length)
     val characters = Pattern.compile("\\X").matcher(text)
     var cut = 0
     while (characters.find() && characters.end() <= at) cut = characters.end()
