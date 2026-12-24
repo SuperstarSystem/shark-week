@@ -37,26 +37,44 @@ class VersionTest {
     for (name in refused) assertEquals(name, "refused", codeOf(name))
   }
 
-  // The tag, the versionName and the repository's v* tags; then a part of what is said about them.
+  // The versionName, the repository's v* tags; then a part of what is said about them.
   @Test
-  fun aReleaseTagIsTheVersionsAndAboveEveryOther() {
+  fun aReleaseIsNewAndAboveEveryTag() {
     val expected =
         mapOf(
-            "v0.2.0;0.2.0;" to "none",
-            "v0.2.0;0.2.0;v0.2.0" to "none",
-            "v0.10.0;0.10.0;v0.9.0,v0.10.0,v0.1.5" to "none",
-            ";0.2.0;" to "Name the tag",
-            "0.2.0;0.2.0;" to "does not match",
-            "v0.3.0;0.2.0;" to "does not match",
-            "v0.2.0;0.2.0;v0.3.0" to "v0.3.0 is not below",
-            "v0.2.0;0.2.0;v0.1.0,v1.0.0" to "v1.0.0 is not below",
-            "v0.2.0;0.2.0;vnext" to "vnext is not vMAJOR.MINOR.PATCH",
-            "v0.2.0;0.2.0;v0.1" to "v0.1 is not vMAJOR.MINOR.PATCH",
+            "0.2.0;" to "none",
+            "0.2.0;v0.1.0" to "none",
+            "0.10.0;v0.9.0,v0.1.5" to "none",
+            "0.2.0;v0.2.0" to "The tag v0.2.0 exists already",
+            "0.2.0;v0.3.0" to "v0.3.0 is not below",
+            "0.2.0;v0.1.0,v1.0.0" to "v1.0.0 is not below",
+            "0.2.0;vnext" to "vnext is not vMAJOR.MINOR.PATCH",
+            "0.2.0;v0.1" to "v0.1 is not vMAJOR.MINOR.PATCH",
         )
 
     for ((case, part) in expected) {
-      val said = System.getProperty("tagProblem:$case")
+      val said = System.getProperty("releaseProblem:$case")
       assertTrue("$case: $said", said != null && part in said)
+    }
+  }
+
+  @Test
+  fun belowOneOhOhIsAnAlphaAndSaysSoInTheTitleOnly() {
+    val expected =
+        mapOf(
+            "0.1.0" to "Tidal Watch 0.1.0 (alpha)",
+            "0.10.3" to "Tidal Watch 0.10.3 (alpha)",
+            "1.0.0" to "Tidal Watch 1.0.0",
+            "12.0.1" to "Tidal Watch 12.0.1",
+        )
+
+    for ((name, title) in expected) {
+      assertEquals(
+          name,
+          (name.startsWith("0.")).toString(),
+          System.getProperty("isPreRelease:$name"),
+      )
+      assertEquals(name, title, System.getProperty("releaseTitle:$name"))
     }
   }
 

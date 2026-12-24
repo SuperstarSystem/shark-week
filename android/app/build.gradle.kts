@@ -32,23 +32,28 @@ object Versions {
     return code
   }
 
-  /** What is wrong with releasing [versionName] under [releaseTag], or null if nothing is. */
-  fun tagProblem(releaseTag: String?, versionName: String, tags: List<String>): String? {
-    if (releaseTag.isNullOrEmpty()) return "Name the tag to check: -PreleaseTag=v$versionName"
-    if (releaseTag != "v$versionName") {
-      return "The tag $releaseTag does not match versionName $versionName: it must be v$versionName."
-    }
+  /** What is wrong with releasing [versionName] given the repository's v* [tags], or null. */
+  fun releaseProblem(versionName: String, tags: List<String>): String? {
     val code = codeOf(versionName)
-    for (other in tags - releaseTag) {
+    val tag = "v$versionName"
+    if (tag in tags) return "The tag $tag exists already: raise appVersion in app/build.gradle.kts."
+    for (other in tags) {
       val otherCode =
           runCatching { codeOf(other.removePrefix("v")) }.getOrNull()
               ?: return "The tag $other is not vMAJOR.MINOR.PATCH, so it cannot be compared."
       if (otherCode >= code) {
-        return "The tag $other is not below $releaseTag: versionCode only goes up."
+        return "The tag $other is not below $versionName: versionCode only goes up."
       }
     }
     return null
   }
+
+  /** Below 1.0.0 the app is an alpha. The name and the tag never say so; the release title does. */
+  fun isPreRelease(versionName: String): Boolean = codeOf(versionName) < 10_000
+
+  fun releaseTitle(versionName: String): String =
+      if (isPreRelease(versionName)) "Tidal Watch $versionName (alpha)"
+      else "Tidal Watch $versionName"
 }
 
 android {
@@ -274,24 +279,26 @@ tasks.withType<Test>().configureEach {
     val answer = runCatching { Versions.codeOf(name).toString() }.getOrDefault("refused")
     systemProperty("versionCodeOf:$name", answer)
   }
-  // The tag, the versionName and the v* tags of the repository.
-  val tagCases =
+  // The versionName and the v* tags of the repository.
+  val releaseCases =
       listOf(
-          "v0.2.0;0.2.0;",
-          "v0.2.0;0.2.0;v0.2.0",
-          "v0.10.0;0.10.0;v0.9.0,v0.10.0,v0.1.5",
-          ";0.2.0;",
-          "0.2.0;0.2.0;",
-          "v0.3.0;0.2.0;",
-          "v0.2.0;0.2.0;v0.3.0",
-          "v0.2.0;0.2.0;v0.1.0,v1.0.0",
-          "v0.2.0;0.2.0;vnext",
-          "v0.2.0;0.2.0;v0.1",
+          "0.2.0;",
+          "0.2.0;v0.1.0",
+          "0.10.0;v0.9.0,v0.1.5",
+          "0.2.0;v0.2.0",
+          "0.2.0;v0.3.0",
+          "0.2.0;v0.1.0,v1.0.0",
+          "0.2.0;vnext",
+          "0.2.0;v0.1",
       )
-  for (case in tagCases) {
-    val (tag, name, others) = case.split(";")
+  for (case in releaseCases) {
+    val (name, others) = case.split(";")
     val tags = others.split(",").filter { it.isNotEmpty() }
-    systemProperty("tagProblem:$case", Versions.tagProblem(tag, name, tags) ?: "none")
+    systemProperty("releaseProblem:$case", Versions.releaseProblem(name, tags) ?: "none")
+  }
+  for (name in listOf("0.1.0", "0.10.3", "1.0.0", "12.0.1")) {
+    systemProperty("isPreRelease:$name", Versions.isPreRelease(name).toString())
+    systemProperty("releaseTitle:$name", Versions.releaseTitle(name))
   }
 }
 
@@ -303,29 +310,37 @@ tasks.withType<Test>().configureEach {
       .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
-/** Fails unless the release tag is this version's and above every other one. */
-abstract class CheckReleaseTag : DefaultTask() {
-  @get:Input @get:Optional abstract val releaseTag: Property<String>
-
+/** Fails unless this version is new and above every tag; says what the release is called. */
+abstract class CheckReleaseVersion : DefaultTask() {
   @get:Input abstract val versionName: Property<String>
 
   /** What "git tag --list v*" prints. */
   @get:Input abstract val tags: Property<String>
 
+  /** A file to append the answers to, such as the workflow's $GITHUB_OUTPUT. */
+  @get:Input @get:Optional abstract val outputFile: Property<String>
+
   @TaskAction
   fun check() {
+    val name = versionName.get()
     val others = tags.get().lines().filter { it.isNotBlank() }
-    Versions.tagProblem(releaseTag.orNull, versionName.get(), others)?.let {
-      throw GradleException(it)
+    Versions.releaseProblem(name, others)?.let { throw GradleException(it) }
+    outputFile.orNull?.let {
+      File(it)
+          .appendText(
+              "version=$name\ntag=v$name\nprerelease=${Versions.isPreRelease(name)}\n" +
+                  "title=${Versions.releaseTitle(name)}\n"
+          )
     }
   }
 }
 
-// For the release workflow: ./gradlew :app:checkReleaseTag -PreleaseTag=vX.Y.Z
-tasks.register<CheckReleaseTag>("checkReleaseTag") {
-  releaseTag.set(providers.gradleProperty("releaseTag"))
+// For the release workflow and pull requests into release:
+// ./gradlew :app:checkReleaseVersion [-PreleaseOutput=<file>]
+tasks.register<CheckReleaseVersion>("checkReleaseVersion") {
   versionName.set(appVersion)
   tags.set(providers.exec { commandLine("git", "tag", "--list", "v*") }.standardOutput.asText)
+  outputFile.set(providers.gradleProperty("releaseOutput"))
 }
 
 // ArchitectureTest reads the production sources of both modules from disk. Declared as inputs, a
