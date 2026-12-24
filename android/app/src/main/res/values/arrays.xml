@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- "Shark fact of the day", the card on Home: one of these for each date. Keep the number and
-         the order of the items: a fact's place in the list is chosen by the date. Tone: calm and
-         friendly, plain facts. -->
+    <!-- The line at the bottom of Home, "🦈 Shark fact: …" (shark_fact): one of these for each
+         date. Keep the number and the order of the items: a fact's place in the list is chosen by
+         the date. Tone: calm and friendly, plain facts. -->
     <string-array name="shark_facts">
         <item>Sharks have been around for over 400 million years, long before the dinosaurs.</item>
         <item>Sharks have no bones. Their skeletons are made of bendy cartilage.</item>
@@ -36,10 +36,11 @@
         <item>A shark\'s sense of smell can pick up very faint scents in the water.</item>
     </string-array>
 
-    <!-- Titles of the heads-up that a shark week may be coming: a notification, and the banner on Home. One of them is picked. Each goes with the body at the same place
-         in heads_up_bodies: keep the number and the order of the items. The emoji is part of the text
-         and may move within the sentence. Tone: calm and gentle. A guess stays a guess, and there
-         is no guilt for not logging. -->
+    <!-- Titles of the heads-up that a shark week may be coming: a notification, and the banner on
+         Home. One of them is picked. Each goes with the body at the same place in heads_up_bodies:
+         keep the number and the order of the items. The emoji is part of the text and may move
+         within the sentence. Tone: calm and gentle. A guess stays a guess, and there is no guilt
+         for not logging. -->
     <string-array name="heads_up_titles">
         <item>🦈 Sharks are in the water</item>
         <item>🦈 Fin spotted on the horizon</item>
@@ -58,10 +59,10 @@
         <item>Shark week might be close. Be gentle with yourself.</item>
     </string-array>
 
-    <!-- Titles of the check-in notification during a shark week. One of them is picked. Each goes with the body at the same place
-         in checkin_shark_bodies: keep the number and the order of the items. The emoji is part of the text
-         and may move within the sentence. Tone: calm and gentle. A guess stays a guess, and there
-         is no guilt for not logging. -->
+    <!-- Titles of the check-in notification during a shark week. One of them is picked. Each goes
+         with the body at the same place in checkin_shark_bodies: keep the number and the order of
+         the items. The emoji is part of the text and may move within the sentence. Tone: calm and
+         gentle. A guess stays a guess, and there is no guilt for not logging. -->
     <string-array name="checkin_shark_titles">
         <item>🌊 How\'s the water today?</item>
         <item>🦈 Quick check-in: how are you feeling?</item>
@@ -70,8 +71,8 @@
         <item>🌊 Gentle check-in</item>
     </string-array>
 
-    <!-- The line under each title of checkin_shark_titles, in the same order and the same number. Same
-         tone. It shows on a lock screen too, so it says no more than the English does. -->
+    <!-- The line under each title of checkin_shark_titles, in the same order and the same number.
+         Same tone. It shows on a lock screen too, so it says no more than the English does. -->
     <string-array name="checkin_shark_bodies">
         <item>Tap to note how you feel.</item>
         <item>Tap to note it in a few seconds.</item>
@@ -80,10 +81,10 @@
         <item>Be kind to yourself. Tap to note how today feels.</item>
     </string-array>
 
-    <!-- Titles of the check-in notification now and then, outside a shark week. One of them is picked. Each goes with the body at the same place
-         in checkin_other_bodies: keep the number and the order of the items. The emoji is part of the text
-         and may move within the sentence. Tone: calm and gentle. A guess stays a guess, and there
-         is no guilt for not logging. -->
+    <!-- Titles of the check-in notification now and then, outside a shark week. One of them is
+         picked. Each goes with the body at the same place in checkin_other_bodies: keep the number
+         and the order of the items. The emoji is part of the text and may move within the sentence.
+         Tone: calm and gentle. A guess stays a guess, and there is no guilt for not logging. -->
     <string-array name="checkin_other_titles">
         <item>🐚 Quick check-in: any aches or moods today?</item>
         <item>🌊 Calm waters? Tap to note how you feel.</item>
@@ -92,8 +93,8 @@
         <item>🌊 Quick check-in</item>
     </string-array>
 
-    <!-- The line under each title of checkin_other_titles, in the same order and the same number. Same
-         tone. It shows on a lock screen too, so it says no more than the English does. -->
+    <!-- The line under each title of checkin_other_titles, in the same order and the same number.
+         Same tone. It shows on a lock screen too, so it says no more than the English does. -->
     <string-array name="checkin_other_bodies">
         <item>Tap to note them.</item>
         <item>A few taps is plenty.</item>

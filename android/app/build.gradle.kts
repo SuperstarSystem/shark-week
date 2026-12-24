@@ -40,8 +40,7 @@ android {
   }
 
   // Writes the list of the shipped languages, the values folders, for Android's own per-app
-  // language
-  // setting. res/resources.properties names the language of the plain values folder.
+  // language setting. res/resources.properties names the language of the plain values folder.
   androidResources { generateLocaleConfig = true }
 
   buildFeatures {
@@ -49,9 +48,8 @@ android {
   }
 
   // Another of the shipped languages can be chosen at any time, in Android's per-app language
-  // setting, and its words must already be on the phone: the app downloads nothing. So a bundle
-  // does
-  // not split them off.
+  // setting, and its words must already be on the phone: the app downloads nothing.
+  // So a bundle does not split them off.
   bundle { language { enableSplit = false } }
 
   // A unit test reads the debug app's assets, which is where the migration tests look for the

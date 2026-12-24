@@ -508,25 +508,35 @@
     <string name="symptom_nausea">nausea</string>
     <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
     <string name="symptom_trouble_sleeping">trouble sleeping</string>
-    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <!-- Chip on Settings, "Things I wear or use": a snug top worn under clothes to give a flatter
+         shape. Not a folder for papers. Lower case, the everyday word. -->
     <string name="gear_binder">binder</string>
-    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <!-- Chip on Settings, "Things I wear or use": a soft item worn in underwear to give a shape.
+         Not someone or something that packs bags. Lower case, the everyday word. -->
     <string name="gear_packer">packer</string>
     <!-- Chip on Settings, "Things I wear or use": a stand-to-pee device. Keep the usual short name. -->
     <string name="gear_stp">STP</string>
-    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <!-- Chip on Settings, "Things I wear or use": a tight, stretchy top that holds firmly, worn
+         under other clothes. Not a medical garment. Lower case, the everyday word. -->
     <string name="gear_compression_top">compression top</string>
-    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <!-- Chip on Settings, "Things I wear or use": stretchy tape made to be worn on the skin under
+         clothes. Not tape for paper or parcels. Lower case, the everyday word. -->
     <string name="gear_tape">tape</string>
-    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <!-- Chip on Settings, "Things I wear or use": thin absorbent liners worn in underwear to catch
+         the flow. Not writing pads or cushions. Lower case, the everyday word. -->
     <string name="gear_pads">pads</string>
-    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <!-- Chip on Settings, "Things I wear or use": underwear that soaks up the flow by itself. Lower
+         case, the everyday word. -->
     <string name="gear_absorbent_underwear">absorbent underwear</string>
-    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <!-- Chip on Settings, "Things I wear or use": a small reusable cup worn to collect the flow.
+         Not a cup for drinking. Lower case, the everyday word. -->
     <string name="gear_cup">cup</string>
-    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <!-- Chip on Settings, "Things I wear or use": the single-use absorbent plugs sold under this
+         name, for the flow. Lower case, the everyday word. -->
     <string name="gear_tampons">tampons</string>
-    <!-- How heavy a day was: a chip on Home and Log, the calendar's legend, read aloud for a day, and the word in "You logged %1$s recently". Lower case. -->
+    <!-- How heavy a day was, here no flow at all: only a chip on Home and Log. It is not in the
+         calendar's legend, not read aloud for a day and not used in "You logged %1$s recently".
+         Lower case. -->
     <string name="flow_none">none</string>
     <!-- How heavy a day was: a chip on Home and Log, the calendar's legend, read aloud for a day, and the word in "You logged %1$s recently". Lower case. -->
     <string name="flow_spotting">spotting</string>
