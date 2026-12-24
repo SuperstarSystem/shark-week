@@ -81,14 +81,22 @@ dir = "{{config_root}}/android"
 # Gradle only checks the checksum of a file it downloads. This starts from an empty Gradle home, so that
 # every file is downloaded and so recorded, whatever is cached on this machine, and it runs every
 # task that the checks and the workflows run. It deletes the old file first: the new one then holds
-# only what the build uses now. Needs the network and takes several minutes.
+# only what the build uses now. The first task that fails stops it, and the old file is put back, so a
+# failed run never leaves a partial file. Needs the network and takes several minutes.
 run = [
   '''
+  file=gradle/verification-metadata.xml
   home="$(mktemp -d)"
-  trap 'rm -rf "$home"' EXIT
-  rm -f gradle/verification-metadata.xml
-  GRADLE_USER_HOME="$home" ./gradlew --write-verification-metadata sha256 --no-build-cache --no-configuration-cache --rerun-tasks --continue \
-    spotlessCheck check :app:assembleDebug :app:assemblePreview :app:assembleRelease :app:checkReleaseVersion dependencyGuardBaseline
+  old="$(mktemp)"
+  trap 'rm -rf "$home" "$old"' EXIT
+  cp "$file" "$old"
+  rm -f "$file"
+  if ! GRADLE_USER_HOME="$home" ./gradlew --write-verification-metadata sha256 --no-build-cache --no-configuration-cache --rerun-tasks \
+    spotlessCheck check :app:assembleDebug :app:assemblePreview :app:assembleRelease :app:checkReleaseVersion dependencyGuardBaseline; then
+    cp "$old" "$file"
+    echo "verification: the build failed; $file is as it was." >&2
+    exit 1
+  fi
   ''',
 ]
 

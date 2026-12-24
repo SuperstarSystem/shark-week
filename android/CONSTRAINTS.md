@@ -467,13 +467,16 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   Gradle plugins, annotation processors and test libraries, which the dependency list above does
   not cover (it names versions only). A build fails on a file that is missing from it or differs.
   `mise run verification` rewrites it, from an empty Gradle home so that every file is downloaded,
-  with every task that the checks and the workflows run. Run it, and commit the result, in the same
+  with every task that the checks and the workflows run; it stops at the first failure and leaves
+  the old file as it was. Run it, and commit the result, in the same
   change that adds, removes or upgrades a library or plugin, or the Android Gradle Plugin, Gradle
   or Kotlin; read the diff, as each new line is a file the build will now run. Do not edit the file
   by hand, and do not add trusted artifacts, `ignored-keys` or a switch to turn checks off to get to
   green. If the build lists a missing checksum with no change of this kind, find out why first.
   Robolectric's `android-all` jars (the Android 36 framework for the screenshot tests) are
-  downloaded by Robolectric itself into `~/.m2`, outside Gradle, and are not covered.
+  downloaded by Robolectric itself into `~/.m2`, outside Gradle, and are not covered. The checksums
+  cover Linux x86_64 builds only (for one, `aapt2` comes as the Linux jar): that is what the build
+  machines are, and another platform's jar would fail the check.
 
 ## Secrets
 
