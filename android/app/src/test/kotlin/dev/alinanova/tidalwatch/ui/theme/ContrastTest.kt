@@ -13,43 +13,6 @@ import org.junit.Test
 private const val TEXT = 4.5
 private const val LINE = 3.0
 
-/** A pair that is known to be below its minimum, with the ratio it has, to two places. */
-private data class Known(
-    val theme: ThemeName,
-    val dark: Boolean,
-    val front: String,
-    val back: String,
-    val ratio: Double,
-)
-
-private fun classicLight(front: String, back: String, ratio: Double) =
-    Known(ThemeName.CLASSIC, dark = false, front, back, ratio)
-
-/**
- * The web app's own Classic light colours, kept until the maintainer says otherwise. Four pairs of
- * web colours, each listed under every pair of roles it lands on.
- */
-private val KNOWN =
-    listOf(
-        // --muted on --soft: 4.29
-        classicLight("onSurfaceVariant", "surfaceContainerHighest", 4.29),
-        classicLight("onSurfaceVariant", "surfaceVariant", 4.29),
-        // --accent on --bg: 4.20
-        classicLight("primary", "background", 4.20),
-        classicLight("primary", "surface", 4.20),
-        classicLight("primary", "surfaceContainerLowest", 4.20),
-        classicLight("primary", "surfaceDim", 4.20),
-        // The same pair as the inverse of Classic dark: its snackbar action on its snackbar.
-        Known(ThemeName.CLASSIC, dark = true, "inversePrimary", "inverseSurface", 4.20),
-        // --accent on --soft: 3.89
-        classicLight("primary", "primaryContainer", 3.89),
-        classicLight("primary", "secondaryContainer", 3.89),
-        classicLight("primary", "surfaceContainerHighest", 3.89),
-        classicLight("primary", "surfaceVariant", 3.89),
-        // --accent on --warn: 4.29
-        classicLight("primary", "tertiaryContainer", 4.29),
-    )
-
 private val SURFACES =
     listOf(
         "background",
@@ -98,19 +61,23 @@ private val TEXT_PAIRS =
             })
         .distinct()
 
+/** A pair that is below its minimum, with the ratio it has, to two places. */
+private data class Short(
+    val theme: ThemeName,
+    val dark: Boolean,
+    val front: String,
+    val back: String,
+    val ratio: Double,
+)
+
 class ContrastTest {
   @Test
-  fun only_the_known_pairs_are_below_their_minimum() {
+  fun every_pair_reaches_its_minimum() {
     val failing = mutableListOf<String>()
-    val unused = KNOWN.toMutableList()
     for (short in NAMED_THEMES.flatMap { shortPairs(it, false) + shortPairs(it, true) }) {
-      val known = KNOWN.find { it == short.copy(ratio = it.ratio) }
-      unused.remove(known)
-      // Not listed, or worse than when it was listed.
-      if (known == null || short.ratio < known.ratio) failing += short.toString()
+      failing += short.toString()
     }
     assertEquals("Below the minimum", emptyList<String>(), failing)
-    assertEquals("No longer needed", emptyList<Known>(), unused)
   }
 
   @Test
@@ -135,13 +102,13 @@ class ContrastTest {
   }
 
   /** The pairs of one set that are below their minimum, their ratios to two places. */
-  private fun shortPairs(theme: ThemeName, dark: Boolean): List<Known> {
+  private fun shortPairs(theme: ThemeName, dark: Boolean): List<Short> {
     val colors = colorSchemeFor(theme, dark).colors()
     val pairs = TEXT_PAIRS.map { it to TEXT } + (("outline" to "surface") to LINE)
     return pairs.mapNotNull { (pair, minimum) ->
       val (front, back) = pair
       val ratio = ratio(colors.getValue(front), colors.getValue(back))
-      if (ratio < minimum) Known(theme, dark, front, back, rounded(ratio)) else null
+      if (ratio < minimum) Short(theme, dark, front, back, rounded(ratio)) else null
     }
   }
 

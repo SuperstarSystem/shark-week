@@ -6,16 +6,18 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import dev.alinanova.tidalwatch.core.model.ThemeName
 
-// The dark sets and Classic light are the web app's colours, from the top of index.html.
+// The dark sets and Classic light are the web app's colours, from the top of index.html. Two of
+// Classic light's are a little darker than the web app's, so that every pair reaches 4.5 to 1:
+// muted was #5b6f7f and accent was #1f7f86.
 
 private val ClassicLightWeb =
     WebColors(
         bg = Color(0xffeef2f5),
         card = Color(0xffffffff),
         ink = Color(0xff14293a),
-        muted = Color(0xff5b6f7f),
+        muted = Color(0xff586b7b),
         line = Color(0xffd3dde4),
-        accent = Color(0xff1f7f86),
+        accent = Color(0xff1c747b),
         accentInk = Color(0xffffffff),
         soft = Color(0xffdcecee),
         warn = Color(0xfffff3d6),

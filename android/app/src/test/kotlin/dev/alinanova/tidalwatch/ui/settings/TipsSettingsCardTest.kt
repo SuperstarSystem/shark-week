@@ -230,6 +230,23 @@ class TipsSettingsCardTest {
   }
 
   @Test
+  fun `the open chooser says the list is missing as a line in itself, which it does not cover`() {
+    val models = TipsModelLists.of(emptyList(), sentence = ModelsSentence.NOT_LOADED)
+    show(WITH_LIST.copy(models = models))
+
+    node("Model").performClick()
+
+    inMenu(NOT_LOADED).assertExists().assertIsDisplayed()
+    assertEquals(
+        1,
+        compose
+            .onAllNodes(hasText(NOT_LOADED) and !hasAnyAncestor(isPopup()))
+            .fetchSemanticsNodes()
+            .size,
+    )
+  }
+
+  @Test
   fun `a refused key is said under the key's field, and announced`() {
     show(WITH_LIST.copy(models = TipsModelLists.of(sentence = ModelsSentence.WRONG_KEY)))
 

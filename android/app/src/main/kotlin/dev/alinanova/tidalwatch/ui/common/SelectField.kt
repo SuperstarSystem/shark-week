@@ -18,10 +18,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -31,8 +33,10 @@ import dev.alinanova.tidalwatch.R
 
 /**
  * The web app's list to pick from: the label and the [selected] choice, which opens the choices.
- * [name] is what a choice is called. [onOpen] is called each time the user opens the list, and not
- * when a list that was open comes back after a rotation.
+ * [name] is what a choice is called. [onOpen] is called each time the user opens the list. A [note]
+ * is shown as a line at the top of the open list, where the list does not cover it as it covers
+ * what is under the field. The list is closed by a rotation, and when the field leaves the screen,
+ * so that it never floats where its field is not.
  */
 @Composable
 fun <T> SelectField(
@@ -43,9 +47,16 @@ fun <T> SelectField(
     onPick: (T) -> Unit,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit = {},
+    note: String? = null,
 ) {
-  var open by rememberSaveable { mutableStateOf(false) }
-  Box(modifier) {
+  // Plain remember, not saveable: an open list does not come back after the phone is turned.
+  var open by remember { mutableStateOf(false) }
+  Box(
+      modifier.onGloballyPositioned {
+        // No part of the field is on the screen, or in the part of a scrolling parent in view.
+        if (open && it.boundsInWindow().isEmpty) open = false
+      }
+  ) {
     // The label is part of what is tapped, so that a screen reader says it with the choice.
     Column(
         Modifier.fillMaxWidth().clickable(role = Role.DropdownList) {
@@ -71,6 +82,14 @@ fun <T> SelectField(
       }
     }
     DropdownMenu(open, { open = false }) {
+      if (note != null) {
+        Text(
+            note,
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+      }
       for (choice in choices) {
         DropdownMenuItem(
             text = { Text(name(choice)) },

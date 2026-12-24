@@ -364,12 +364,23 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
   pride-flag themes and the base ones, each built as a proper Material colour set. "Match my
   wallpaper" (Material You) can be one more choice in the list, not the default. Light and
   dark follow the phone. The dark sets are the web app's own colours, and so is Classic's light
-  set. The web app has no light look for the other six, so theirs are generated from each theme's
+  set, except that its muted and accent colours are slightly darker for readability, so that
+  every text pair reaches 4.5 to 1 (muted #5b6f7f to #586b7b, accent #1f7f86 to #1c747b; decided
+  23 Dec 2026). Classic dark's snackbar action uses the same accent. The web app has no light look for the other six, so theirs are generated from each theme's
   accent with Material's tonal algorithm; Trans and Non-binary take a second flag colour (pink,
   purple) the same way. The values are constants in `ui.theme`, and a test generates them again.
   Nobody tunes one by hand.
 - **Calendar flow shades** are the one exception: they stay fixed (pale to deep red, darker
   is heavier) so they always mean the same thing. Each shade is checked for readable contrast.
+- **Shark-week fill on the calendar** is the theme's primary colour, unless that is within 30
+  (CIE76 delta E) of a flow shade, as a red wallpaper's is, or under 3 to 1 against the day and
+  card behind it. Then it, and the border it gives a shaded day, come from the first of tertiary,
+  secondary, their containers and the inverse surface that is 30 or more from every shade and 3 to
+  1 on the card; failing that the one with 3 to 1 that is farthest from the shades (dark red: the
+  tertiary, 26 away). The border cannot be 3 to 1 against every shade, which run from pale to deep,
+  so against them it has the colour distance. Each role's own "on" colour is used for the number.
+  The shades stay fixed. Decided by the maintainer on 23 Dec 2026, written 24 Dec 2026
+  (`sharkWeekColors` in `ui.theme`).
 - Standard Material text sizes, which also respect the phone's font-size setting.
 - Draws edge to edge and supports the back gesture preview, as current Android expects.
 - No navigation library: the app's shell remembers the selected tab, and Log its day. Back goes to

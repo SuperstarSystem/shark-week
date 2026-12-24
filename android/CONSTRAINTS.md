@@ -73,20 +73,11 @@ and is looked at in the merge review.
 
 ## Contrast
 
-`ContrastTest` asks for 4.5 to 1 for text and 3 to 1 for `outline`. Over the web app's own colours
-exactly four pairs are under 4.5 to 1, all in Classic light:
-
-| Pair | Ratio |
-|---|---|
-| `--muted` on `--soft` | 4.29 |
-| `--accent` on `--bg` | 4.20 |
-| `--accent` on `--soft` | 3.89 |
-| `--accent` on `--warn` | 4.29 |
-
-The test keeps them as known exceptions until the maintainer decides; it fails if one gets worse or
-is no longer needed. The `--accent` on `--bg` pair also shows up in Classic dark, as a snackbar's
-action (`inversePrimary` on `inverseSurface`). Every other pair in the dark sets, the generated
-light sets and the flow shades passes.
+`ContrastTest` asks for 4.5 to 1 for text and 3 to 1 for `outline`, and it has no exceptions: every
+pair of every set passes, Classic light included. Classic light's `--muted` and `--accent` are a
+little darker than the web app's (`#5b6f7f` to `#586b7b`, `#1f7f86` to `#1c747b`) to get there; the
+tightest pair is `--accent` on `--soft`, 4.51. The same accent is Classic dark's snackbar action
+(`inversePrimary` on `inverseSurface`).
 
 ## Architecture rules
 

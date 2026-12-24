@@ -38,14 +38,14 @@ class ColorValuesTest {
               bg = "#eef2f5",
               card = "#ffffff",
               ink = "#14293a",
-              muted = "#5b6f7f",
+              muted = "#586b7b",
               line = "#d3dde4",
-              accent = "#1f7f86",
+              accent = "#1c747b",
               accentInk = "#ffffff",
               soft = "#dcecee",
               warn = "#fff3d6",
               warnInk = "#5a4300",
-              secondary = "#5b6f7f",
+              secondary = "#586b7b",
               onSecondary = "#ffffff",
           ),
           // The Classic dark set's --bg, --ink and --accent.
@@ -71,8 +71,9 @@ class ColorValuesTest {
               secondary = "#6f93ab",
               onSecondary = "#0c1a29",
           ),
-          // The Classic light set's --bg, --ink and --accent.
-          Opposite(surface = "#eef2f5", onSurface = "#14293a", primary = "#1f7f86"),
+          // The Classic light set's --bg, --ink and --accent (accent a little darker than the web
+          // app's).
+          Opposite(surface = "#eef2f5", onSurface = "#14293a", primary = "#1c747b"),
       )
 
   @Test

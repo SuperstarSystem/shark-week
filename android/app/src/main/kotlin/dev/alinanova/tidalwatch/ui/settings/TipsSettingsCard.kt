@@ -53,6 +53,12 @@ private fun ModelChooser(
     onEvent: (TipsSettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+  val notLoaded =
+      if (models.sentence == ModelsSentence.NOT_LOADED) {
+        stringResource(R.string.settings_models_not_loaded)
+      } else {
+        null
+      }
   SelectField(
       stringResource(R.string.settings_model),
       models.choices,
@@ -68,10 +74,10 @@ private fun ModelChooser(
       onPick = { onEvent(TipsSettingsEvent.ModelPicked(it.id)) },
       modifier = modifier.fillMaxWidth(),
       onOpen = { onEvent(TipsSettingsEvent.ModelChooserOpened) },
+      // The open list covers the sentence under the field, so it says it again inside.
+      note = notLoaded,
   )
-  if (models.sentence == ModelsSentence.NOT_LOADED) {
-    SettingsSentence(stringResource(R.string.settings_models_not_loaded))
-  }
+  if (notLoaded != null) SettingsSentence(notLoaded)
 }
 
 /** What went wrong, shown and announced as Home's Tips card does it. */
