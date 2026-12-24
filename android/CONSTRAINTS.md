@@ -524,5 +524,11 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   - **Measured**, release APK, unsigned: shrunk by R8 (tried in a scratch copy) 3,530,293 bytes before
     and 5,889,546 with the library and OkHttp. Unshrunk, as the app was built then, 29,246,958 before
     and 78,121,024 with them. 23 entries join the dependency list. The manifest is unchanged.
+  - **A newer OpenTelemetry than it asks for**: the library brings `io.opentelemetry` 1.62.0, which has
+    GHSA-ccrj-gw8r-854m (CVE-2026-118259, moderate, fixed in 1.67.0): slow parsing of a crafted
+    `tracestate` header. The app does not run that code, and does not ship it either: version
+    constraints raise the api, common and context artifacts to 1.69.1, the newest on 24 December 2026,
+    when no newer anthropic-java-core was out. `ShippedOpenTelemetryTest` holds the dependency list
+    to 1.67.0 or newer. Drop the constraints once the library asks for that itself.
   - **For a shrunk build**: one `-dontwarn` in `app/src/main/keepRules/anthropic-library.keep`, found
     when the library was first tried. The release and preview builds are shrunk.

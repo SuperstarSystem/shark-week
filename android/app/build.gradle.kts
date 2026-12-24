@@ -195,6 +195,13 @@ tasks.withType<Test>().configureEach {
   // on,
   // so that they show it is told.
   environment("ANTHROPIC_LOG", "debug")
+  // A test reads the versions that ship from the dependency list. dependencyGuard checks or writes
+  // that file, so the tests come after it.
+  mustRunAfter("dependencyGuard", "dependencyGuardBaseline")
+  inputs
+      .file(layout.projectDirectory.file("dependencies/releaseRuntimeClasspath.txt"))
+      .withPropertyName("shippedLibraries")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
   // A test compares the headers that leave with the table in this file.
   inputs
       .file(rootProject.file("CONSTRAINTS.md"))
@@ -411,6 +418,13 @@ dependencies {
   implementation(libs.androidx.sqlite.framework)
   implementation(libs.androidx.work.runtime)
   implementation(libs.anthropic.java.core)
+  constraints {
+    // Anthropic's library asks for a version with a known hole (GHSA-ccrj-gw8r-854m). The app does
+    // not run that code, and does not ship it either. ShippedOpenTelemetryTest holds this.
+    implementation(libs.opentelemetry.api)
+    implementation(libs.opentelemetry.common)
+    implementation(libs.opentelemetry.context)
+  }
   implementation(libs.okhttp)
   implementation(libs.okio)
   implementation(platform(libs.compose.bom))

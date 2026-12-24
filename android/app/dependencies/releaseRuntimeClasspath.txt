@@ -132,9 +132,9 @@ com.squareup.okhttp3:okhttp:4.12.1
 com.squareup.okio:okio-jvm:3.17.0
 com.squareup.okio:okio:3.17.0
 com.standardwebhooks:standardwebhooks:1.2.0
-io.opentelemetry:opentelemetry-api:1.62.0
-io.opentelemetry:opentelemetry-common:1.62.0
-io.opentelemetry:opentelemetry-context:1.62.0
+io.opentelemetry:opentelemetry-api:1.69.1
+io.opentelemetry:opentelemetry-common:1.69.1
+io.opentelemetry:opentelemetry-context:1.69.1
 io.swagger.core.v3:swagger-annotations:2.2.50
 org.jetbrains.kotlin:kotlin-reflect:1.9.0
 org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.0

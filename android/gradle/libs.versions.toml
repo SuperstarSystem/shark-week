@@ -41,6 +41,10 @@ work = "2.12.0"
 listenablefuture = "1.0"
 # Anthropic's library for tips. Only its core: the app gives it an HTTP client of its own.
 anthropic = "3.27.0"
+# The library above asks for 1.62.0, which has GHSA-ccrj-gw8r-854m (CVE-2026-118259, fixed in
+# 1.67.0): slow parsing of a crafted tracestate header. The newest on 24 Dec 2026. Drop this once the
+# library itself asks for 1.67.0 or newer.
+opentelemetry = "1.69.1"
 # Under that HTTP client. The newest 4.x on 23 Dec 2026, not 5.5.1: with 5.x the library adds a
 # start-up entry (okhttp3.internal.platform.PlatformInitializer) to the app's merged manifest.
 okhttp = "4.12.1"
@@ -51,6 +55,10 @@ okio = "3.17.0"
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 anthropic-java-core = { module = "com.anthropic:anthropic-java-core", version.ref = "anthropic" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+# Anthropic's library brings these; named only to raise their version.
+opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api", version.ref = "opentelemetry" }
+opentelemetry-common = { module = "io.opentelemetry:opentelemetry-common", version.ref = "opentelemetry" }
+opentelemetry-context = { module = "io.opentelemetry:opentelemetry-context", version.ref = "opentelemetry" }
 # The -ktx artifact is empty since 2.9, so it is not used.
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 listenablefuture = { module = "com.google.guava:listenablefuture", version.ref = "listenablefuture" }
