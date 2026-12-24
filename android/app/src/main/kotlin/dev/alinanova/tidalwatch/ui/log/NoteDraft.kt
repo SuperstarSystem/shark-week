@@ -94,12 +94,17 @@ internal class NoteDraft(
             drop()
             if (say == null) {
               if (told == note.day) told = null
-            } else if (!lineShows && told != note.day) {
+            } else if (!lineShows && told != note.day && say()) {
+              // Not when it was dropped, as while the app is away: the next one is still news.
               told = note.day
-              say()
             }
           }
-          .invokeOnCompletion { cancelled -> if (cancelled != null) say?.invoke() }
+          .invokeOnCompletion { cancelled ->
+            // The scope is gone: whether it was taken is nothing to keep any more.
+            if (cancelled != null) {
+              val _ = say?.invoke()
+            }
+          }
       if (say == null) logs.afterTap(note.day, splashes)
     }
   }

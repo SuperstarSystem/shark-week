@@ -62,10 +62,10 @@ class Writes(
   /**
    * For a block of this queue that has a place of its own to say that [save] failed, and may find
    * that place gone. Runs [save]: null when it worked, or else what says the failure after all, by
-   * the queue's rule.
+   * the queue's rule, and returns whether it was taken to be said.
    */
   // As in [write].
-  suspend fun attempt(save: suspend () -> Unit): (() -> Unit)? {
+  suspend fun attempt(save: suspend () -> Unit): (() -> Boolean)? {
     val before = setAsides()
     return try {
       save()
@@ -78,10 +78,15 @@ class Writes(
     }
   }
 
-  private fun say(failure: Exception, setAsidesBefore: Int, setAsidesAfter: Int = setAsides()) {
-    when {
-      failure is ReadFailed -> failures.say(Failure.READ)
-      setAsidesAfter == setAsidesBefore -> failures.say(Failure.SAVE)
-    }
-  }
+  /** False when [failure] is not said: see the class, and [Failures.say]. */
+  private fun say(
+      failure: Exception,
+      setAsidesBefore: Int,
+      setAsidesAfter: Int = setAsides(),
+  ): Boolean =
+      when {
+        failure is ReadFailed -> failures.say(Failure.READ)
+        setAsidesAfter == setAsidesBefore -> failures.say(Failure.SAVE)
+        else -> false
+      }
 }

@@ -32,9 +32,11 @@ class Failures {
 
   val waiting: StateFlow<Failure?> = state.asStateFlow()
 
+  /** Takes [failure] to be said; false while the app is away, when it is dropped. */
   @Synchronized
-  fun say(failure: Failure) {
+  fun say(failure: Failure): Boolean {
     if (!away) state.value = failure
+    return !away
   }
 
   /** [failure] has been on the screen. A newer one stays. */
