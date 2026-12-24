@@ -19,7 +19,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Compares the lists, keys and default settings with the web app's own. The file is written by
- * android/tools/golden/generate.mjs.
+ * android/tools/golden/generate.mjs. The words shown, the shark facts and the messages among them,
+ * are :app's resources, and :app's tests compare those with the same file.
  */
 class ListsGoldenTest {
   private val golden: JsonObject =
@@ -35,36 +36,25 @@ class ListsGoldenTest {
   @Test
   fun readsEveryListInTheFile() {
     val header = setOf("appVersion", "indexCommit", "swCommit", "sourceSha256")
+    val inApp = setOf("sharkFacts", "headsUp", "checkinShark", "checkinOther")
     val compared =
         setOf(
             "defaultSymptoms",
             "gearSuggestions",
-            "sharkFacts",
-            "headsUp",
-            "checkinShark",
-            "checkinOther",
             "flows",
             "themes",
             "checkins",
             "defaultSettings",
             "tipsSystem",
         )
-    assertEquals(header + compared, golden.keys)
+    assertEquals(header + compared + inApp, golden.keys)
   }
 
   @Test
   fun plainListsMatchTheWebApp() {
     assertEquals(strings("defaultSymptoms"), DEFAULT_SYMPTOMS)
     assertEquals(strings("gearSuggestions"), GEAR_SUGGESTIONS)
-    assertEquals(strings("sharkFacts"), SHARK_FACTS)
     assertEquals(strings("flows"), FlowLevel.entries.map { it.key })
-  }
-
-  @Test
-  fun messagesMatchTheWebApp() {
-    assertEquals(messages("headsUp"), HEADS_UP)
-    assertEquals(messages("checkinShark"), CHECKIN_SHARK)
-    assertEquals(messages("checkinOther"), CHECKIN_OTHER)
   }
 
   @Test
@@ -73,16 +63,16 @@ class ListsGoldenTest {
   }
 
   @Test
-  fun themesMatchTheWebApp() {
+  fun themeKeysMatchTheWebApp() {
     // Only this app can match the wallpaper.
     val shared = ThemeName.entries - ThemeName.WALLPAPER
 
-    assertEquals(keysAndLabels("themes"), shared.map { it.key to it.label })
+    assertEquals(keys("themes"), shared.map { it.key })
   }
 
   @Test
-  fun checkinModesMatchTheWebApp() {
-    assertEquals(keysAndLabels("checkins"), CheckinMode.entries.map { it.key to it.label })
+  fun checkinKeysMatchTheWebApp() {
+    assertEquals(keys("checkins"), CheckinMode.entries.map { it.key })
   }
 
   @Test
@@ -126,19 +116,8 @@ class ListsGoldenTest {
 
   private fun strings(name: String): List<String> = golden.getValue(name).strings()
 
-  private fun messages(name: String): List<Message> =
-      golden.getValue(name).jsonArray.map { item ->
-        val message = item.jsonObject
-        assertEquals(setOf("title", "body"), message.keys)
-        Message(message.getValue("title").string(), message.getValue("body").string())
-      }
-
-  private fun keysAndLabels(name: String): List<Pair<String, String>> =
-      golden.getValue(name).jsonArray.map { item ->
-        val choice = item.jsonObject
-        assertEquals(setOf("key", "label"), choice.keys)
-        choice.getValue("key").string() to choice.getValue("label").string()
-      }
+  private fun keys(name: String): List<String> =
+      golden.getValue(name).jsonArray.map { it.jsonObject.getValue("key").string() }
 
   private fun JsonElement.string(): String {
     val primitive = jsonPrimitive

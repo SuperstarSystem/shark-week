@@ -5,20 +5,33 @@ import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.predict.Prediction
 import dev.alinanova.tidalwatch.core.predict.predict
 import dev.alinanova.tidalwatch.core.predict.sharkDays
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** The web app's `renderHistory`, without the drawing. [sheetKey] is the open sheet, if any. */
-internal fun historyState(history: History, shown: ShownMonth, sheetKey: String?): HistoryState =
+/**
+ * The web app's `renderHistory`, without the drawing. [sheetKey] is the open sheet, if any, and
+ * weeks start on [firstDay].
+ */
+internal fun historyState(
+    history: History,
+    shown: ShownMonth,
+    sheetKey: String?,
+    firstDay: DayOfWeek,
+): HistoryState =
     HistoryState(
         today = shown.today,
         month = shown.month,
-        // Monday is the first day of the week, and its number is 1.
-        blankDays = shown.month.atDay(1).dayOfWeek.value - 1,
+        firstDay = firstDay,
+        blankDays = daysIntoWeek(shown.month.atDay(1).dayOfWeek, firstDay),
         days = monthDays(history, shown),
         past = pastSharkWeeks(history.sharkWeeks),
         sheet = sheetOf(sheetKey, history),
     )
+
+/** How many days of a week that starts on [firstDay] come before [day]. */
+private fun daysIntoWeek(day: DayOfWeek, firstDay: DayOfWeek): Int =
+    (day.value - firstDay.value + DayOfWeek.entries.size) % DayOfWeek.entries.size
 
 private fun monthDays(history: History, shown: ShownMonth): List<MonthDay> {
   val today = shown.today

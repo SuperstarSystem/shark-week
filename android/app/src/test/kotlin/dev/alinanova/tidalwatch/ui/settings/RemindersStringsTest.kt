@@ -2,7 +2,6 @@ package dev.alinanova.tidalwatch.ui.settings
 
 import android.content.Context
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.core.model.CheckinMode
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,9 +31,9 @@ class RemindersStringsTest {
                       "may not always arrive, because the phone decides when apps can check in " +
                       "the background.",
               R.string.check_ins_label to "Check-in reminders",
-              R.string.check_ins_choice_off to CheckinMode.OFF.label,
-              R.string.check_ins_choice_shark_week to CheckinMode.SHARK.label,
-              R.string.check_ins_choice_more to CheckinMode.MORE.label,
+              R.string.check_ins_choice_off to "Off",
+              R.string.check_ins_choice_shark_week to "During shark week",
+              R.string.check_ins_choice_more to "During shark week + now and then",
               R.string.check_ins_about to
                   "A gentle nudge to note how you feel, never more than once a day and only " +
                       "between 9 and 21. \"Now and then\" means about twice a week outside shark " +

@@ -16,6 +16,8 @@ internal class TipsStores(
     val tips: TipsStore,
     val logs: LogRepository,
     val settings: SettingsRepository,
+    /** The language to ask for, read as each request is put together. */
+    val answerIn: () -> String? = { null },
 )
 
 /**
@@ -66,5 +68,5 @@ private suspend fun TipsStores.question(
 ): Question {
   val chosen = settings.settings.first()
   val summary = buildSummary(logs.history.first(), chosen, today)
-  return Question(key, chosen.tipsModel, tipsRequestText(summary, alreadyGiven))
+  return Question(key, chosen.tipsModel, tipsRequestText(summary, alreadyGiven, answerIn()))
 }

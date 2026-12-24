@@ -1,6 +1,5 @@
 package dev.alinanova.tidalwatch.ui.home
 
-import dev.alinanova.tidalwatch.core.lists.Message
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.predict.SymptomHint
 import dev.alinanova.tidalwatch.ui.common.StartedQuestion
@@ -14,12 +13,12 @@ data class HomeState(
     val hintBefore: SymptomHint?,
     /** A symptom often logged after a shark week. */
     val hintAfter: String?,
-    val headsUp: Message?,
+    /** Whether the heads-up banner shows. The screen picks its words, and the fact, by [today]. */
+    val headsUp: Boolean,
     /** The "did shark week start?" card. */
     val startCard: StartCard?,
     val loggedToday: Boolean,
     val quick: QuickCard,
-    val fact: String,
     val sheet: HomeSheet?,
     /** The logs could not be opened and were set aside, and the user has not said "OK" yet. */
     val logsSetAside: Boolean = false,

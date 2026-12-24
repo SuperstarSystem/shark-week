@@ -1,8 +1,9 @@
 package dev.alinanova.tidalwatch.wording
 
 import com.lemonappdev.konsist.api.Konsist
-import dev.alinanova.tidalwatch.core.lists.Message
+import dev.alinanova.tidalwatch.core.wording.ENGLISH
 import dev.alinanova.tidalwatch.core.wording.NEVER_SHOW
+import dev.alinanova.tidalwatch.core.wording.NeverShowList
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -17,7 +18,7 @@ private const val SOURCES = "app/src/main/kotlin"
 class WordingScansTest {
   @get:Rule val folder = TemporaryFolder()
 
-  private val word = NEVER_SHOW.first()
+  private val word = NEVER_SHOW.getValue(ENGLISH).words.first()
   private val head = word.take(3)
   private val tail = word.drop(3)
 
@@ -104,6 +105,100 @@ class WordingScansTest {
         ),
         places(resourceTexts(folder.root)),
     )
+  }
+
+  /** Lists with made-up words: "pl" wants whole words, "ja" finds them inside others too. */
+  private val lists =
+      NEVER_SHOW +
+          mapOf(
+              "pl" to NeverShowList(listOf("zorblat")),
+              "ja" to NeverShowList(listOf("vumpix"), wholeWords = false),
+              "pt" to NeverShowList(listOf("zorblat")),
+              "sr" to NeverShowList(listOf("zorblat")),
+              "he" to NeverShowList(listOf("zorblat")),
+          )
+
+  private fun strings(folder: String, vararg texts: String) =
+      plant(
+          "app/src/main/res/$folder/strings.xml",
+          texts
+              .mapIndexed { index, text -> """<string name="s$index">$text</string>""" }
+              .joinToString("", "<resources>", "</resources>"),
+      )
+
+  private fun failures() = neverShowFailures(resourceTexts(folder.root), lists)
+
+  private fun failedPlaces() =
+      failures().map { it.substringAfter(" at app/src/main/res/").substringBefore(". Rule") }
+
+  @Test
+  fun `a folder of a language with no list fails, whatever it holds`() {
+    strings("values-xx", "clean")
+    strings("values-zz-rAA", "clean", "clean")
+
+    val found = failures()
+
+    assertEquals(2, found.size)
+    assertTrue(found[0], "\"xx\"" in found[0] && "values-xx/strings.xml: s0" in found[0])
+    assertTrue(found[1], "\"zz\"" in found[1] && "values-zz-rAA/strings.xml: s0" in found[1])
+    assertThrows(AssertionError::class.java) { assertNoNeverShow(resourceTexts(folder.root)) }
+  }
+
+  @Test
+  fun `a folder is read with its language's list and with the English one`() {
+    strings("values-pl", "ZORBLAT!", "zorblats", word, "vumpix")
+    strings("values-ja", "avumpixes", "zorblat", word, "a$word")
+    // Not the language of either list: only the English one is for these.
+    strings("values", "zorblat", "vumpix", word)
+    strings("values-night", "zorblat", word)
+    strings("values-car", "zorblat", word)
+
+    assertEquals(
+        listOf(
+            "values-car/strings.xml: s1",
+            "values-ja/strings.xml: s0",
+            "values-ja/strings.xml: s2",
+            "values-night/strings.xml: s1",
+            "values-pl/strings.xml: s0",
+            "values-pl/strings.xml: s2",
+            "values/strings.xml: s2",
+        ),
+        failedPlaces(),
+    )
+  }
+
+  @Test
+  fun `regions, scripts, old codes and network codes lead to the language`() {
+    val folders =
+        listOf("values-b+sr+Latn", "values-iw", "values-mcc310-mnc004-pl", "values-pt-rBR")
+    for (name in folders) strings(name, "zorblat")
+
+    assertEquals(folders.map { "$it/strings.xml: s0" }, failedPlaces())
+  }
+
+  @Test
+  fun `every kind of resource of a language is read with its list`() {
+    val arrays = "app/src/debug/res/values-pl/arrays.xml"
+    plant(
+        arrays,
+        """
+        <resources>
+          <string-array name="array"><item>ok</item><item>zorblat</item></string-array>
+          <plurals name="count"><item quantity="few">zorblat</item></plurals>
+        </resources>
+        """,
+    )
+    plant("app/src/main/res/xml-pl/shortcuts.xml", """<shortcuts label="zorblat" />""")
+    plant("app/src/main/res/raw-pl/note.txt", "zorblat")
+
+    val places =
+        listOf(
+            "$arrays: array[1]",
+            "$arrays: count[few]",
+            "app/src/main/res/raw-pl/note.txt",
+            "app/src/main/res/xml-pl/shortcuts.xml: <shortcuts> label",
+        )
+    assertEquals(places, failures().map { it.substringAfter(" at ").substringBefore(". Rule") })
   }
 
   @Test
@@ -198,10 +293,6 @@ class WordingScansTest {
   @Test
   fun `planted lists are caught`() {
     assertEquals(listOf(":core PLANTED[1]"), places(listTexts("PLANTED", listOf("ok", word))))
-    assertEquals(
-        listOf(":core PLANTED[0] title", ":core PLANTED[0] body"),
-        places(listTexts("PLANTED", listOf(Message(word, word)))),
-    )
   }
 
   @Test
@@ -211,7 +302,7 @@ class WordingScansTest {
         """
         val NAMED: List<String> = listOf("a")
         val NEW_STRINGS: List<String> = listOf("a")
-        public val NEW_MESSAGES: kotlin.collections.List<Message> = emptyList()
+        public val NEW_QUALIFIED: kotlin.collections.List<kotlin.String> = emptyList()
         val INFERRED = listOf("a")
         private val HIDDEN = listOf("a")
         internal val INSIDE: List<String> = listOf("a")
@@ -222,7 +313,7 @@ class WordingScansTest {
     val files = Konsist.scopeFromExternalDirectory(folder.root.absolutePath).files
 
     assertEquals(
-        listOf("NEW_STRINGS", "NEW_MESSAGES", "INFERRED"),
+        listOf("NEW_STRINGS", "NEW_QUALIFIED", "INFERRED"),
         unnamedTextLists(files, setOf("NAMED")).map { it.substringBefore(' ') },
     )
   }

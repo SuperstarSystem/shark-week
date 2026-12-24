@@ -15,10 +15,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.core.lists.Message
-import dev.alinanova.tidalwatch.ui.common.englishPluralResource
+import dev.alinanova.tidalwatch.ui.common.localNumber
 import dev.alinanova.tidalwatch.ui.common.niceDate
+import dev.alinanova.tidalwatch.ui.common.pluralWords
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.words.Message
+import dev.alinanova.tidalwatch.words.ReminderKind
+import dev.alinanova.tidalwatch.words.reminderTexts
+import dev.alinanova.tidalwatch.words.symptomLabel
+import java.time.LocalDate
 
 /** The status, its hints and the banner. A screen reader takes the card as one. */
 @Composable
@@ -36,12 +41,26 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
       )
       Sub(sub)
       state.hintBefore?.let {
-        Sub(englishPluralResource(R.plurals.hint_before, it.offset, it.name, it.offset))
+        Sub(
+            pluralWords(
+                R.plurals.hint_before,
+                it.offset,
+                symptomLabel(it.name),
+                it.offset,
+            )
+        )
       }
-      state.hintAfter?.let { Sub(stringResource(R.string.hint_after, it)) }
-      state.headsUp?.let { Banner(it, Modifier.padding(top = 6.dp)) }
+      state.hintAfter?.let { Sub(stringResource(R.string.hint_after, symptomLabel(it))) }
+      if (state.headsUp) Banner(headsUp(state.today), Modifier.padding(top = 6.dp))
     }
   }
+}
+
+/** The heads-up of [today], in the app's language. */
+@Composable
+private fun headsUp(today: LocalDate): Message {
+  val texts = reminderTexts()
+  return texts.at(ReminderKind.HEADS_UP, headsUpIndex(today, texts.count(ReminderKind.HEADS_UP)))
 }
 
 /** The status line and the line under it. */
@@ -49,15 +68,15 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
 private fun words(status: HomeStatus): Pair<String, String> =
     when (status) {
       is HomeStatus.Active ->
-          // As text: a number would be written in the phone's own digits.
-          stringResource(R.string.status_active, status.day.toString()) to
+          stringResource(R.string.status_active, localNumber(status.day)) to
               stringResource(R.string.status_active_sub, niceDate(status.started))
       is HomeStatus.Ahead ->
-          englishPluralResource(R.plurals.status_ahead, status.days, status.days) to
-              stringResource(
-                  R.string.status_ahead_sub,
-                  status.low.toString(),
-                  status.high.toString(),
+          pluralWords(R.plurals.status_ahead, status.days, status.days) to
+              pluralWords(
+                  R.plurals.status_ahead_sub,
+                  status.high,
+                  localNumber(status.low),
+                  localNumber(status.high),
               )
       HomeStatus.MaybeToday -> fixed(R.string.status_today, R.string.status_today_sub)
       HomeStatus.Late -> fixed(R.string.status_late, R.string.status_late_sub)

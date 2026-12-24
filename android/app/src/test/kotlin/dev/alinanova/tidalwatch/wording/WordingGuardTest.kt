@@ -43,6 +43,18 @@ class WordingGuardTest {
   }
 
   @Test
+  fun `the scan of the resources reads each item of the facts and messages`() {
+    val places = resourceTexts(ANDROID_DIR).map { it.place }
+
+    val lists = listOf("heads_up", "checkin_shark", "checkin_other")
+    val arrays = listOf("shark_facts") + lists.flatMap { listOf("${it}_titles", "${it}_bodies") }
+    for (array in arrays) {
+      val first = "app/src/main/res/values/arrays.xml: $array[0]"
+      assertTrue("$first in $places", first in places)
+    }
+  }
+
+  @Test
   fun `the texts of core include its enums and what the summary writes`() {
     val places = coreTexts().map { it.place }
 

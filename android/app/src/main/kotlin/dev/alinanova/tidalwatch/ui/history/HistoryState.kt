@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.ui.history
 
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.SharkWeek
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -10,7 +11,9 @@ data class HistoryState(
     val today: LocalDate,
     /** The month of the grid. */
     val month: YearMonth,
-    /** The empty cells before the 1st, as weeks start on Monday. */
+    /** The day the grid's weeks start on. */
+    val firstDay: DayOfWeek,
+    /** The empty cells before the 1st. */
     val blankDays: Int,
     /** Every day of [month], in order. */
     val days: List<MonthDay>,

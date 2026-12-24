@@ -6,7 +6,6 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import dev.alinanova.tidalwatch.TidalWatchApp
-import dev.alinanova.tidalwatch.core.lists.Message
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
@@ -18,6 +17,7 @@ import dev.alinanova.tidalwatch.lock.FakeBiometricGate
 import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.HandModelsClient
+import dev.alinanova.tidalwatch.words.Message
 import java.io.File
 import java.security.Security
 import java.time.LocalDate

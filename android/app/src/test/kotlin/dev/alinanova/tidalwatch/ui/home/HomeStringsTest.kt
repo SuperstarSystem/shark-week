@@ -2,7 +2,7 @@ package dev.alinanova.tidalwatch.ui.home
 
 import android.content.Context
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.ui.common.englishPlural
+import dev.alinanova.tidalwatch.ui.common.plural
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +27,7 @@ class HomeStringsTest {
   fun `days until the next shark week`() {
     assertEquals(
         days.map { "About $it until the next shark week" },
-        counts.map { words.englishPlural(R.plurals.status_ahead, it, it) },
+        counts.map { words.plural(R.plurals.status_ahead, it, it) },
     )
   }
 
@@ -35,7 +35,7 @@ class HomeStringsTest {
   fun `the hint from before`() {
     assertEquals(
         days.map { "You've often logged cramps $it before. Just a pattern, not a promise." },
-        counts.map { words.englishPlural(R.plurals.hint_before, it, "cramps", it) },
+        counts.map { words.plural(R.plurals.hint_before, it, "cramps", it) },
     )
   }
 
@@ -44,11 +44,11 @@ class HomeStringsTest {
   fun `one day is one day on a phone in a language with a single form`() {
     assertEquals(
         "About 1 day until the next shark week",
-        words.englishPlural(R.plurals.status_ahead, 1, 1),
+        words.plural(R.plurals.status_ahead, 1, 1),
     )
     assertEquals(
         "You've often logged cramps 1 day before. Just a pattern, not a promise.",
-        words.englishPlural(R.plurals.hint_before, 1, "cramps", 1),
+        words.plural(R.plurals.hint_before, 1, "cramps", 1),
     )
   }
 
@@ -57,7 +57,7 @@ class HomeStringsTest {
     assertEquals("Shark week day 14", words.getString(R.string.status_active, "14"))
     assertEquals(
         "(maybe 0–2 days). Only a guess from what you have logged.",
-        words.getString(R.string.status_ahead_sub, "0", "2"),
+        words.plural(R.plurals.status_ahead_sub, 2, "0", "2"),
     )
     assertEquals("Started Mon, Mar 18.", words.getString(R.string.status_active_sub, "Mon, Mar 18"))
     assertEquals(

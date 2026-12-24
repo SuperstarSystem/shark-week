@@ -4,7 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +27,7 @@ private val START = (-70).dp
  * The fin that swims past once each time [count] goes up while this is shown: not when it first
  * appears, and not after a rotation. Place it at the bottom left, where it starts from. It does not
  * swim when the phone's animations are removed. Decoration: it takes no touches and says nothing.
+ * It is a picture and not text, so it swims left to right in a right to left language too.
  */
 @Composable
 fun FinSplash(count: Int, modifier: Modifier = Modifier) {
@@ -48,7 +49,7 @@ fun FinSplash(count: Int, modifier: Modifier = Modifier) {
   // Moved while drawing, so that a frame composes nothing. A layer would put the fin, which says
   // nothing, in the semantics tree.
   Spacer(
-      modifier.offset(x = START).size(56.dp, 38.dp).drawBehind {
+      modifier.absoluteOffset(x = START).size(56.dp, 38.dp).drawBehind {
         val frame = finSwim(progress.value)
         val right = frame.screens * screen + frame.right.dp.toPx()
         translate(right, frame.down.dp.toPx()) { with(fin) { draw(size, alpha = frame.alpha) } }

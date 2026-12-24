@@ -37,6 +37,7 @@ import dev.alinanova.tidalwatch.ui.common.ChipRow
 import dev.alinanova.tidalwatch.ui.common.FieldLabel
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.common.ToggleRow
+import dev.alinanova.tidalwatch.words.checkinLabel
 
 /**
  * The reminders of the web app's "Heads-up" card, for [SettingsSlot.HEADS_UP]. [onEvent] is true
@@ -104,7 +105,7 @@ private fun CheckinChoice(
     ChipRow(Modifier.selectableGroup()) {
       for (mode in CheckinMode.entries) {
         SymptomChip(
-            stringResource(nameOf(mode)),
+            checkinLabel(mode),
             mode == selected,
             { onPick(mode) },
             Modifier.semantics { role = Role.RadioButton },
@@ -134,10 +135,3 @@ private fun SettingsRow(label: String, onClick: () -> Unit, modifier: Modifier =
     )
   }
 }
-
-private fun nameOf(mode: CheckinMode) =
-    when (mode) {
-      CheckinMode.OFF -> R.string.check_ins_choice_off
-      CheckinMode.SHARK -> R.string.check_ins_choice_shark_week
-      CheckinMode.MORE -> R.string.check_ins_choice_more
-    }

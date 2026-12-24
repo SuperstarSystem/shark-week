@@ -186,7 +186,9 @@ sheet sliding up from the bottom, as now.
 - **Log:** pick a day, flow chips, symptom chips, add your own, a note. Saves as you go.
 - **History:** month calendar shaded by flow, with the dashed guess day, and the list of past
   shark weeks. Tap to edit. A day after today is shown but cannot be tapped, because Log cannot
-  hold one; the web app lets the tap through.
+  hold one; the web app lets the tap through. Weeks start on the day the region has, or the one
+  chosen in Android's regional preferences, and the date picker agrees; the web app's always start
+  on Monday.
 - **Settings:** heads-up, a link to Android's notification settings, things I wear or use, Claude tips,
   app lock, backups, delete everything, version. There is no "App updates" card: the app makes no
   network call to look for one (section 10).
@@ -294,14 +296,50 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
 - The heads-up banner keeps one message for the whole day, chosen from the date. The web app picks a
   new one each time the screen is drawn.
 - Touch targets stay large (at least 48dp), matching the web app's big buttons.
+- In a right to left language the screens mirror. Pictures do not: the tide, the fin and its swim,
+  the flag stripe and the theme cards' preview colours. The app's number pad keeps 1, 2, 3 from left
+  to right, as Android's own lock screen does.
+- Numbers the app writes are in the digits of the phone's locale, as its dates and plurals are:
+  the calendar's days, the day and range on Home, the heads-up days and the number pad.
+- Words longer than the English wrap rather than being cut short, also the hint in an empty field.
 
 ### Wording guard
 
-Text shown to the user lives in the resource file and in `core`'s built-in lists. A test reads all
-of it, and also the strings written into the code, the manifest labels and every screen a
+Text shown to the user lives in the resource files. A test reads all of them, and also `core`'s
+built-in lists, the strings written into the code, the manifest labels and every screen a
 screenshot test draws, and fails the build if any word from the never-show list appears. The tips
 instructions name words from that list in order to forbid them; a test checks the two against each
-other.
+other. Each language has a list of its own: see "Languages".
+
+### Languages (decided 23 Dec 2026)
+
+English is the only language shipped. The app is ready for more: a new one is a translated copy of
+the words, its never-show list and a run of the checks, with no change to the code.
+`android/TRANSLATING.md` has the steps and the rules a translator must keep.
+
+- **Keys and labels.** The built-in symptoms, gear and flow words are stored in English, whatever the
+  language: in the database, in backups and in the summary sent for tips. They are keys. The screens
+  show a label for each, from the resources. So a backup loads on a phone in another language, and
+  the patterns keep counting the same thing. The user's own words are kept and shown as typed. A typed
+  word that is a built-in's label in the language of the moment, in any letter case, is that built-in.
+- **Shark facts and reminder messages** are lists in the resources, chosen by place. A reminder is
+  read in the language of the moment it is shown. The names of the two kinds of notification follow
+  a change of language at the next start of the app.
+- **What stays English:** the app's name, the instructions to Claude and the summary (section 8), and
+  the keys.
+- **Which language:** the app follows the phone, or the choice made for it in Android's own per-app
+  setting. There is no chooser in the app.
+- **Plurals** go by the language the words are in, not the phone's: a phone in a language that is not
+  shipped shows English, and must not say "1 days". Each folder of words names its language.
+- **Direction** follows the words, not the phone: a phone in a right to left language that is not
+  shipped shows English, laid out left to right.
+- **Dates, digits and the first day of the week** come from the phone's language and region. An app
+  language with no region takes the phone's.
+- **Never-show words, per language.** A language with no list of its own fails the build. Each folder
+  is read with its own list and with the English one.
+- **Proof without a translation.** The debug build has Android's two made-up languages: accented,
+  lengthened English and right to left English. The screens are pictured in both. The release build
+  has neither.
 
 ## 7. Reminders
 
@@ -348,7 +386,10 @@ other.
 - **Tips on open** (optional, off by default): fetch tips automatically when the app is
   opened, at most once a day. Never from the background check.
 - Sent: today's date, active or not, the guess and how sure, the last 8 days of flow and
-  symptoms, the gear list, and notes only if "Include my notes" is ticked.
+  symptoms, the gear list, and notes only if "Include my notes" is ticked. When the language of the
+  app's words is not English (only once a translation ships), one line under the summary asks for the
+  answer in it, named in English: "Answer in German." It goes by the app's language, not the phone's.
+  The instructions and the summary stay English.
 - The instructions to Claude are carried over word for word (never-say list, binder safety,
   when to suggest a doctor).
 - **Which model:** the user picks one in Settings from the list that Anthropic gives for their key, by

@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.ui.history
 
+import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,7 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,8 +43,11 @@ import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
+import dev.alinanova.tidalwatch.ui.common.localNumber
 import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.words.flowLabel
+import dev.alinanova.tidalwatch.words.wordsLocale
 
 private const val WEEK_DAYS = 7
 private const val DOT_ALPHA = 0.8f
@@ -123,7 +127,7 @@ private fun MonthGrid(state: HistoryState, onEvent: (HistoryEvent) -> Unit) {
   Column(Modifier.padding(horizontal = GRID_INSET)) {
     // Every day says its own weekday, so the letters are only for the eye.
     Row(Modifier.clearAndSetSemantics {}) {
-      for (letter in stringArrayResource(R.array.history_weekdays)) {
+      for (letter in weekdayLetters(state.firstDay, LocalConfiguration.current.locales[0])) {
         Text(
             letter,
             Modifier.weight(1f),
@@ -174,7 +178,7 @@ private fun DayCell(day: MonthDay, onClick: () -> Unit, modifier: Modifier = Mod
         contentAlignment = Alignment.Center,
     ) {
       Text(
-          day.date.dayOfMonth.toString(),
+          localNumber(day.date.dayOfMonth),
           // The room under the number is the dot's, and as much above keeps the number central.
           Modifier.padding(vertical = 10.dp).clearAndSetSemantics {},
           color = content,
@@ -219,16 +223,20 @@ private fun Modifier.dashedBorder(color: Color) = drawBehind {
 /** The full date, then what marks it, and whether it is today. */
 @Composable
 private fun readAloud(day: MonthDay): String {
+  val locale = LocalConfiguration.current.locales[0]
   val marks =
       listOfNotNull(
-          fullDate(day.date, LocalConfiguration.current.locales[0]),
+          fullDate(day.date, locale),
           if (day.sharkWeek) stringResource(R.string.history_day_shark_week) else null,
-          day.flow?.key,
+          day.flow?.let { flowLabel(it) },
           if (day.logged) stringResource(R.string.history_day_logged) else null,
           if (day.guess) stringResource(R.string.history_day_guess) else null,
           if (day.today) stringResource(R.string.history_day_today) else null,
       )
-  return marks.joinToString(", ")
+  // Listed as the language of the words does: with commas in English. The date is in the phone's.
+  val words = LocalContext.current.wordsLocale()
+  return ListFormatter.getInstance(words, ListFormatter.Type.UNITS, ListFormatter.Width.SHORT)
+      .format(marks)
 }
 
 @Composable
@@ -252,7 +260,7 @@ private fun MonthLegend() {
         ) {
           // Colour only: nothing for a screen reader, which reads the word.
           Box(Modifier.size(14.dp).background(shade.container, RoundedCornerShape(4.dp)))
-          Text(level.key, color = muted, style = style)
+          Text(flowLabel(level), color = muted, style = style)
         }
       }
     }

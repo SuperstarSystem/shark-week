@@ -3,14 +3,11 @@ package dev.alinanova.tidalwatch.ui.home
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import dev.alinanova.tidalwatch.core.lists.DEFAULT_SYMPTOMS
-import dev.alinanova.tidalwatch.core.lists.HEADS_UP
-import dev.alinanova.tidalwatch.core.lists.SHARK_FACTS
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
-import dev.alinanova.tidalwatch.core.predict.factOfDay
 import dev.alinanova.tidalwatch.core.repo.FakeLogRepository
 import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
 import dev.alinanova.tidalwatch.core.repo.LogRepository
@@ -42,6 +39,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -188,27 +186,30 @@ class HomeViewModelTest {
 
   @Test
   fun `the banner shows only in the heads-up window`() = runTest {
-    assertNull(stateOf(History(regular(4))).headsUp)
-    assertTrue(stateOf(History(regular(3))).headsUp in HEADS_UP)
-    assertTrue(stateOf(History(regular(-3))).headsUp in HEADS_UP)
-    assertNull(stateOf(History(regular(-4))).headsUp)
-    assertTrue(stateOf(History(regular(7)), Settings(headsUpDays = 7)).headsUp in HEADS_UP)
-    assertNull(stateOf(History(regular(2)), Settings(headsUpDays = 1)).headsUp)
-    assertNull(stateOf(History(weeks(-28, 0))).headsUp)
+    assertFalse(stateOf(History(regular(4))).headsUp)
+    assertTrue(stateOf(History(regular(3))).headsUp)
+    assertTrue(stateOf(History(regular(-3))).headsUp)
+    assertFalse(stateOf(History(regular(-4))).headsUp)
+    assertTrue(stateOf(History(regular(7)), Settings(headsUpDays = 7)).headsUp)
+    assertFalse(stateOf(History(regular(2)), Settings(headsUpDays = 1)).headsUp)
+    assertFalse(stateOf(History(weeks(-28, 0))).headsUp)
   }
 
   @Test
   fun `the banner keeps its words through a day and changes with the date`() = runTest {
     val logs = FakeLogRepository(History(regular(2)))
     val model = model(logs)
-    val first = model.now.headsUp
+    // The screen picks the words by the state's day.
+    fun words() = headsUpIndex(model.now.today, 5).takeIf { model.now.headsUp }
+    val first = words()
 
     logs.saveDay(log(0, null, "nausea").second)
-    assertEquals(first, model.now.headsUp)
-    assertEquals(first, model(logs).now.headsUp)
+    assertEquals(first, words())
+    assertEquals(model.now.today, model(logs).now.today)
 
     today.value = day(1)
-    assertNotEquals(first, model.now.headsUp)
+    assertNotNull(words())
+    assertNotEquals(first, words())
   }
 
   // Start card
@@ -588,13 +589,10 @@ class HomeViewModelTest {
   @Test
   fun `the state follows the day`() = runTest {
     val model = model(FakeLogRepository(History(regular(2))))
-    assertEquals(factOfDay(TODAY, SHARK_FACTS), model.now.fact)
-
     today.value = day(2)
 
     assertEquals(day(2), model.now.today)
     assertEquals(HomeStatus.MaybeToday, model.now.status)
-    assertEquals(factOfDay(day(2), SHARK_FACTS), model.now.fact)
   }
 
   @Test

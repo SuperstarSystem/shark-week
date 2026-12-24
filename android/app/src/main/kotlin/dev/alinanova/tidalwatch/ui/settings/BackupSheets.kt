@@ -12,7 +12,7 @@ import dev.alinanova.tidalwatch.ui.common.QuestionContent
 import dev.alinanova.tidalwatch.ui.common.QuestionSheet
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.common.dateWithYear
-import dev.alinanova.tidalwatch.ui.common.englishPluralResource
+import dev.alinanova.tidalwatch.ui.common.pluralWords
 
 /** The sheet for a looked-at file: the question before it is loaded, or why it cannot be. */
 @Composable
@@ -66,8 +66,8 @@ private fun LoadQuestion(
     Line(
         stringResource(
             R.string.ask_load_holds,
-            englishPluralResource(R.plurals.backup_shark_weeks, weeks, weeks),
-            englishPluralResource(R.plurals.backup_logged_days, days, days),
+            pluralWords(R.plurals.backup_shark_weeks, weeks, weeks),
+            pluralWords(R.plurals.backup_logged_days, days, days),
         )
     )
     file.savedOn?.let {

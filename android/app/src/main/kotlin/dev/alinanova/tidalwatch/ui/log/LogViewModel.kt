@@ -34,10 +34,19 @@ private const val DAY = "log.day"
 /** The day the open "did shark week start?" sheet is about. */
 private const val ASKED = "log.asked"
 
+/**
+ * The settings, and [builtInSymptom]: the key of the built-in symptom that a typed word names in
+ * the language of now, or null.
+ */
+class LogSettings(
+    val repository: SettingsRepository,
+    val builtInSymptom: (String) -> String?,
+)
+
 /** All of it is touched on the main thread only; what runs in [writes] takes its values along. */
 class LogViewModel(
     private val logs: LogRepository,
-    private val settings: SettingsRepository,
+    private val settings: LogSettings,
     today: Flow<LocalDate>,
     private val writes: Writes,
     private val splashes: Splashes,
@@ -60,7 +69,7 @@ class LogViewModel(
   val state: StateFlow<LogState?> =
       combine(
               logs.history,
-              settings.settings,
+              settings.repository.settings,
               days,
               note.typed,
               saved.getStateFlow<String?>(ASKED, null),
@@ -133,10 +142,11 @@ class LogViewModel(
   }
 
   private fun add(added: LogEvent.SymptomAdded) {
-    val name = ownName(added.text)
+    // A built-in symptom typed by its name is that one, not a second of the user's own.
+    val name = settings.builtInSymptom(added.text) ?: ownName(added.text)
     if (name.isEmpty()) return
     writes.write {
-      settings.update {
+      settings.repository.update {
         if (name in DEFAULT_SYMPTOMS || name in it.customSymptoms) it
         else it.copy(customSymptoms = it.customSymptoms + name)
       }

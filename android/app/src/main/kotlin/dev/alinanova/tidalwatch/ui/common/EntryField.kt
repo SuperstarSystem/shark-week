@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -104,14 +103,8 @@ internal fun EntryField(
               contentAlignment = if (onDone != null) Alignment.CenterStart else Alignment.TopStart,
           ) {
             if (state.text.isEmpty()) {
-              Text(
-                  look.hint,
-                  color = colors.onSurfaceVariant,
-                  style = text,
-                  // A one-line field stays one line tall.
-                  maxLines = if (onDone != null) 1 else Int.MAX_VALUE,
-                  overflow = TextOverflow.Ellipsis,
-              )
+              // It wraps rather than being cut short, as in another language or with a large font.
+              Text(look.hint, color = colors.onSurfaceVariant, style = text)
             }
             field()
           }

@@ -24,7 +24,7 @@ import dev.alinanova.tidalwatch.core.backup.BackupLoaded
 import dev.alinanova.tidalwatch.core.backup.BackupNote
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
-import dev.alinanova.tidalwatch.ui.common.englishPluralResource
+import dev.alinanova.tidalwatch.ui.common.pluralWords
 
 /**
  * The backups of the web app's "Your data" card, for [SettingsSlot.YOUR_DATA]. [onSave], [onLoad]
@@ -106,7 +106,7 @@ private fun LoadedSentence(loaded: BackupSentence.Loaded) {
   )
   for (note in loaded.notes) {
     if (note.saidAfter(loaded.how)) {
-      SettingsNote(englishPluralResource(wordsOf(note.kind), note.count, note.count))
+      SettingsNote(pluralWords(wordsOf(note.kind), note.count, note.count))
     }
   }
 }

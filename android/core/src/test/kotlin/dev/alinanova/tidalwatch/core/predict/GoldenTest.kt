@@ -102,7 +102,9 @@ class GoldenTest {
     assertTrue(cases.size >= 30) { "only ${cases.size} factOfDay cases" }
     for (case in cases) {
       val date = case.getValue("date").date()
-      assertEquals(case.getValue("item").string(), factOfDay(date, items)) { "factOfDay, $date" }
+      assertEquals(case.getValue("item").string(), items[factOfDay(date, items.size)]) {
+        "factOfDay, $date"
+      }
     }
   }
 

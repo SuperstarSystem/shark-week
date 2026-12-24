@@ -73,7 +73,7 @@ internal fun ComposeTestRule.captureGuarded(name: String, node: SemanticsNodeInt
  * Every text of every node in every window: a dialog or a sheet is a root of its own. The merged
  * tree is what a screen reader gets; the unmerged one also has what a parent replaces.
  */
-private fun ComposeTestRule.screenTexts(name: String): List<GuardedText> =
+internal fun ComposeTestRule.screenTexts(name: String): List<GuardedText> =
     listOf(false, true)
         .flatMap { unmerged ->
           onAllNodes(SemanticsMatcher("any node") { true }, useUnmergedTree = unmerged)

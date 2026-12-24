@@ -33,6 +33,8 @@ import dev.alinanova.tidalwatch.di.tipsSettingsFactory
 import dev.alinanova.tidalwatch.lock.FileAnswer
 import dev.alinanova.tidalwatch.lock.HeldForUnlock
 import dev.alinanova.tidalwatch.lock.Phase
+import dev.alinanova.tidalwatch.ui.common.calendarLocale
+import dev.alinanova.tidalwatch.ui.common.firstDayOfWeek
 import dev.alinanova.tidalwatch.ui.history.HistoryEvent
 import dev.alinanova.tidalwatch.ui.history.HistoryScreen
 import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
@@ -61,6 +63,7 @@ import dev.alinanova.tidalwatch.ui.settings.TipsSettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.AppShell
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
 import dev.alinanova.tidalwatch.ui.shell.Tab
+import dev.alinanova.tidalwatch.words.InTheWordsDirection
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
@@ -139,9 +142,12 @@ class MainActivity : ComponentActivity() {
       // Read here and not only in the effect, so that a change draws this anew.
       val wanted = appLock.window.collectAsStateWithLifecycle().value
       SideEffect { apply(wanted) }
-      BehindTheLock(opened, appLock) {
-        TakeHeld(held, appLock, shellModel.shell, backupModel, settingsModel)
-        App()
+      // Around the lock screen too. Sheets, dialogs and menus take it into their own windows.
+      InTheWordsDirection {
+        BehindTheLock(opened, appLock) {
+          TakeHeld(held, appLock, shellModel.shell, backupModel, settingsModel)
+          App()
+        }
       }
     }
   }
@@ -190,6 +196,9 @@ class MainActivity : ComponentActivity() {
     val home = homeModel.state.collectAsStateWithLifecycle()
     val log = logModel.state.collectAsStateWithLifecycle()
     val history = historyModel.state.collectAsStateWithLifecycle()
+    // The weeks of History's grid start as the phone's region and preferences have them.
+    val weekStart = firstDayOfWeek(calendarLocale())
+    SideEffect { historyModel.weekStartsOn(weekStart) }
     val settings = settingsModel.state.collectAsStateWithLifecycle()
     val tipsCard = tipsCardModel.state.collectAsStateWithLifecycle()
     val tipsSettings = tipsSettingsModel.state.collectAsStateWithLifecycle()

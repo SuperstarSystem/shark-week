@@ -13,6 +13,8 @@ import dev.alinanova.tidalwatch.core.lock.LockCardEvent
 import dev.alinanova.tidalwatch.core.lock.LockEvent
 import dev.alinanova.tidalwatch.core.lock.LockSentence
 import dev.alinanova.tidalwatch.core.lock.LockSheet
+import dev.alinanova.tidalwatch.core.lock.PIN_MAX
+import dev.alinanova.tidalwatch.core.lock.PIN_MIN
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.NumberPad
 import dev.alinanova.tidalwatch.ui.common.PadKeys
@@ -20,6 +22,7 @@ import dev.alinanova.tidalwatch.ui.common.QuestionContent
 import dev.alinanova.tidalwatch.ui.common.QuestionSheet
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.common.lockWords
+import dev.alinanova.tidalwatch.ui.common.pluralWords
 
 /** The sheet in which a PIN is typed. It is left out of screenshots. */
 @Composable
@@ -42,8 +45,8 @@ internal fun AppLockSheetContent(
 ) {
   val (title, intro) = heading(sheet)
   QuestionContent(
-      stringResource(title),
-      stringResource(intro),
+      title,
+      intro,
       buttons = {
         TidalOutlinedButton({ onEvent(LockCardEvent.Closed) }) {
           Text(stringResource(R.string.button_cancel), textAlign = TextAlign.Center)
@@ -79,11 +82,16 @@ internal fun AppLockSheetContent(
 }
 
 /** The title and the line under it. */
-private fun heading(sheet: LockSheet): Pair<Int, Int> =
+@Composable
+private fun heading(sheet: LockSheet): Pair<String, String> =
     when {
       sheet is LockSheet.CurrentPin ->
-          R.string.app_lock_current_title to R.string.app_lock_current_intro
+          stringResource(R.string.app_lock_current_title) to
+              stringResource(R.string.app_lock_current_intro)
       sheet is LockSheet.NewPin && sheet.again ->
-          R.string.app_lock_again_title to R.string.app_lock_again_intro
-      else -> R.string.app_lock_new_title to R.string.app_lock_new_intro
+          stringResource(R.string.app_lock_again_title) to
+              stringResource(R.string.app_lock_again_intro)
+      else ->
+          stringResource(R.string.app_lock_new_title) to
+              pluralWords(R.plurals.app_lock_new_intro, PIN_MAX, PIN_MIN, PIN_MAX)
     }

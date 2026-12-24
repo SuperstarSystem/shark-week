@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The line at the bottom of Home, "🦈 Shark fact: …" (shark_fact): one of these for each
+         date. Keep the number and the order of the items: a fact's place in the list is chosen by
+         the date. Tone: calm and friendly, plain facts. -->
+    <string-array name="shark_facts">
+        <item>Sharks have been around for over 400 million years, long before the dinosaurs.</item>
+        <item>Sharks have no bones. Their skeletons are made of bendy cartilage.</item>
+        <item>Many sharks keep replacing their teeth throughout their lives.</item>
+        <item>The whale shark is the largest fish in the world, and it eats tiny plankton.</item>
+        <item>Some sharks glow in the dark, shining green under blue light.</item>
+        <item>Greenland sharks can live for centuries, maybe even four hundred years.</item>
+        <item>Sharks can sense tiny electric fields in the water using special pores called ampullae of Lorenzini.</item>
+        <item>Shark skin is covered in tiny tooth-like scales that help them glide through the water.</item>
+        <item>The dwarf lantern shark is small enough to sit in your hand.</item>
+        <item>A hammerhead\'s wide head helps it sense a bigger area around it.</item>
+        <item>Sharks have no swim bladder. Many have a large oily liver that helps them float.</item>
+        <item>Some sharks need to keep swimming to breathe, while others can rest and pump water over their gills.</item>
+        <item>Bull sharks can swim up rivers into fresh water.</item>
+        <item>There are more than 500 different kinds of sharks.</item>
+        <item>Many sharks have a third eyelid that slides across to protect their eyes.</item>
+        <item>The shortfin mako is one of the fastest sharks in the sea.</item>
+        <item>Basking sharks are the second-largest fish, and they gently filter plankton from the water.</item>
+        <item>A thresher shark\'s tail can be as long as the rest of its body.</item>
+        <item>The epaulette shark can wiggle along the reef on its fins, almost like walking.</item>
+        <item>A group of sharks is sometimes called a shiver.</item>
+        <item>Each whale shark has its own pattern of spots, a bit like a fingerprint.</item>
+        <item>Sharks help keep ocean life in balance.</item>
+        <item>The megamouth shark was only discovered in 1976.</item>
+        <item>Greenland sharks swim very slowly, slower than a gentle stroll.</item>
+        <item>Whale sharks have thousands of tiny teeth, but they filter their food from the water instead.</item>
+        <item>Sharks have a lateral line, a row of sensors along their sides that feels movement in the water.</item>
+        <item>Blue sharks can travel across entire oceans.</item>
+        <item>Bonnethead sharks are one of the few sharks known to digest seagrass.</item>
+        <item>Sharks existed before trees did.</item>
+        <item>A shark\'s sense of smell can pick up very faint scents in the water.</item>
+    </string-array>
+
+    <!-- Titles of the heads-up that a shark week may be coming: a notification, and the banner on
+         Home. One of them is picked. Each goes with the body at the same place in heads_up_bodies:
+         keep the number and the order of the items. The emoji is part of the text and may move
+         within the sentence. Tone: calm and gentle. A guess stays a guess, and there is no guilt
+         for not logging. -->
+    <string-array name="heads_up_titles">
+        <item>🦈 Sharks are in the water</item>
+        <item>🦈 Fin spotted on the horizon</item>
+        <item>🌊 The tide is turning</item>
+        <item>🦈 Shark sighting likely</item>
+        <item>🌊 Choppy waters ahead</item>
+    </string-array>
+
+    <!-- The line under each title of heads_up_titles, in the same order and the same number. Same
+         tone. It shows on a lock screen too, so it says no more than the English does. -->
+    <string-array name="heads_up_bodies">
+        <item>Shark week might start in the next few days. Pack your supplies.</item>
+        <item>Shark week could surface in the next few days.</item>
+        <item>Shark week may be on its way. Maybe pack a heat pack too.</item>
+        <item>Keep supplies close for the next few days.</item>
+        <item>Shark week might be close. Be gentle with yourself.</item>
+    </string-array>
+
+    <!-- Titles of the check-in notification during a shark week. One of them is picked. Each goes
+         with the body at the same place in checkin_shark_bodies: keep the number and the order of
+         the items. The emoji is part of the text and may move within the sentence. Tone: calm and
+         gentle. A guess stays a guess, and there is no guilt for not logging. -->
+    <string-array name="checkin_shark_titles">
+        <item>🌊 How\'s the water today?</item>
+        <item>🦈 Quick check-in: how are you feeling?</item>
+        <item>🌊 Checking in</item>
+        <item>🦈 Hello from the deep end</item>
+        <item>🌊 Gentle check-in</item>
+    </string-array>
+
+    <!-- The line under each title of checkin_shark_titles, in the same order and the same number.
+         Same tone. It shows on a lock screen too, so it says no more than the English does. -->
+    <string-array name="checkin_shark_bodies">
+        <item>Tap to note how you feel.</item>
+        <item>Tap to note it in a few seconds.</item>
+        <item>How are the waves today? Tap to log.</item>
+        <item>Anything you want to note about today?</item>
+        <item>Be kind to yourself. Tap to note how today feels.</item>
+    </string-array>
+
+    <!-- Titles of the check-in notification now and then, outside a shark week. One of them is
+         picked. Each goes with the body at the same place in checkin_other_bodies: keep the number
+         and the order of the items. The emoji is part of the text and may move within the sentence.
+         Tone: calm and gentle. A guess stays a guess, and there is no guilt for not logging. -->
+    <string-array name="checkin_other_titles">
+        <item>🐚 Quick check-in: any aches or moods today?</item>
+        <item>🌊 Calm waters? Tap to note how you feel.</item>
+        <item>🐚 Checking in</item>
+        <item>🦈 Fin-free day?</item>
+        <item>🌊 Quick check-in</item>
+    </string-array>
+
+    <!-- The line under each title of checkin_other_titles, in the same order and the same number.
+         Same tone. It shows on a lock screen too, so it says no more than the English does. -->
+    <string-array name="checkin_other_bodies">
+        <item>Tap to note them.</item>
+        <item>A few taps is plenty.</item>
+        <item>Anything to note today? Small things count.</item>
+        <item>Tap to note how you feel, if you like.</item>
+        <item>How are you doing today? Tap to log.</item>
+    </string-array>
+</resources>

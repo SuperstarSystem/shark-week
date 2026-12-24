@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -26,14 +27,17 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.theme.themeSwatches
+import dev.alinanova.tidalwatch.words.themeLabel
 
 private val GAP = 10.dp
 private val TILE_SHAPE = RoundedCornerShape(14.dp)
@@ -119,20 +123,25 @@ private fun ThemeTile(
       verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Swatches(themeSwatches(theme))
-    Text(theme.label, fontWeight = if (selected) FontWeight.SemiBold else null)
+    Text(themeLabel(theme), fontWeight = if (selected) FontWeight.SemiBold else null)
   }
 }
 
-/** Decoration: the name beside it is what is read. */
+/**
+ * Decoration: the name beside it is what is read. It is a picture, and some are flags, so it keeps
+ * its order in a right to left language.
+ */
 @Composable
 private fun Swatches(swatches: List<Color>, modifier: Modifier = Modifier) {
-  Row(
-      modifier
-          .fillMaxWidth()
-          .height(30.dp)
-          .clip(SWATCH_SHAPE)
-          .border(1.dp, SWATCH_LINE, SWATCH_SHAPE)
-  ) {
-    for (color in swatches) Box(Modifier.weight(1f).fillMaxHeight().background(color))
+  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(30.dp)
+            .clip(SWATCH_SHAPE)
+            .border(1.dp, SWATCH_LINE, SWATCH_SHAPE)
+    ) {
+      for (color in swatches) Box(Modifier.weight(1f).fillMaxHeight().background(color))
+    }
   }
 }

@@ -46,7 +46,11 @@ class SettingsViewModelTest {
       deletions++
       answer()
     }
-    val model = SettingsViewModel(settings, Writes(CoroutineScope(eager)), delete, VERSION, saved)
+    val model =
+        SettingsViewModel(settings, Writes(CoroutineScope(eager)), delete, VERSION, saved) { typed
+          ->
+          GEAR_SUGGESTIONS.firstOrNull { it.equals(typed.trim(), ignoreCase = true) }
+        }
     backgroundScope.launch(eager) { model.state.collect {} }
     return model
   }

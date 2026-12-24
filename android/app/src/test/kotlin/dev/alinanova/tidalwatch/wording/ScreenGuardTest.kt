@@ -23,6 +23,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import dev.alinanova.tidalwatch.core.wording.ENGLISH
 import dev.alinanova.tidalwatch.core.wording.NEVER_SHOW
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.captureGuarded
@@ -37,7 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val WORD = NEVER_SHOW.first()
+private val WORD = NEVER_SHOW.getValue(ENGLISH).words.first()
 
 /**
  * Proves that the scan of the screens can fail: each screen holds a listed word in one place. Its

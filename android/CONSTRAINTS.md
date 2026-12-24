@@ -114,14 +114,17 @@ They read Kotlin only, so production code must be Kotlin, not Java.
 ## Wording guard
 
 No never-show word (`HANDOFF.md` section 2) may reach anything the app can show. The list is
-`NEVER_SHOW`, in `:core`'s test fixtures; only whole words count. The guard reads:
+`NEVER_SHOW`, in `:core`'s test fixtures: one for each language the app has words in. In the English
+one only whole words count; another language's says whether its words also count inside a longer one.
+A resource folder of a language (`values-de`) is read with that language's list and with the English
+one, and fails with no list of its own. The guard reads:
 
 - every text file under `res`, `resources` and `assets`, and the labels and descriptions in the
   manifests, of every source set that is not a test;
 - every string literal in the Kotlin of those source sets, except the `TIPS_SYSTEM` declaration,
   which names words in order to forbid them. It must say "shark week" and hold exactly the words in
   `NEVER_SHOW_IN_TIPS_SYSTEM`;
-- `:core`'s built-in lists, the labels and keys of its enums, and what `buildSummary` writes;
+- `:core`'s built-in lists, the keys of its enums, and what `buildSummary` writes;
 - every node of every screen that a screenshot test draws.
 
 There is no allow-list and no per-string escape. A failure names the word and the place.
@@ -129,7 +132,7 @@ There is no allow-list and no per-string escape. A failure names the word and th
 A new text is covered like this:
 
 - A resource string or a literal in the code is found by walking the folders.
-- A new public `List<String>` or `List<Message>` at the top level of `:core` must be named in
+- A new public `List<String>` at the top level of `:core` must be named in
   `CORE_TEXT_LISTS`, or a test fails. So does a public top-level property with no written type.
 - A new screenshot test takes its pictures with `captureGuarded`. A test fails if anything else
   names Roborazzi.
@@ -161,6 +164,32 @@ What it cannot see on screens:
 `captureGuarded` takes the picture first and reads the screen after it, because reading first
 changed one picture. A listed word fails the test all the same, also in a plain `./gradlew test`,
 which takes no picture.
+
+## Languages
+
+`android/TRANSLATING.md` says how to add one. These hold for every language, English among them:
+
+| Rule | Held by |
+|---|---|
+| The English words are those of the web app | `LabelsTest`, `FactsAndMessagesTest`, against `lists.json` |
+| Every built-in key has a label, and a tap stores the key in any language | `LabelsTest`, `KeysAcrossLanguagesTest`, `OtherLanguageScreensTest` |
+| No missing text, no missing plural form, no array of another length | Lint (`MissingTranslation`, `MissingQuantity`, `InconsistentArrays`), `ArrayLengthsTest` |
+| Every folder of words names its language | `WordsLanguageTest` |
+| Every text has a comment for translators | `TranslatorNotesTest` |
+| Every language has a never-show list | the wording guard |
+| No text on a pictured screen is written in the code or shown as a raw key | `AccentedTextTest`: in the accented made-up language, every text is accented |
+| Nothing is cut short with longer words, the largest font and a 360dp screen | `LongWordsTest` |
+| The screens mirror and the pictures in them do not | `RightToLeftTest`, the `rtl-` pictures |
+| The layout goes in the direction of the words, not of the phone | `WordsDirectionTest`, `DirectionActivityTest` |
+| The release build has no made-up language | `ManifestTest` |
+
+- The second language of the tests is `app/src/test/resources/other-language/strings.xml`, made-up
+  words that stand in for Polish. It is no source set's resource folder, so it cannot ship.
+  `OtherLanguage.kt` compiles it with the SDK's `aapt2` and adds it to the running test app, partly
+  through a hidden method, because Robolectric ignores Android's own way.
+- Android's build does not accent string arrays, so the shark facts and the reminder messages stay
+  English in the made-up languages, and `AccentedTextTest` leaves them out.
+- Lint does not compare the places (`%1$d`) inside plurals with the English, nor see a broken one.
 
 ## Database schema
 

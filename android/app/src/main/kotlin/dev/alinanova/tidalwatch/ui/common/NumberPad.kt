@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,17 +19,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 
@@ -77,21 +80,30 @@ fun NumberPad(
   ) {
     Dots(typed)
     StatusLine(sentence, busy = busy, counting = counting)
-    for (row in DIGIT_ROWS) {
-      KeyRow { for (digit in row) Digit(digit, enabled, keys.onDigit, Modifier.weight(1f)) }
+    // The keys stay where they are in a right to left language too, as on Android's own lock
+    // screen: the hand knows them by place.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+      Keys(enabled, keys)
     }
-    KeyRow {
-      Key(keys.onDelete, enabled, Modifier.weight(1f)) {
-        Icon(
-            painterResource(R.drawable.ic_backspace),
-            stringResource(R.string.button_delete_digit),
-            Modifier.size(32.dp),
-        )
-      }
-      Digit(0, enabled, keys.onDigit, Modifier.weight(1f))
-      Key(keys.onOk, enabled, Modifier.weight(1f)) {
-        Text(stringResource(R.string.button_ok), style = MaterialTheme.typography.titleLarge)
-      }
+  }
+}
+
+@Composable
+private fun ColumnScope.Keys(enabled: Boolean, keys: PadKeys) {
+  for (row in DIGIT_ROWS) {
+    KeyRow { for (digit in row) Digit(digit, enabled, keys.onDigit, Modifier.weight(1f)) }
+  }
+  KeyRow {
+    Key(keys.onDelete, enabled, Modifier.weight(1f)) {
+      Icon(
+          painterResource(R.drawable.ic_backspace),
+          stringResource(R.string.button_delete_digit),
+          Modifier.size(32.dp),
+      )
+    }
+    Digit(0, enabled, keys.onDigit, Modifier.weight(1f))
+    Key(keys.onOk, enabled, Modifier.weight(1f)) {
+      Text(stringResource(R.string.button_ok), style = MaterialTheme.typography.titleLarge)
     }
   }
 }
@@ -126,7 +138,7 @@ fun StatusLine(
 /** A dot for each digit typed. Read aloud, they say how many. */
 @Composable
 private fun Dots(typed: Int) {
-  val spoken = pluralStringResource(R.plurals.lock_digits_typed, typed, typed)
+  val spoken = pluralWords(R.plurals.lock_digits_typed, typed, typed)
   Row(
       Modifier.fillMaxWidth().height(DOTS_HEIGHT).semantics {
         contentDescription = spoken
@@ -159,7 +171,7 @@ private fun Digit(
     modifier: Modifier = Modifier,
 ) {
   Key({ onDigit(digit) }, enabled, modifier) {
-    Text(digit.toString(), style = MaterialTheme.typography.headlineMedium)
+    Text(localNumber(digit), style = MaterialTheme.typography.headlineMedium)
   }
 }
 

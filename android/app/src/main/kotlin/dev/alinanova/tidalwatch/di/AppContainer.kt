@@ -43,6 +43,7 @@ import dev.alinanova.tidalwatch.tips.TipsStore
 import dev.alinanova.tidalwatch.tips.TipsStores
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
+import dev.alinanova.tidalwatch.words.answerLanguage
 import java.io.File
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -114,7 +115,8 @@ internal constructor(
 
   // Screens are given neither of these two, only what follows: they never read the key back.
   private val keys = EncryptedApiKeyStore(app, secretKeys, Dispatchers.IO)
-  private val tipsStores = TipsStores(keys, keys, TipsStore(app, scope), logs, settings)
+  private val tipsStores =
+      TipsStores(keys, keys, TipsStore(app, scope), logs, settings, app::answerLanguage)
   private val tips = Tips(tipsClient, tipsStores, today, writes, scope)
   private val models = ModelList(modelsClient, tipsStores, writes, scope)
 

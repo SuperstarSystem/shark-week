@@ -79,6 +79,19 @@ class HistoryScreenTest {
   }
 
   @Test
+  @Config(qualifiers = "de-rDE-w411dp-h2000dp")
+  fun `English words are listed the English way on a phone in another language`() {
+    show(HistoryMonths.everyMark)
+
+    // The date is the phone's own, the list of English words is not.
+    said(
+            "Mittwoch, 20. März 2024, shark week, heavy, something logged, " +
+                "the guess for the next start, today"
+        )
+        .assertExists()
+  }
+
+  @Test
   fun `each mark is read on its own`() {
     show(HistoryMonths.typical)
 

@@ -5,6 +5,7 @@ import androidx.work.WorkManager
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.ui.common.Writes
+import dev.alinanova.tidalwatch.words.ReminderTexts
 import java.time.ZonedDateTime
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
@@ -37,9 +38,9 @@ class Reminders(
   val notifier = AndroidNotifier(context)
   val check =
       ReminderCheck(
-          logs,
-          settings,
+          ReminderData(logs, settings),
           sources.showThrough(notifier),
+          ReminderTexts(context),
           writes,
           { sources.now().toLocalDateTime() },
           Random::nextDouble,

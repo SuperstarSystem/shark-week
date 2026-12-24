@@ -23,6 +23,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:supportsRtl="true"
         android:theme="@style/Theme.TidalWatch"
         android:usesCleartextTraffic="false">
         <!-- The app is shut down while its files are copied for a backup or restored, so that the

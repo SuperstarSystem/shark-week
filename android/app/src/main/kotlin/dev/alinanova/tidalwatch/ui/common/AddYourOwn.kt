@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,8 +55,8 @@ internal fun AddYourOwn(look: FieldLook, onAdd: (String) -> Unit, modifier: Modi
   val direction = LocalLayoutDirection.current
   val buttonWidth =
       widthOf(word, MaterialTheme.typography.labelLarge) +
-          padding.calculateLeftPadding(direction) +
-          padding.calculateRightPadding(direction)
+          padding.calculateStartPadding(direction) +
+          padding.calculateEndPadding(direction)
   BoxWithConstraints(modifier) {
     val share = (maxWidth - GAP) / (FIELD_SHARE + 1)
     val beside = hintWidth + FIELD_PADDING * 2 <= share * FIELD_SHARE && buttonWidth <= share
@@ -85,7 +87,7 @@ internal fun AddYourOwn(look: FieldLook, onAdd: (String) -> Unit, modifier: Modi
 
 /** How wide [text] is on one line. */
 @Composable
-private fun widthOf(text: String, style: TextStyle): Dp {
+internal fun widthOf(text: String, style: TextStyle): Dp {
   val measured = rememberTextMeasurer().measure(text, style, softWrap = false)
   return with(LocalDensity.current) { measured.size.width.toDp() }
 }

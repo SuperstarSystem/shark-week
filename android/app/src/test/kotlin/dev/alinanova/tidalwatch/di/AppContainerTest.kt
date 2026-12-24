@@ -10,6 +10,7 @@ import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.tips.TipsState
+import dev.alinanova.tidalwatch.core.tips.tipsRequestText
 import dev.alinanova.tidalwatch.data.DATABASE_NAME
 import dev.alinanova.tidalwatch.data.settingsFile
 import dev.alinanova.tidalwatch.keys.KEY_FILE_NAME
@@ -23,6 +24,7 @@ import dev.alinanova.tidalwatch.tips.MARKER_KEY
 import dev.alinanova.tidalwatch.tips.TIPS_FILE_NAME
 import dev.alinanova.tidalwatch.tips.TipsAnswer
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
+import dev.alinanova.tidalwatch.words.loadOtherLanguage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -217,6 +219,27 @@ class AppContainerTest {
           assertFalse(tips().hasKey)
           assertFalse(tipsFile.readText().contains("Rest a little."))
         }
+      }
+
+  @Test
+  fun `a request names the language of the app's words, as it is when the request is made`() =
+      runBlocking {
+        // A language the app does not ship: the words are English, and nothing is added.
+        RuntimeEnvironment.setQualifiers("+ja-rJP")
+        withKey()
+        container.getTips()
+        asked(1)
+        val summary = client.asked.last().text
+        assertFalse("Answer in" in summary)
+        answer(TipsAnswer.Tips("Rest a little."))
+        until { !tips().busy && tips().tips.isNotEmpty() }
+
+        loadOtherLanguage()
+        container.getTips()
+        asked(2)
+
+        val expected = tipsRequestText(summary, "Rest a little.", "Polish")
+        assertEquals(expected, client.asked.last().text)
       }
 
   @Test

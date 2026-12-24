@@ -19,7 +19,7 @@ import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.backup.AUTO_BACKUP_KEEP
 import dev.alinanova.tidalwatch.core.backup.BackupCardState
 import dev.alinanova.tidalwatch.ui.common.dateWithYear
-import dev.alinanova.tidalwatch.ui.common.englishPluralResource
+import dev.alinanova.tidalwatch.ui.common.pluralWords
 
 /** "Automatic backups": what they do, where they go, and the buttons that change that. */
 @Composable
@@ -37,9 +37,7 @@ internal fun AutomaticBackupsSection(
         fontWeight = FontWeight.Bold,
     )
     SettingsNote(stringResource(R.string.backup_auto_about))
-    SettingsNote(
-        englishPluralResource(R.plurals.backup_auto_kept, AUTO_BACKUP_KEEP, AUTO_BACKUP_KEEP)
-    )
+    SettingsNote(pluralWords(R.plurals.backup_auto_kept, AUTO_BACKUP_KEEP, AUTO_BACKUP_KEEP))
     Where(state.automatic)
     BackupButton(R.string.button_choose_folder, onChooseFolder, enabled = !state.busy)
     if (state.automatic != BackupCardState.Off) {

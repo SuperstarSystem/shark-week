@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -105,7 +106,8 @@ fun AppShell(
 @Composable
 private fun TopBar(theme: ThemeName) {
   val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-  Column(Modifier.windowInsetsPadding(insets)) {
+  // The whole width also with no stripe: a narrower bar is put at the left, whatever the language.
+  Column(Modifier.fillMaxWidth().windowInsetsPadding(insets)) {
     Row(
         Modifier.padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

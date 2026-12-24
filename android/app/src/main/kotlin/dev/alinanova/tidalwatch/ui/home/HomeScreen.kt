@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.core.predict.factOfDay
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.ButtonRow
 import dev.alinanova.tidalwatch.ui.common.ChipRow
@@ -31,6 +32,10 @@ import dev.alinanova.tidalwatch.ui.common.PlainChip
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.words.flowLabel
+import dev.alinanova.tidalwatch.words.sharkFacts
+import dev.alinanova.tidalwatch.words.symptomLabel
+import java.time.LocalDate
 
 /**
  * The web app's `renderHome`. It draws no background, so that the tide shows behind it. [tips] is
@@ -61,7 +66,7 @@ fun HomeScreen(
       QuickCardView(state, onEvent)
       tips?.invoke()
       Text(
-          stringResource(R.string.shark_fact, state.fact),
+          stringResource(R.string.shark_fact, factOf(state.today)),
           // On the page's own colour, so that a high tide does not run through the words.
           Modifier.background(MaterialTheme.colorScheme.background, RoundedCornerShape(12.dp))
               .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -77,7 +82,7 @@ fun HomeScreen(
 private fun StartCardView(card: StartCard, onEvent: (HomeEvent) -> Unit) {
   TidalCard(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Text(stringResource(R.string.start_card, card.flow.key))
+      Text(stringResource(R.string.start_card, flowLabel(card.flow)))
       Button(
           { onEvent(HomeEvent.CheckTapped(card.day)) },
           Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
@@ -86,6 +91,13 @@ private fun StartCardView(card: StartCard, onEvent: (HomeEvent) -> Unit) {
       }
     }
   }
+}
+
+/** The shark fact of [today], in the app's language. */
+@Composable
+private fun factOf(today: LocalDate): String {
+  val facts = sharkFacts()
+  return facts.at(factOfDay(today, facts.count))
 }
 
 @Composable
@@ -135,7 +147,7 @@ private fun QuickCardView(state: HomeState, onEvent: (HomeEvent) -> Unit) {
       ChipRow {
         for (name in quick.symptoms) {
           SymptomChip(
-              name,
+              symptomLabel(name),
               name in quick.selected,
               { onEvent(HomeEvent.SymptomTapped(state.today, name)) },
           )

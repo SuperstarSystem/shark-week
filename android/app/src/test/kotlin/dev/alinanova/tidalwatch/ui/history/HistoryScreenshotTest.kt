@@ -109,8 +109,8 @@ class HistoryScreenshotTest(private val shot: Shot) {
                 dark = true,
                 height = 1100,
             ),
-            // October 2023 starts on a Sunday, so its 31 days take six rows.
-            Shot("six-rows", HistoryMonths.many, month = YearMonth.of(2023, 10), height = 1500),
+            // December 2023 starts on a Friday, so with Sunday first its 31 days take six rows.
+            Shot("six-rows", HistoryMonths.many, month = YearMonth.of(2023, 12), height = 1500),
             Shot("list-one", HistoryMonths.one),
             Shot("list-many", HistoryMonths.many, height = 1500),
             Shot("large-font", HistoryMonths.typical, largeFont = true, height = 2200),

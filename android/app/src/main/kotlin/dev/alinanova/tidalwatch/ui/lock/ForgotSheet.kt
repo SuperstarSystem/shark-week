@@ -63,7 +63,10 @@ private fun explanation(state: LockState): String {
   val pin = state.pin || !state.readable
   val why = stringResource(if (pin) R.string.lock_forgot_explain else R.string.lock_cannot_unlock)
   val wayBack = stringResource(R.string.lock_way_back)
-  val other =
-      if (state.pin && state.biometric) " " + stringResource(R.string.lock_forgot_biometric) else ""
-  return "$why $wayBack$other"
+  return if (state.pin && state.biometric) {
+    val other = stringResource(R.string.lock_forgot_biometric)
+    stringResource(R.string.lock_explanation_and_more, why, wayBack, other)
+  } else {
+    stringResource(R.string.lock_explanation, why, wayBack)
+  }
 }

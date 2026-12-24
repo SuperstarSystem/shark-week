@@ -1,13 +1,8 @@
 package dev.alinanova.tidalwatch.wording
 
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
-import dev.alinanova.tidalwatch.core.lists.CHECKIN_OTHER
-import dev.alinanova.tidalwatch.core.lists.CHECKIN_SHARK
 import dev.alinanova.tidalwatch.core.lists.DEFAULT_SYMPTOMS
 import dev.alinanova.tidalwatch.core.lists.GEAR_SUGGESTIONS
-import dev.alinanova.tidalwatch.core.lists.HEADS_UP
-import dev.alinanova.tidalwatch.core.lists.Message
-import dev.alinanova.tidalwatch.core.lists.SHARK_FACTS
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
@@ -21,39 +16,24 @@ import kotlin.reflect.KProperty0
 
 /*
  * Scan 2: the texts built into :core. A new public list of texts has to be added here, and the test
- * of the lists' coverage fails until it is.
+ * of the lists' coverage fails until it is. The shark facts and the messages are string arrays of
+ * :app's resources, which scan 1 reads.
  */
 
-val CORE_TEXT_LISTS: List<KProperty0<List<Any>>> =
-    listOf(
-        ::DEFAULT_SYMPTOMS,
-        ::GEAR_SUGGESTIONS,
-        ::SHARK_FACTS,
-        ::HEADS_UP,
-        ::CHECKIN_SHARK,
-        ::CHECKIN_OTHER,
-    )
+val CORE_TEXT_LISTS: List<KProperty0<List<String>>> = listOf(::DEFAULT_SYMPTOMS, ::GEAR_SUGGESTIONS)
 
-/** The texts of one list of strings or of messages, named [name]. */
-fun listTexts(name: String, items: List<Any>): List<GuardedText> {
+/** The texts of one list of strings, named [name]. */
+fun listTexts(name: String, items: List<String>): List<GuardedText> {
   check(items.isNotEmpty()) { "The list $name is empty" }
-  return items.flatMapIndexed { index, item ->
-    val place = ":core $name[$index]"
-    when (item) {
-      is String -> listOf(GuardedText(place, item))
-      is Message ->
-          listOf(GuardedText("$place title", item.title), GuardedText("$place body", item.body))
-      else -> error("$place is neither a string nor a message")
-    }
-  }
+  return items.mapIndexed { index, item -> GuardedText(":core $name[$index]", item) }
 }
 
-/** The words :core's enums hold that can be shown: flow words, labels and keys. */
+/** The words :core's enums hold: their keys. The words shown for them are resources. */
 private fun enumTexts(): List<GuardedText> =
     listOf(
             FlowLevel.entries.map { "FlowLevel.$it" to it.key },
-            ThemeName.entries.map { "ThemeName.$it" to it.label },
-            CheckinMode.entries.map { "CheckinMode.$it" to it.label },
+            ThemeName.entries.map { "ThemeName.$it" to it.key },
+            CheckinMode.entries.map { "CheckinMode.$it" to it.key },
         )
         .flatten()
         .map { (name, text) -> GuardedText(":core $name", text) }
@@ -89,7 +69,7 @@ private fun summaryTexts(): List<GuardedText> {
 fun coreTexts(): List<GuardedText> =
     CORE_TEXT_LISTS.flatMap { listTexts(it.name, it.get()) } + enumTexts() + summaryTexts()
 
-private val TEXT_LIST = Regex("""List<(String|Message)>\??""")
+private val TEXT_LIST = Regex("""List<String>\??""")
 private val QUALIFIER = Regex("""\b\w+\.|\s""")
 
 /**

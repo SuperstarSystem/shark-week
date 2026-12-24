@@ -20,7 +20,8 @@ private const val ASKING = "settings.delete"
 
 /**
  * The web app's `renderSettings`. Every change is saved at once. [deleteEverything] is false when
- * something could not be deleted, and must finish also when its caller is cancelled.
+ * something could not be deleted, and must finish also when its caller is cancelled. [builtInGear]
+ * is the key of the built-in thing that a typed word names in the language of now, or null.
  */
 class SettingsViewModel(
     private val settings: SettingsRepository,
@@ -28,6 +29,7 @@ class SettingsViewModel(
     private val deleteEverything: suspend () -> Boolean,
     version: String,
     private val saved: SavedStateHandle,
+    private val builtInGear: (String) -> String?,
 ) : ViewModel() {
   /** Null until the repository has answered. */
   val state: StateFlow<SettingsState?> =
@@ -65,7 +67,7 @@ class SettingsViewModel(
   }
 
   private fun addGear(text: String) {
-    val name = ownName(text)
+    val name = builtInGear(text) ?: ownName(text)
     if (name.isNotEmpty()) save { it.addGear(name) }
   }
 

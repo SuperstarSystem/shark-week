@@ -19,7 +19,6 @@ class ChoiceKeysTest {
   @Test
   fun onlyThisAppHasTheWallpaperTheme() {
     assertEquals("wallpaper", ThemeName.WALLPAPER.key)
-    assertEquals("Match my wallpaper", ThemeName.WALLPAPER.label)
   }
 
   @Test

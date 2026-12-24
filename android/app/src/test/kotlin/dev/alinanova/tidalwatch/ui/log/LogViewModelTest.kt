@@ -20,6 +20,7 @@ import dev.alinanova.tidalwatch.ui.common.SlowLogs
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.StartedQuestion
 import dev.alinanova.tidalwatch.ui.common.Writes
+import dev.alinanova.tidalwatch.words.builtInSymptom
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
@@ -50,6 +51,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 private val TODAY = LocalDate.parse("2024-03-20")
 private val YESTERDAY = TODAY.minusDays(1)
@@ -83,6 +85,9 @@ class LogViewModelTest {
   private val settings = FakeSettingsRepository()
   private val store = ViewModelStore()
 
+  private fun words() =
+      LogSettings(settings) { builtInSymptom(RuntimeEnvironment.getApplication(), it) }
+
   @Before fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
   @After fun resetMain() = Dispatchers.resetMain()
@@ -94,7 +99,7 @@ class LogViewModelTest {
   ): LogViewModel {
     val writes = Writes(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
     val factory = viewModelFactory {
-      initializer { LogViewModel(logs, settings, days, writes, splashes, saved) }
+      initializer { LogViewModel(logs, words(), days, writes, splashes, saved) }
     }
     return ViewModelProvider.create(store, factory)[LogViewModel::class]
   }
@@ -269,7 +274,7 @@ class LogViewModelTest {
     withDatabase { database ->
       val logs = RoomLogRepository(database)
       val writes = Writes(CoroutineScope(Dispatchers.IO))
-      val model = LogViewModel(logs, settings, flowOf(TODAY), writes, splashes, SavedStateHandle())
+      val model = LogViewModel(logs, words(), flowOf(TODAY), writes, splashes, SavedStateHandle())
 
       names.forEach { model.symptom(it) }
 
