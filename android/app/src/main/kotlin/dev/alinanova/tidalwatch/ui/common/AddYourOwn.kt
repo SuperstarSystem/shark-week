@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
+import kotlinx.coroutines.flow.collectLatest
 
 private val GAP = 10.dp
 
@@ -79,11 +81,17 @@ internal fun AddYourOwn(look: FieldLook, onAdd: (String) -> Unit, modifier: Modi
   val requester = remember { BringIntoViewRequester() }
   var focused by remember { mutableStateOf(false) }
   var size by remember { mutableStateOf(IntSize.Zero) }
-  val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-  val room = with(LocalDensity.current) { ROOM_BELOW.toPx() }
-  LaunchedEffect(focused, keyboard, size) {
+  // The keyboard's height is read inside the effect, and only while focused: read in composition
+  // it would recompose every field on every frame of the keyboard's animation.
+  val ime = WindowInsets.ime
+  val density = LocalDensity.current
+  val room = with(density) { ROOM_BELOW.toPx() }
+  LaunchedEffect(focused, size) {
     if (focused && size != IntSize.Zero) {
-      requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + room))
+      snapshotFlow { ime.getBottom(density) }
+          .collectLatest {
+            requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + room))
+          }
     }
   }
   BoxWithConstraints(
