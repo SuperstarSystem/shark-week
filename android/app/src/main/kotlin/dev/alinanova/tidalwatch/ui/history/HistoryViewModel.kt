@@ -4,14 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.alinanova.tidalwatch.core.repo.LogRepository
+import dev.alinanova.tidalwatch.ui.common.EarlierAdds
 import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Writes
-import dev.alinanova.tidalwatch.ui.common.addEarlier
 import dev.alinanova.tidalwatch.ui.common.readOrNull
 import dev.alinanova.tidalwatch.ui.common.saveRange
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,7 +32,10 @@ class HistoryViewModel(
     today: Flow<LocalDate>,
     private val writes: Writes,
     private val saved: SavedStateHandle,
+    time: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
+  private val earlier = EarlierAdds(time)
+
   private val sheetKey: StateFlow<String?> = saved.getStateFlow(SHEET, null)
 
   private val shown =
@@ -80,7 +84,7 @@ class HistoryViewModel(
   private fun inSheet(event: HistoryEvent.InSheet) {
     when (event) {
       is HistoryEvent.RangeSaved ->
-          writes.addEarlier(logs, event.sheet.round, event.answer) {
+          earlier.add(writes, logs, event.sheet.round, event.answer) {
             open(HistorySheet.AddEarlier(it).key)
           }
       is HistoryEvent.EditAnswered -> {

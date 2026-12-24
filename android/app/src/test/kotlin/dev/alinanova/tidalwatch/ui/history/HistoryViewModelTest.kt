@@ -13,6 +13,9 @@ import dev.alinanova.tidalwatch.ui.common.Writes
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -63,6 +66,7 @@ private fun plain(date: LocalDate) =
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModelTest {
   private val today = MutableStateFlow(TODAY)
+  private val time = TestTimeSource()
 
   @Before fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -74,7 +78,7 @@ class HistoryViewModelTest {
       saved: SavedStateHandle = SavedStateHandle(),
   ): HistoryViewModel {
     val eager = UnconfinedTestDispatcher(testScheduler)
-    val model = HistoryViewModel(logs, today, Writes(CoroutineScope(eager)), saved)
+    val model = HistoryViewModel(logs, today, Writes(CoroutineScope(eager)), saved, time)
     model.weekStartsOn(DayOfWeek.SUNDAY)
     backgroundScope.launch(eager) { model.state.collect {} }
     return model
@@ -457,6 +461,7 @@ class HistoryViewModelTest {
     model.onEvent(HistoryEvent.RangeSaved(model.adding, saved(-60, -55)))
     assertEquals(HistorySheet.AddEarlier(1), model.adding)
     assertEquals(listOf(day(-60)), model.now.past.map { it.start })
+    time += 1.seconds
     // An end more than 20 days after the start is dropped, as `validEnd` says.
     model.onEvent(HistoryEvent.RangeSaved(model.adding, saved(-32, -1)))
     model.onEvent(HistoryEvent.SheetClosed(model.adding))
@@ -466,6 +471,37 @@ class HistoryViewModelTest {
         listOf(SharkWeek(day(-60), day(-55)), SharkWeek(day(-32), null)),
         logs.now().sharkWeeks,
     )
+  }
+
+  @Test
+  fun `the next sheet takes no Add until it has stood a second`() = runTest {
+    val logs = FakeLogRepository()
+    val model = model(logs)
+    model.onEvent(HistoryEvent.AddEarlierTapped)
+    model.onEvent(HistoryEvent.RangeSaved(model.adding, saved(-100, -96)))
+
+    time += 999.milliseconds
+    model.onEvent(HistoryEvent.RangeSaved(model.adding, saved(-70, -66)))
+    assertEquals(listOf(day(-100)), logs.now().starts)
+    assertEquals(HistorySheet.AddEarlier(1), model.adding)
+
+    time += 1.milliseconds
+    model.onEvent(HistoryEvent.RangeSaved(model.adding, saved(-70, -66)))
+    assertEquals(listOf(day(-100), day(-70)), logs.now().starts)
+  }
+
+  @Test
+  fun `an add sheet opened again after a cancel takes Add at once`() = runTest {
+    val logs = FakeLogRepository()
+    val model = model(logs)
+    model.onEvent(HistoryEvent.AddEarlierTapped)
+    model.onEvent(HistoryEvent.RangeSaved(model.adding, saved(-100, -96)))
+    model.onEvent(HistoryEvent.SheetClosed(model.adding))
+
+    model.onEvent(HistoryEvent.AddEarlierTapped)
+    model.onEvent(HistoryEvent.RangeSaved(model.adding, saved(-70, -66)))
+
+    assertEquals(listOf(day(-100), day(-70)), logs.now().starts)
   }
 
   @Test

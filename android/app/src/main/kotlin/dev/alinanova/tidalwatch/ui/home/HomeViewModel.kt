@@ -6,10 +6,10 @@ import androidx.lifecycle.viewModelScope
 import dev.alinanova.tidalwatch.core.predict.uncoveredFlowDay
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
+import dev.alinanova.tidalwatch.ui.common.EarlierAdds
 import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
-import dev.alinanova.tidalwatch.ui.common.addEarlier
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
 import dev.alinanova.tidalwatch.ui.common.readOrNull
@@ -17,6 +17,7 @@ import dev.alinanova.tidalwatch.ui.common.startedQuestion
 import dev.alinanova.tidalwatch.ui.common.toggleFlow
 import dev.alinanova.tidalwatch.ui.common.toggleSymptom
 import java.time.LocalDate
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +37,10 @@ class HomeViewModel(
     private val saved: SavedStateHandle,
     private val setAside: HomeNotice = HomeNotice(),
     private val notRestored: HomeNotice = HomeNotice(),
+    time: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
+  private val earlier = EarlierAdds(time)
+
   private val sheetKey: StateFlow<String?> = saved.getStateFlow(SHEET, null)
 
   /** Null until both repositories have answered. */
@@ -72,7 +76,7 @@ class HomeViewModel(
     when (event) {
       is HomeEvent.DateSaved -> saveDate(event.sheet, event.date)
       is HomeEvent.RangeSaved ->
-          writes.addEarlier(logs, event.sheet.round, event.answer) {
+          earlier.add(writes, logs, event.sheet.round, event.answer) {
             open(HomeSheet.AddEarlier(it).key)
           }
       is HomeEvent.StartedAnswered -> {
