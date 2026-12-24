@@ -123,6 +123,8 @@ class WorkflowsTest {
   fun theNotesReachGhAsAFileAndNoScriptTakesAnExpression() {
     assertTrue(release.any { "--notes-file " in it })
     assertEquals(emptyList<String>(), release.filter { "--notes " in it })
+    // The reviewer's part of the pull request text, in an HTML comment, is left out of the notes.
+    assertTrue(release.any { "perl -0pe 's/<!--.*?-->//gs'" in it && "notes.md" in it })
     val scripts = scriptLines(release)
 
     assertTrue(scripts.isNotEmpty())

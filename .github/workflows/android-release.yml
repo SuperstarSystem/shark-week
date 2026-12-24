@@ -205,7 +205,9 @@ jobs:
             echo "::error::This commit came from no release pull request, or from more than one."
             exit 1
           fi
-          jq -r --arg sha "$GITHUB_SHA" '.[] | select(.mergeCommit.oid == $sha) | .body' "$prs" > "$RUNNER_TEMP/notes.md"
+          jq -r --arg sha "$GITHUB_SHA" '.[] | select(.mergeCommit.oid == $sha) | .body' "$prs" > "$RUNNER_TEMP/body.md"
+          # What is inside <!-- --> is for the reviewer only, so users do not read it.
+          perl -0pe 's/<!--.*?-->//gs' "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/notes.md"
           printf '\nHow to install it: https://github.com/%s/blob/main/android/INSTALLING.md\n' "$REPO" >> "$RUNNER_TEMP/notes.md"
 
       - name: Publish the GitHub release
