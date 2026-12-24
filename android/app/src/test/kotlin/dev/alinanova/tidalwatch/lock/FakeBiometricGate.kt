@@ -15,6 +15,9 @@ internal class FakeBiometricGate : BiometricGate {
   /** An answer waits for this, when there is one. */
   var held: CompletableDeferred<Unit>? = null
 
+  /** The removal of the key waits for this, when there is one. */
+  var heldDelete: CompletableDeferred<Unit>? = null
+
   var deleted = 0
     private set
 
@@ -34,6 +37,7 @@ internal class FakeBiometricGate : BiometricGate {
   }
 
   override suspend fun delete() {
+    heldDelete?.await()
     deleted++
     deleteFailure?.let { throw it }
   }

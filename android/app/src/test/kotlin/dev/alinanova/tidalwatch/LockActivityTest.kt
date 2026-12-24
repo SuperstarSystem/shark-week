@@ -654,4 +654,90 @@ class LockActivityTest {
     assertEquals(1, hasher.deleted)
     assertEquals(1, gate.deleted)
   }
+
+  private fun startOver() {
+    tap("Forgot PIN?")
+    tap("Delete everything and start over")
+    tap("Yes, delete everything")
+  }
+
+  @Test
+  fun `after starting over, a question about a backup stays through a turned phone`() {
+    val document = document()
+    lock()
+    val launched = launch()
+    waitFor(LOCKED)
+    startOver()
+    waitFor("Home")
+    tab("Settings").performClick()
+    tap("Load a backup")
+    val code = shadowOf(window()).nextStartedActivityForResult.requestCode
+    answer(window().activityResultRegistry, code, document)
+    waitFor("Load this backup?")
+
+    launched.recreate()
+
+    waitFor("App lock")
+    compose.waitForIdle()
+    assertTrue(shown("Load this backup?"))
+  }
+
+  @Test
+  fun `Delete everything left open when the app locked is gone after starting over`() {
+    lock()
+    launch()
+    waitFor(LOCKED)
+    unlock()
+    openSettings()
+    tap("Delete everything")
+    waitFor("Delete everything?")
+    leaveFor(61)
+    waitFor(LOCKED)
+
+    startOver()
+
+    waitFor("App lock")
+    compose.waitForIdle()
+    assertFalse(shown("Delete everything?"))
+  }
+
+  @Test
+  fun `a second activity left unlocked shows nothing of the app when it starts again`() {
+    lock()
+    val first = launch(MainActivity.comeForwardIntent(app))
+    waitFor(LOCKED)
+    unlock()
+    tab("Log").performClick()
+    waitFor("heliotrope")
+    first.pause().stop()
+    millis += 61_000
+    val second = launch(MainActivity.openLogIntent(app))
+    waitFor(LOCKED)
+    second.pause().stop()
+    compose.mainClock.autoAdvance = false
+
+    activity = first
+    first.restart().start()
+
+    val seen = wordsAsTheWindowHoldsThem()
+    assertEquals(seen, emptyList<String>(), BEHIND.filter { it in seen })
+    compose.mainClock.autoAdvance = true
+    first.resume()
+    waitFor(LOCKED)
+    second.close()
+  }
+
+  @Test
+  fun `a cut-short delete that fails again leaves the app locked`() {
+    lock()
+    File(app.noBackupFilesDir, DELETION_MARKER_NAME).createNewFile()
+    container.onDeleteEverything { throw IllegalStateException("made up") }
+    launch()
+
+    waitFor("Are you sure?")
+    compose.waitForIdle()
+    assertEquals(Phase.LOCKED, container.appLock.phase.value)
+    assertTrue(lockFile.exists())
+    assertNothingBehind()
+  }
 }

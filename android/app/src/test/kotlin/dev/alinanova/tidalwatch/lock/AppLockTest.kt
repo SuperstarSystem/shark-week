@@ -490,4 +490,75 @@ class AppLockTest {
         first.type(PIN)
         assertEquals(1, ran)
       }
+
+  @Test
+  fun `a delete that ends after the app has locked opens it`() = test { process ->
+    val first = process()
+    first.keep(hide = true)
+    first.start()
+    first.type(PIN)
+    val slow = CompletableDeferred<Unit>()
+    gate.heldDelete = slow
+    launch { first.lock.remove() }
+    runCurrent()
+    assertTrue(first.leaveFor(61 * SECOND))
+    assertEquals(Phase.LOCKED, first.phase)
+
+    slow.complete(Unit)
+    runCurrent()
+
+    assertEquals(Phase.OPEN, first.phase)
+    assertFalse(lockFile.exists())
+    assertEquals(WindowSettings(secure = false, recentsPicture = true), first.lock.window.value)
+  }
+
+  @Test
+  fun `a delete that fails after the app has locked leaves it locked`() = test { process ->
+    val first = process()
+    first.keep()
+    first.start()
+    first.type(PIN)
+    val slow = CompletableDeferred<Unit>()
+    gate.heldDelete = slow
+    gate.deleteFailure = IOException("made up")
+    var failed = false
+    launch { failed = runCatching { first.lock.remove() }.isFailure }
+    runCurrent()
+    first.leaveFor(61 * SECOND)
+
+    slow.complete(Unit)
+    runCurrent()
+
+    assertTrue(failed)
+    assertEquals(Phase.LOCKED, first.phase)
+    assertTrue(first.state.pin)
+  }
+
+  @Test
+  fun `a change asked for during a delete does not bring the file back`() = test { process ->
+    val first = process()
+    first.keep()
+    first.start()
+    first.type(PIN)
+    var proving: Proving? = null
+    launch { proving = first.lock.changes.provePin(entry(PIN)) }
+    runCurrent()
+    val proof = (proving as Proving.Proven).proof
+    val slow = CompletableDeferred<Unit>()
+    gate.heldDelete = slow
+    launch { first.lock.remove() }
+    runCurrent()
+    val results = mutableListOf<Boolean>()
+    launch { results += first.lock.changes.setHide(true) }
+    launch { results += first.lock.changes.setPin(entry(WRONG), proof) }
+    runCurrent()
+    assertEquals(emptyList<Boolean>(), results)
+
+    slow.complete(Unit)
+    runCurrent()
+
+    assertEquals(listOf(false, false), results)
+    assertFalse(lockFile.exists())
+    assertFalse(first.lock.card.state.value.pinOn)
+  }
 }

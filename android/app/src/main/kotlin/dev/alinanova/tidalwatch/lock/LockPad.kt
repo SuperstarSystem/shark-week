@@ -120,10 +120,12 @@ internal class LockPad(
     if (!keeper.lockOn) open(byBiometric = false)
   }
 
-  private fun open(byBiometric: Boolean) {
+  /** Also for a lock that was removed while the app was locked: nothing is left to ask for. */
+  fun open(byBiometric: Boolean) {
     pin.reset()
     forgot = null
     opens(byBiometric)
+    publish()
   }
 
   private fun publish() {

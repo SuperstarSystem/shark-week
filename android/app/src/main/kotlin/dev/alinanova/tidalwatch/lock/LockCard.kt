@@ -110,7 +110,7 @@ internal class LockCard(
     when (change) {
       LockChange.NewPin -> sheet.takeNewPin(proof)
       is LockChange.SavePin -> {
-        val saved = changes.setPin(change.entry, proof)
+        val saved = changes.setPin(change.entry, proof, still)
         if (still()) {
           sheet.close()
           if (!saved) says = LockSentence.NotChecked

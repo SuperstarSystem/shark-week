@@ -142,14 +142,18 @@ internal class AppLock(
   }
 
   /**
-   * The last step of "Delete everything": the file, then both keys. A failure throws. It leaves
-   * [phase] as it is: whoever asked for the delete opens the app when all of it worked.
+   * The last step of "Delete everything": the file, then both keys. A failure throws. When all are
+   * gone, an app that locked while this ran opens: nothing would open a lock that has no PIN and no
+   * fingerprint or face.
    */
   suspend fun remove() {
-    keeper.delete()
-    parts.hasher.delete()
-    parts.gate.delete()
-    keeper.forget()
+    keeper.remove {
+      parts.hasher.delete()
+      parts.gate.delete()
+    }
+    scope.launch {
+      if (phases.value == Phase.LOCKED && !keeper.lockOn) pad.open(byBiometric = false)
+    }
   }
 
   private fun shownAgain() {

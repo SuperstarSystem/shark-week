@@ -30,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowLog
 
 private const val PIN = "1234"
 private const val OTHER = "56789"
@@ -470,5 +471,63 @@ class LockCardTest {
     gate.offerFailure = IllegalStateException("made up")
 
     assertFalse(process.lock.canOffer)
+  }
+
+  @Test
+  fun `a first PIN is not stored once its sheet is closed during the save`() = test { process ->
+    val slow = CompletableDeferred<Unit>()
+    process.send(LockCardEvent.PinSet(true))
+    process.type(PIN)
+    hasher.heldMake = slow
+    process.type(PIN)
+
+    process.send(LockCardEvent.Closed)
+    slow.complete(Unit)
+    runCurrent()
+
+    assertEquals(StoredLock.Absent, process.store.read())
+    assertFalse(process.card.pinOn)
+    assertNull(process.card.sheet)
+    assertNull(process.card.says)
+  }
+
+  @Test
+  fun `a changed PIN is not stored once its sheet is closed during the save`() =
+      test(pin = true) { process ->
+        val before = process.stored()
+        val slow = CompletableDeferred<Unit>()
+        process.send(LockCardEvent.ChangePin)
+        process.type(PIN)
+        process.type(OTHER)
+        hasher.heldMake = slow
+        process.type(OTHER)
+
+        process.send(LockCardEvent.Closed)
+        slow.complete(Unit)
+        runCurrent()
+
+        assertEquals(before, process.stored())
+        assertNull(process.card.says)
+      }
+
+  @Test
+  fun `no line of the log holds a PIN, when it is set or tried`() = test { process ->
+    val pin = "48151623"
+    ShadowLog.clear()
+    process.send(LockCardEvent.PinSet(true))
+    process.type(pin)
+    process.type(pin)
+    assertTrue(process.card.pinOn)
+    process.leaveFor(61 * SECOND)
+    for (tried in listOf(WRONG + WRONG, pin)) {
+      tried.forEach { process.lock.onEvent(LockEvent.Digit(it.digitToInt())) }
+      process.lock.onEvent(LockEvent.Ok)
+      runCurrent()
+    }
+    assertEquals(Phase.OPEN, process.lock.phase.value)
+
+    val lines =
+        ShadowLog.getLogs().map { "${it.tag} ${it.msg} ${it.throwable?.stackTraceToString()}" }
+    assertEquals(emptyList<String>(), lines.filter { pin in it || WRONG + WRONG in it })
   }
 }

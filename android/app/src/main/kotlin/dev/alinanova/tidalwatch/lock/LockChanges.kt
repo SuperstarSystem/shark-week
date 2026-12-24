@@ -41,11 +41,19 @@ internal class LockChanges(
     }
   }
 
-  /** Sets or changes the PIN. */
-  suspend fun setPin(entry: PinEntry, proof: LockProof?): Boolean {
+  /**
+   * Sets or changes the PIN. Hashing it takes a while, so [wanted] is asked after it, right before
+   * the write: a sheet closed meanwhile changes nothing.
+   */
+  suspend fun setPin(
+      entry: PinEntry,
+      proof: LockProof?,
+      wanted: () -> Boolean = { true },
+  ): Boolean {
+    val asOf = keeper.removals
     val made =
         if (entry.longEnough && allowed(proof)) orElse(null) { hasher.make(entry.read()) } else null
-    return made != null && change { it.copy(pin = made, tries = Tries()) }
+    return made != null && change(asOf, wanted) { it.copy(pin = made, tries = Tries()) }
   }
 
   suspend fun removePin(proof: LockProof?): Boolean =
@@ -59,10 +67,12 @@ internal class LockChanges(
       on: Boolean,
       proof: LockProof?,
       answered: (GateAnswer) -> Unit = {},
-  ): Boolean =
-      allowed(proof) &&
-          (!on || door.biometric().also(answered) == GateAnswer.PROVEN) &&
-          change { it.copy(biometric = on) }
+  ): Boolean {
+    val asOf = keeper.removals
+    return allowed(proof) &&
+        (!on || door.biometric().also(answered) == GateAnswer.PROVEN) &&
+        change(asOf) { it.copy(biometric = on) }
+  }
 
   suspend fun setHide(on: Boolean): Boolean = isOpen() && change { it.copy(hide = on) }
 
@@ -79,6 +89,15 @@ internal class LockChanges(
     return good
   }
 
-  private suspend fun change(edit: (LockRecord) -> LockRecord): Boolean =
-      isOpen() && keeper.alone { keeper.write(edit(keeper.record)) }
+  /**
+   * Nothing is written when the lock was removed since the change was asked for, at [asOf]: it
+   * would bring the file back, with a PIN whose key is gone.
+   */
+  private suspend fun change(
+      asOf: Int = keeper.removals,
+      wanted: () -> Boolean = { true },
+      edit: (LockRecord) -> LockRecord,
+  ): Boolean = keeper.alone {
+    asOf == keeper.removals && isOpen() && wanted() && keeper.write(edit(keeper.record))
+  }
 }

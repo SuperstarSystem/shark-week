@@ -16,6 +16,9 @@ internal class FakePinHasher : PinHasher {
   /** A check waits for this, when there is one. */
   var held: CompletableDeferred<Unit>? = null
 
+  /** The making of a record waits for this, when there is one. */
+  var heldMake: CompletableDeferred<Unit>? = null
+
   var checks = 0
     private set
 
@@ -26,6 +29,7 @@ internal class FakePinHasher : PinHasher {
 
   override suspend fun make(pin: String): PinRecord? {
     if (broken) return null
+    heldMake?.await()
     made++
     return PinRecord("salt-$made", 1, "hash-$made").also { pins[it] = pin }
   }

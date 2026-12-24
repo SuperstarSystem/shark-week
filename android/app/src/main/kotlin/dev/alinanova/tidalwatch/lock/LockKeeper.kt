@@ -30,6 +30,11 @@ internal class LockKeeper(
   var readable = true
     private set
 
+  /** How often the lock has been removed. */
+  @Volatile
+  var removals = 0
+    private set
+
   /** Whether the app has to be locked. */
   val lockOn: Boolean
     get() = !readable || record.pin != null || record.biometric
@@ -84,13 +89,16 @@ internal class LockKeeper(
     }
   }
 
-  /** Removes the file. A failure throws, and then the record stays. */
-  suspend fun delete() = alone { store.delete() }
-
-  /** Forgets the record, once nothing of the lock is left. */
-  suspend fun forget() = alone {
+  /**
+   * Removes the file, then what [keys] removes, and then forgets the record: all in one take, so
+   * that no write gets between. A failure throws, and then the record stays.
+   */
+  suspend fun remove(keys: suspend () -> Unit) = alone {
+    store.delete()
+    keys()
     record = NOTHING
     readable = true
+    removals++
     changed()
   }
 }

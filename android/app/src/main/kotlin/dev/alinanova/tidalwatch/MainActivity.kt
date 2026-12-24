@@ -32,6 +32,7 @@ import dev.alinanova.tidalwatch.di.tipsCardFactory
 import dev.alinanova.tidalwatch.di.tipsSettingsFactory
 import dev.alinanova.tidalwatch.lock.FileAnswer
 import dev.alinanova.tidalwatch.lock.HeldForUnlock
+import dev.alinanova.tidalwatch.lock.Phase
 import dev.alinanova.tidalwatch.ui.history.HistoryEvent
 import dev.alinanova.tidalwatch.ui.history.HistoryScreen
 import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
@@ -139,7 +140,7 @@ class MainActivity : ComponentActivity() {
       val wanted = appLock.window.collectAsStateWithLifecycle().value
       SideEffect { apply(wanted) }
       BehindTheLock(opened, appLock) {
-        TakeHeld(held, appLock, shellModel.shell, backupModel)
+        TakeHeld(held, appLock, shellModel.shell, backupModel, settingsModel)
         App()
       }
     }
@@ -148,8 +149,9 @@ class MainActivity : ComponentActivity() {
   override fun onStart() {
     // Decided at once, and before anything hears that the app is in front again. When it locks,
     // what was on screen is thrown away here and now, sheets and their windows with it, so that not
-    // one frame of it is drawn.
-    if (appLock.cameBack()) composeAnew()
+    // one frame of it is drawn. So too when it is locked already: another instance of this
+    // activity may have locked it, and this one still holds the open app's screens.
+    if (appLock.cameBack() || appLock.phase.value == Phase.LOCKED) composeAnew()
     apply(appLock.window.value)
     super.onStart()
   }

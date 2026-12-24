@@ -19,6 +19,8 @@ import dev.alinanova.tidalwatch.lock.Phase
 import dev.alinanova.tidalwatch.ui.lock.LockScreen
 import dev.alinanova.tidalwatch.ui.settings.BackupEvent
 import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
+import dev.alinanova.tidalwatch.ui.settings.SettingsEvent
+import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.AppShell
 import dev.alinanova.tidalwatch.ui.shell.ShellState
 import dev.alinanova.tidalwatch.ui.shell.Tab
@@ -56,11 +58,18 @@ internal fun TakeHeld(
     lock: AppLock,
     shell: ShellState,
     backup: BackupViewModel,
+    settings: SettingsViewModel,
 ) {
   val day by held.logDay.collectAsStateWithLifecycle()
   val file by held.file.collectAsStateWithLifecycle()
-  // A question about a backup that was open before "start over" goes with everything else.
-  LaunchedEffect(Unit) { if (lock.startedOver > 0) backup.onEvent(BackupEvent.Closed) }
+  // A question that was open before "start over" goes with everything else: once, and not again
+  // when the screens are drawn anew.
+  LaunchedEffect(Unit) {
+    if (held.actOnStartOver(lock.startedOver)) {
+      backup.onEvent(BackupEvent.Closed)
+      settings.onEvent(SettingsEvent.DeleteClosed)
+    }
+  }
   LaunchedEffect(day) { held.takeLogDay()?.let(shell::openLog) }
   LaunchedEffect(file) {
     held.takeFile(lock.startedOver)?.let {

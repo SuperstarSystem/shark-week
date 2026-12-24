@@ -32,6 +32,12 @@ internal class HeldForUnlock : ViewModel() {
   /** The day Log is to be opened on. */
   val logDay: StateFlow<LocalDate?> = days.asStateFlow()
 
+  private var startsOverActedOn = 0
+
+  /** True once for each time that "start over" has brought the count to [startedOver]. */
+  fun actOnStartOver(startedOver: Int): Boolean =
+      (startedOver > startsOverActedOn).also { startsOverActedOn = startedOver }
+
   /** A screen closed without an answer has a null [address], and holds nothing. */
   fun hold(answer: FileAnswer, address: Uri?, startedOver: Int) {
     if (address != null) files.value = HeldFile(answer, address, startedOver)
