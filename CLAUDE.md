@@ -55,6 +55,10 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
 
 ## Git
 
+- Sessions never push a tag, never start or approve the "Android release" workflow or a
+  deployment to the `release` environment, and never read or set its secrets. A release is
+  the maintainer's own act (`android/INSTALLING.md`). Nothing on GitHub stops a session
+  that pushes as the maintainer from doing these, so this rule is what does.
 - Sessions do not push. swarmd pushes `main` to `origin` after each merge (`[forge]` in
   `.swarm.toml`), and a push to `main` goes live on the Pages site at once. Worker branches
   are never pushed. The maintainer owns everything else on GitHub.
