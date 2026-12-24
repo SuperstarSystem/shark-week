@@ -42,6 +42,7 @@ import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
+import dev.alinanova.tidalwatch.ui.common.localNumber
 import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.words.flowLabel
@@ -175,7 +176,7 @@ private fun DayCell(day: MonthDay, onClick: () -> Unit, modifier: Modifier = Mod
         contentAlignment = Alignment.Center,
     ) {
       Text(
-          day.date.dayOfMonth.toString(),
+          localNumber(day.date.dayOfMonth),
           // The room under the number is the dot's, and as much above keeps the number central.
           Modifier.padding(vertical = 10.dp).clearAndSetSemantics {},
           color = content,

@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.ui.common.localNumber
 import dev.alinanova.tidalwatch.ui.common.niceDate
 import dev.alinanova.tidalwatch.ui.common.pluralWords
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
@@ -67,16 +68,15 @@ private fun headsUp(today: LocalDate): Message {
 private fun words(status: HomeStatus): Pair<String, String> =
     when (status) {
       is HomeStatus.Active ->
-          // As text: a number would be written in the phone's own digits.
-          stringResource(R.string.status_active, status.day.toString()) to
+          stringResource(R.string.status_active, localNumber(status.day)) to
               stringResource(R.string.status_active_sub, niceDate(status.started))
       is HomeStatus.Ahead ->
           pluralWords(R.plurals.status_ahead, status.days, status.days) to
               pluralWords(
                   R.plurals.status_ahead_sub,
                   status.high,
-                  status.low.toString(),
-                  status.high.toString(),
+                  localNumber(status.low),
+                  localNumber(status.high),
               )
       HomeStatus.MaybeToday -> fixed(R.string.status_today, R.string.status_today_sub)
       HomeStatus.Late -> fixed(R.string.status_late, R.string.status_late_sub)

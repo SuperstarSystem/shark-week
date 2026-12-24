@@ -171,7 +171,7 @@ private fun Digit(
     modifier: Modifier = Modifier,
 ) {
   Key({ onDigit(digit) }, enabled, modifier) {
-    Text(digit.toString(), style = MaterialTheme.typography.headlineMedium)
+    Text(localNumber(digit), style = MaterialTheme.typography.headlineMedium)
   }
 }
 

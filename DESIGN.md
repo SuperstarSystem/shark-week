@@ -299,6 +299,8 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
 - In a right to left language the screens mirror. Pictures do not: the tide, the fin and its swim,
   the flag stripe and the theme cards' preview colours. The app's number pad keeps 1, 2, 3 from left
   to right, as Android's own lock screen does.
+- Numbers the app writes are in the digits of the phone's locale, as its dates and plurals are:
+  the calendar's days, the day and range on Home, the heads-up days and the number pad.
 - Words longer than the English wrap rather than being cut short, also the hint in an empty field.
 
 ### Wording guard

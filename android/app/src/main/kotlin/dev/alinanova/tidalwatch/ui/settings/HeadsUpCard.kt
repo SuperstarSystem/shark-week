@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.ui.common.SelectField
+import dev.alinanova.tidalwatch.ui.common.localNumber
 
 /** The days the web app's list offers. */
 private val DAY_CHOICES = (1..7).toList()
@@ -24,7 +25,7 @@ internal fun HeadsUpCard(
         stringResource(R.string.settings_heads_up_days),
         DAY_CHOICES,
         days,
-        name = { it.toString() },
+        name = { localNumber(it) },
         onPick = { onEvent(SettingsEvent.HeadsUpDaysPicked(it)) },
     )
     extra?.invoke()

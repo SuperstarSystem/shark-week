@@ -173,10 +173,10 @@ class HomeScreenTest {
 
   @Test
   @Config(qualifiers = "fa")
-  fun `the day of shark week is in the same digits on every phone`() {
+  fun `the day of shark week is in the phone's digits, as its dates are`() {
     show(HomeHistories.active)
 
-    node("Shark week day 3").assertExists()
+    node("Shark week day ۳").assertExists()
   }
 
   @Test
