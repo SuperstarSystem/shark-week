@@ -83,6 +83,10 @@ private fun String.isClassName() = first().isUpperCase()
 
 fun banned(vararg names: String) = names.map(::bannedName)
 
+/** The ways to another app's content. A context hands out the resolver without naming its class. */
+val PROVIDER_ACCESS =
+    banned("ContentResolver", "contentResolver", "getContentResolver", "DocumentsContract")
+
 /** Kotlin's printing functions, which need no import. On Android they write to Logcat. */
 val PRINT_CALLS = consoleCalls("print|println")
 

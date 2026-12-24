@@ -79,8 +79,27 @@ taps cannot lose one.
 overwritten, and the write-ahead log is emptied. Restoring a backup, which replaces everything,
 does the same for what was there before.
 
-A damaged database file is replaced by an empty one by Android itself, without a message. Whether
-that is what the app should do is open for the maintainer to decide.
+**A damaged database is set aside, never deleted** (the maintainer's decision). Damaged means that
+SQLite calls the file corrupt or not a database; a busy or locked database, one that cannot be
+opened, a full disk and a failed read are not damage. Android's own handling would delete it, so the
+app opens it with a handler of its own.
+
+- **Where it goes:** `set-aside` in the no-backup folder, with its `-wal` and `-journal` files. One
+  set at most: a newer one replaces the whole older one. `-shm` is deleted. When the file's header
+  itself is damaged, SQLite may already have dropped the log before the app is told.
+- **A move cut short** is finished before the database is opened again, so that a fresh database
+  never finds an old log beside it.
+- **Files that cannot be moved** stay where they are and no fresh database takes their place. The
+  screens wait, with nothing on them, and the app tries again every half minute. The same when the
+  note or the mark of the move cannot even be made, as on a full disk.
+- **While the app runs** it goes on with the fresh database. A save that met the damage is lost and
+  not made again; a failed save never stops the app. Loading a backup and "Delete everything" are
+  repeated on the fresh database, as they replace everything anyway.
+- **The sentence on Home,** above the other cards: "Your logs could not be opened. They have been set
+  aside, and you can load a backup in Settings." It stays, also over restarts, until "OK" or until a
+  backup has been loaded. Until then no automatic backup is written or removed, so that a history
+  that started over does not push out the good ones.
+- There is no way in the app to open a set-aside file. "Delete everything" removes it.
 
 ### Settings (DataStore)
 
@@ -95,7 +114,10 @@ writes over it. In it:
 - the colour theme, and whether the tide background is shown
 
 Values bound to one phone (app lock, backup folder, last backup date, the API key) are not in
-this file. They get a store of their own in the plans that add them.
+this file. They get a store of their own in the plans that add them. The backup folder's is a small
+file in the no-backup folder with the folder's address and name, the day of the last automatic
+backup, a mark of what was last written, the day of a write that has begun and not finished, and the
+first day written since the folder was chosen. A damaged file reads as no folder.
 
 Neither the database nor this file is encrypted yet. The app lock plan decides that with the
 maintainer; the function that builds each one takes what encryption would need.
@@ -110,7 +132,11 @@ asks for it again.
 
 ### Delete everything
 
-It clears the logs, the settings, the API key with its Keystore key, and today's tips. A marker file in
+It clears the logs, the settings, the API key with its Keystore key, today's tips and a set-aside
+database. It forgets the
+backup folder and gives the permission for it back; an automatic backup under way is stopped first and
+given a few seconds to remove its half file. The backup files themselves stay: they are the user's,
+outside the app. A marker file in
 the no-backup folder is there while it runs. If the app is stopped part way, the marker is found the
 next time the app comes to the front, and the delete is run again before any screen is shown. A delete
 in which a step failed leaves no marker: the question comes back, and the user may decide to keep
@@ -293,13 +319,65 @@ other.
   loaded, and the app is told what and how many. A date is never guessed.
 - **Automatic:** The user picks a folder once. The app writes a fresh backup there after changes,
   at most once a day, keeping the last few.
-- **Manual:** "Save a backup" and "Load a backup" as today.
+  - **Files:** `tidal-watch-auto-<date>.json`, a name of its own, so that a backup saved by hand
+    into the same folder is never touched. Only files of exactly that name are written over or
+    removed. The newest 5 are kept, counting only those dated from the first day written since the
+    folder was chosen: an older file may be all that is left of an earlier install or another phone,
+    and is never removed. Choosing the folder already chosen keeps that day; "Turn off", "Delete
+    everything" and another folder forget it. A file dated after the day just written (the clock ran
+    ahead) counts as the oldest. Nothing is removed when the history just written has no
+    shark week and no logged day. Such an empty history is also never written over a file that is
+    there: after "Delete everything" or "Turn off", choosing the same folder again the same day
+    leaves that day's backup as it was, and nothing is recorded.
+  - **Today's file from elsewhere:** unless this install began today's write itself, today's file is
+    written over only when it is clearly not a whole backup. A whole one, also from a newer app, one
+    that cannot be read and one too big to read are left as they are; nothing is recorded, and the
+    next day writes its own.
+  - **When:** as the whole app leaves the screen, in the app's own process: no background job and
+    no new permission. Today's file is used again if it is there. A write that fails or is cut short
+    records nothing and is tried the next time; a half file left by the end of the process is removed
+    before it can count among the 5.
+  - **What counts as a change:** anything in the logs or settings except the days of the last
+    heads-up and check-in, which reminders move by themselves. Otherwise a quiet week would push out
+    older backups with copies of the same logs.
+  - **A load or "Delete everything"** stops a write under way. Neither waits on a slow provider
+    for more than a few seconds, and saving what is logged never does.
+  - **Folder gone:** when the permission is no longer held or the folder cannot be listed or named,
+    Settings says so. The choice is kept, so that a folder that answers again is used again. No
+    notification and no dialog.
+  - **Folder refused:** when the permission for a picked folder cannot be kept, or the provider
+    gives it no name, the choice before stays and the card says so.
+- **Manual:** "Save a backup" and "Load a backup" as today. A file chosen to be replaced whose
+  contents cannot be read is not written to, unless the provider says it is empty.
+- **What loading does:** it replaces the logs, then the settings, as one step in the queue of
+  saves. The key stays. A tips request under way is given up and the saved tips are removed, as
+  both are about other data. If the logs cannot be replaced nothing is changed; if only the
+  settings cannot be, the user is told, and nothing is rolled back. If only the saved tips cannot
+  be removed, that is not reported: they are not shown or sent again while the app runs, and they
+  were only ever for their own day. Of the days of the last heads-up and check-in, the later of the
+  phone's and the file's is kept, so that an old file does not send a reminder twice.
 - **Moving from the web app:** the new app reads the web app's backup file directly, and
   ignores the key inside it. The user taps "Save a backup" in the old app and "Load a backup" in the new one.
+- **Size:** a file over 16 MB is refused, as a backup is held in memory several times over while it
+  is read. Ten years with a 1,000-character note every day is under 4 MB. A history beyond the limit
+  could still be saved, but not loaded back.
 - **Phone backup (decided: on):** the app's data is included in the phone's own Google
-  backup, so it survives a lost or replaced phone with no effort. On a Pixel this backup is
-  locked with the phone's screen lock. The stored API key is left out, because it cannot be
-  unlocked on a different phone; the app simply asks for it again.
+  backup, so it survives a lost or replaced phone with no effort. The stored API key, the saved
+  tips and the mark of a delete under way are in the no-backup folder, which Android never takes:
+  the key cannot be unlocked on a different phone, and the app simply asks for it again. Set in the
+  app:
+  - **To the cloud only when encrypted:** `disableIfNoEncryptionCapabilities` on the cloud backup in
+    the data extraction rules. Android can encrypt it with the screen lock, so a phone with no screen
+    lock has no cloud backup of the app.
+  - **Transfer to a new phone stays on:** it goes from phone to phone and needs no encryption.
+  - **The app is shut down while it is backed up or restored:** the manifest property
+    `android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE` is true, so that the database and its
+    log are copied whole. Without it, from Android 16 the system decides. Google's documentation
+    advises against setting it unless needed, and says it may be deprecated one day, when restricted
+    mode is removed altogether; the copy must then be made safe in another way.
+  - The process then has Android's plain `Application`, so nothing that may run in it counts on
+    the app's own.
+  - There is no `fullBackupContent`: Android 11 and lower read it, and the app runs on neither.
 
 ## 10. Building and installing
 

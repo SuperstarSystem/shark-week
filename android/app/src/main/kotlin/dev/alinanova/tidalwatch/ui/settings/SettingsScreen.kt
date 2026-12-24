@@ -55,7 +55,8 @@ fun SettingsScreen(
         slots[SettingsSlot.TIPS]?.invoke()
       }
       slots[SettingsSlot.APP_LOCK]?.invoke()
-      DataCard(onEvent, extra = slots[SettingsSlot.YOUR_DATA])
+      // Anew after a delete, so that nothing is still said of a backup from before it.
+      key(deletes) { DataCard(onEvent, extra = slots[SettingsSlot.YOUR_DATA]) }
       Text(
           stringResource(R.string.settings_version, state.version),
           // On the page's own colour, so that a high tide does not run through the words.

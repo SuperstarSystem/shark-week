@@ -136,6 +136,16 @@ class ArchitectureTest {
   }
 
   @Test
+  fun onlyBackupTalksToDocumentProviders() {
+    check(
+        rule = "only $ROOT_PACKAGE.backup may use ContentResolver or DocumentsContract",
+        names = PROVIDER_ACCESS,
+    ) {
+      !it.isUnder("$ROOT_PACKAGE.backup")
+    }
+  }
+
+  @Test
   fun onlySafeLogWritesToLogcat() {
     // Android sends System.out and System.err to Logcat too.
     val toLogcat =

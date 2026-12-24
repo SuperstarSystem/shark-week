@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.ui.common
 
+import java.io.IOException
 import java.util.Collections
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +14,8 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 private const val SAVES = 200
@@ -40,6 +43,25 @@ class WritesTest {
     withTimeout(LIMIT_MILLIS) { done.await() }
 
     assertEquals((0 until SAVES).toList(), landed)
+  }
+
+  @Test
+  fun `a save that fails stops neither the app nor the queue`() = runBlocking {
+    val after = CompletableDeferred<String>()
+    var uncaught: Throwable? = null
+    val before = Thread.getDefaultUncaughtExceptionHandler()
+    Thread.setDefaultUncaughtExceptionHandler { _, thrown -> uncaught = thrown }
+    try {
+      val failing = writes.write { throw IOException("made up") }
+      writes.write { after.complete("landed") }
+
+      assertEquals("landed", withTimeout(LIMIT_MILLIS) { after.await() })
+      failing.join()
+      assertFalse(failing.isCancelled)
+      assertNull(uncaught)
+    } finally {
+      Thread.setDefaultUncaughtExceptionHandler(before)
+    }
   }
 
   @Test

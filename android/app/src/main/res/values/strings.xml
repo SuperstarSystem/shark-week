@@ -52,6 +52,9 @@
     <string name="button_log_today">Log today</string>
     <string name="button_log_today_edit">Log today (edit)</string>
     <string name="button_add_earlier">Add an earlier one</string>
+    <!-- Home, above everything else, when the stored logs were found to be damaged. They are kept
+         elsewhere on the phone and the app has started with none. Shown until "OK". -->
+    <string name="logs_set_aside">Your logs could not be opened. They have been set aside, and you can load a backup in Settings.</string>
     <string name="quick_title">How\'s today?</string>
     <string name="quick_title_active">How\'s the water today? 🌊</string>
     <string name="chip_more">More…</string>
@@ -123,6 +126,100 @@
     <string name="settings_gear_add_hint">Add your own</string>
     <string name="settings_data_title">Your data</string>
     <string name="settings_data_about">Everything stays on this phone. Nothing is uploaded.</string>
+    <!-- Settings, "Your data": the button that saves all logs and settings into a file. -->
+    <string name="button_save_backup">Save a backup</string>
+    <!-- Settings, "Your data": the button that replaces what is on the phone with a saved file. -->
+    <string name="button_load_backup">Load a backup</string>
+    <!-- Title of the question asked before a chosen backup file is loaded. -->
+    <string name="ask_load_title">Load this backup?</string>
+    <!-- Under that title: loading replaces the logs and settings, it does not add to them. -->
+    <string name="ask_load_intro">It replaces what is on this phone now.</string>
+    <!-- What the chosen file holds. %1$s is backup_shark_weeks, %2$s is backup_logged_days. -->
+    <string name="ask_load_holds">It holds %1$s and %2$s.</string>
+    <!-- Part of ask_load_holds: how many times shark week is in the file. -->
+    <plurals name="backup_shark_weeks">
+        <item quantity="one">%1$d shark week</item>
+        <item quantity="other">%1$d shark weeks</item>
+    </plurals>
+    <!-- Part of ask_load_holds: how many days with something logged are in the file. -->
+    <plurals name="backup_logged_days">
+        <item quantity="one">%1$d logged day</item>
+        <item quantity="other">%1$d logged days</item>
+    </plurals>
+    <!-- The day the chosen file was saved. %1$s is a date with its year. -->
+    <string name="ask_load_saved_on">Saved on %1$s.</string>
+    <!-- The button that answers "Load this backup?" with yes. -->
+    <string name="button_load_it">Load it</string>
+    <!-- Closes a message that only needs to be read. -->
+    <string name="button_ok">OK</string>
+    <!-- Title of the message when the chosen file cannot be loaded. -->
+    <string name="backup_refused_title">That file did not work</string>
+    <!-- The chosen file is something else than a backup. "Tidal Watch" is the app's name. -->
+    <string name="backup_not_a_backup">It does not look like a Tidal Watch backup.</string>
+    <!-- The chosen backup was written by a later version of the app. -->
+    <string name="backup_too_new">This backup is from a newer version of Tidal Watch. Update the app, then load it again.</string>
+    <!-- The chosen file is far larger than any backup. -->
+    <string name="backup_too_big">It is too big to load.</string>
+    <!-- The chosen file could not be read at all. -->
+    <string name="backup_unreadable">It could not be opened. Try again, or choose another file.</string>
+    <!-- Said in Settings after a backup file was written. -->
+    <string name="backup_saved">Backup saved.</string>
+    <!-- Said in Settings when a backup file could not be written. -->
+    <string name="backup_save_failed">That backup could not be saved.</string>
+    <!-- Said in Settings after a backup was loaded. Lines on what was left out may follow. -->
+    <string name="backup_loaded">Backup loaded.</string>
+    <!-- Said when only the logs of a backup could be loaded. -->
+    <string name="backup_settings_not_loaded">Your logs were loaded, but your settings could not be.</string>
+    <!-- Said when loading a backup failed and the phone's data is as it was. -->
+    <string name="backup_nothing_changed">That backup could not be loaded. Nothing was changed.</string>
+    <!-- After a load: shark weeks in the file that were unreadable, so they are not there. -->
+    <plurals name="backup_bad_starts">
+        <item quantity="one">%1$d shark week could not be read and was left out.</item>
+        <item quantity="other">%1$d shark weeks could not be read and were left out.</item>
+    </plurals>
+    <!-- After a load: logged days in the file that were unreadable, so they are not there. -->
+    <plurals name="backup_bad_days">
+        <item quantity="one">%1$d day could not be read and was left out.</item>
+        <item quantity="other">%1$d days could not be read and were left out.</item>
+    </plurals>
+    <!-- After a load: shark weeks that are there, but without their unreadable last day. -->
+    <plurals name="backup_bad_ends">
+        <item quantity="one">The end of %1$d shark week could not be read and was left out.</item>
+        <item quantity="other">The ends of %1$d shark weeks could not be read and were left out.</item>
+    </plurals>
+    <!-- After a load: days that are there, but without how heavy the flow was. -->
+    <plurals name="backup_unknown_flows">
+        <item quantity="one">The flow of %1$d day could not be read and was left out.</item>
+        <item quantity="other">The flow of %1$d days could not be read and was left out.</item>
+    </plurals>
+    <!-- After a load: settings in the file that made no sense, so the app's defaults are used. -->
+    <plurals name="backup_bad_settings">
+        <item quantity="one">%1$d setting could not be read and was set to its usual value.</item>
+        <item quantity="other">%1$d settings could not be read and were set to their usual values.</item>
+    </plurals>
+    <!-- Settings, "Your data": the heading over the backups the app makes by itself. -->
+    <string name="backup_auto_title">Automatic backups</string>
+    <!-- Under that heading: what to think of when picking the folder. -->
+    <string name="backup_auto_about">The folder can be anywhere your phone can reach. A backup holds your logs and notes, so pick a place you trust.</string>
+    <!-- Under that: when a backup is made, and how many stay in the folder. %1$d is that number. -->
+    <plurals name="backup_auto_kept">
+        <item quantity="one">After changes, at most once a day. Only the last %1$d is kept.</item>
+        <item quantity="other">After changes, at most once a day. The last %1$d are kept.</item>
+    </plurals>
+    <!-- No folder is chosen: no automatic backups are made. -->
+    <string name="backup_auto_off">Off</string>
+    <!-- Under the folder's name. %1$s is a date with its year. -->
+    <string name="backup_last_on">Last backup: %1$s</string>
+    <!-- Under the folder's name, before the first automatic backup. -->
+    <string name="backup_none_yet">No backup yet.</string>
+    <!-- The folder was removed, or the app may not use it any more. -->
+    <string name="backup_folder_gone">The backup folder can no longer be reached. Choose it again.</string>
+    <!-- The folder the user just picked cannot be written to. -->
+    <string name="backup_folder_refused">That folder cannot be used. Choose another one.</string>
+    <!-- Button: pick the folder for automatic backups. -->
+    <string name="button_choose_folder">Choose folder</string>
+    <!-- Button: stop automatic backups. The files already made stay. -->
+    <string name="button_turn_off_backups">Turn off</string>
     <string name="settings_version">App version %1$s</string>
     <string name="ask_delete_title">Delete everything?</string>
     <string name="ask_delete_intro">All logs, settings and your key will be removed from this phone. This cannot be undone. Maybe save a backup first.</string>

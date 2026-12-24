@@ -20,6 +20,15 @@ fun niceDate(date: LocalDate, locale: Locale): String =
         .withDecimalStyle(DecimalStyle.of(locale))
         .format(date)
 
+/**
+ * The day, the month and the year, short, in the order [locale] uses: for a date that may be long
+ * past, such as the day a backup was saved.
+ */
+fun dateWithYear(date: LocalDate, locale: Locale): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMy"), locale)
+        .withDecimalStyle(DecimalStyle.of(locale))
+        .format(date)
+
 /** [niceDate] in the phone's language. */
 @Composable
 fun niceDate(date: LocalDate): String = niceDate(date, LocalConfiguration.current.locales[0])

@@ -6,6 +6,8 @@ import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 
 internal const val TIPS_FILE_NAME = "tips.json"
 
@@ -42,16 +44,28 @@ internal class TipsStore(context: Context, scope: CoroutineScope) {
         File(app.noBackupFilesDir, TIPS_FILE_NAME)
       }
 
-  val kept: Flow<KeptTips> = store.data
+  /** Set from a [clearTips] that has not worked, so that what was to go is not used meanwhile. */
+  private val hidden = MutableStateFlow(false)
+
+  val kept: Flow<KeptTips> =
+      combine(store.data, hidden) { kept, hide ->
+        if (hide) kept.copy(date = null, tips = "") else kept
+      }
 
   /** Keeps [text] as the tips of [date], in place of any others. */
   suspend fun keep(date: LocalDate, text: String) {
     store.updateData { it.copy(date = date, tips = text) }
+    hidden.value = false
   }
 
-  /** Removes the tips. The day of the last automatic request stays. */
+  /**
+   * Removes the tips. The day of the last automatic request stays. If the file cannot be written
+   * this throws, and [kept] has no tips until a later write of them works.
+   */
   suspend fun clearTips() {
+    hidden.value = true
     store.updateData { KeptTips(openedOn = it.openedOn, rewrite = it.rewrite + 1) }
+    hidden.value = false
   }
 
   /** Marks [day] in one step, or gives null when it is marked already. */

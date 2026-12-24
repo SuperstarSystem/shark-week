@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -7,12 +8,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.alinanova.tidalwatch.core.backup.backupFileName
+import dev.alinanova.tidalwatch.di.backupFactory
 import dev.alinanova.tidalwatch.di.historyFactory
 import dev.alinanova.tidalwatch.di.homeFactory
 import dev.alinanova.tidalwatch.di.logFactory
@@ -32,6 +36,9 @@ import dev.alinanova.tidalwatch.ui.home.TipsCardState
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogScreen
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.settings.BackupCard
+import dev.alinanova.tidalwatch.ui.settings.BackupState
+import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
 import dev.alinanova.tidalwatch.ui.settings.RemindersCard
 import dev.alinanova.tidalwatch.ui.settings.RemindersState
 import dev.alinanova.tidalwatch.ui.settings.RemindersViewModel
@@ -74,6 +81,23 @@ class MainActivity : ComponentActivity() {
     (application as TidalWatchApp).container.remindersFactory()
   }
 
+  private val backupModel: BackupViewModel by viewModels {
+    (application as TidalWatchApp).container.backupFactory()
+  }
+
+  // Android's file screens are registered here and not in a composable: what is on screen can be
+  // replaced while one is open, and an answer to a launcher that is gone is lost.
+  private val createBackup =
+      registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
+        backupModel.saveTo(it)
+      }
+  private val openBackup =
+      registerForActivityResult(ActivityResultContracts.OpenDocument()) { backupModel.open(it) }
+  private val openBackupFolder =
+      registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
+        backupModel.chooseFolder(it)
+      }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
@@ -115,6 +139,7 @@ class MainActivity : ComponentActivity() {
     val tipsCard = tipsCardModel.state.collectAsStateWithLifecycle()
     val tipsSettings = tipsSettingsModel.state.collectAsStateWithLifecycle()
     val reminders = remindersModel.state.collectAsStateWithLifecycle()
+    val backup = backupModel.state.collectAsStateWithLifecycle()
     val ready by remember {
       derivedStateOf {
         listOf(home, log, history, settings, tipsCard, tipsSettings, reminders).all {
@@ -135,7 +160,7 @@ class MainActivity : ComponentActivity() {
               SettingsScreen(
                   it,
                   settingsModel::onEvent,
-                  slots = settingsSlots(reminders.value, tipsSettings.value),
+                  slots = settingsSlots(reminders.value, tipsSettings.value, backup.value),
               )
             }
       }
@@ -151,6 +176,7 @@ class MainActivity : ComponentActivity() {
   private fun settingsSlots(
       reminders: RemindersState?,
       tips: TipsSettingsState?,
+      backup: BackupState,
   ): Map<SettingsSlot, @Composable () -> Unit> =
       mapOf(
           SettingsSlot.HEADS_UP to
@@ -163,7 +189,42 @@ class MainActivity : ComponentActivity() {
                   TipsSettingsCard(it, tipsSettingsModel::saveKey, tipsSettingsModel::onEvent)
                 }
               },
+          SettingsSlot.YOUR_DATA to
+              {
+                BackupCard(
+                    backup,
+                    ::saveBackup,
+                    ::loadBackup,
+                    ::chooseBackupFolder,
+                    backupModel::onEvent,
+                )
+              },
       )
+
+  private fun saveBackup() {
+    try {
+      createBackup.launch(backupFileName(LocalDate.now()))
+    } catch (expected: ActivityNotFoundException) {
+      backupModel.saveFailed()
+    }
+  }
+
+  private fun loadBackup() {
+    try {
+      // Any file too: a browser's download may carry another type than a backup has.
+      openBackup.launch(arrayOf("application/json", "*/*"))
+    } catch (expected: ActivityNotFoundException) {
+      backupModel.openFailed()
+    }
+  }
+
+  private fun chooseBackupFolder() {
+    try {
+      openBackupFolder.launch(null)
+    } catch (expected: ActivityNotFoundException) {
+      backupModel.chooseFolderFailed()
+    }
+  }
 
   private fun onHomeEvent(event: HomeEvent) {
     // Opening Log is the shell's to do.

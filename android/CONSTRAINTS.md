@@ -101,6 +101,8 @@ light sets and the flow shades passes.
 7. No `Date` or `Calendar` anywhere, and no `Instant` in `:core`. Dates are `LocalDate`.
 8. Only the `keys` package uses the Keystore (`android.security.keystore`,
    `java.security.KeyStore`).
+9. Only the `backup` package uses `ContentResolver` (the `contentResolver` of a context too) and
+   `DocumentsContract`.
 
 The rules match names in the source text, comments left out, so a name inside a string counts
 too: reword the string. They cannot see everything, for example a `typealias`
@@ -162,10 +164,11 @@ which takes no picture.
 
 ## Database schema
 
-A damaged database file is replaced by an empty one by Android itself (the framework driver's
-default error handling), without a message. This is open for the maintainer to decide. A driver that
-cannot read a file has it taken for damaged, so never open an encrypted file with the plain default
-driver.
+The app opens the database with a driver of its own (`SetAsideDriver`): a file that SQLite calls
+corrupt or not a database is moved into the no-backup folder, never deleted (`DESIGN.md` section 4).
+Do not go back to `AndroidSQLiteDriver`, which has Android delete such a file. A driver that cannot
+read a file has it taken for damaged, so never open an encrypted file with the driver as it is: ours
+would set the whole file aside and start an empty one.
 
 Schema version 1 may be on a phone once a build is handed out. From then on:
 
@@ -244,6 +247,21 @@ Seen with the finished app on the same two emulators, with the system log watche
   name `ReminderWorker`, and what a worker throws. Nothing the user logged is in it, and
   `ReminderWorker` lets nothing be thrown. `setMinimumLoggingLevel` does not stop it in 2.12.0: the
   first logger stays, and a scheduler logs before the setting is read.
+
+## The phone's own backup
+
+Tried with the finished app on 23 December 2026, on the emulators for Android 16 (API 36) and 17
+(API 37), with Android's local transport and made-up logs.
+
+- **How:** `bmgr enable true`; note the current one in `bmgr list transports`;
+  `bmgr transport com.android.localtransport/.LocalTransport`;
+  `settings put secure backup_local_transport_parameters 'is_encrypted=true'`;
+  `bmgr backupnow <package>`; uninstall and install again, which restores. Put the transport and the
+  setting back afterwards.
+- **With encryption** the logs and the settings came back, the key did not, and the first opening
+  went well.
+- **Without it** Android refused the backup ("Transport rejected package because it wasn't able to
+  process it at the time") and nothing came back after installing again.
 
 ## The tips request
 

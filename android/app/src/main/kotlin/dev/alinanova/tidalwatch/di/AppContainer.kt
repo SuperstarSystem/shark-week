@@ -3,12 +3,18 @@ package dev.alinanova.tidalwatch.di
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.alinanova.tidalwatch.backup.AutomaticBackups
+import dev.alinanova.tidalwatch.backup.BackupFiles
+import dev.alinanova.tidalwatch.backup.BackupPrefs
+import dev.alinanova.tidalwatch.backup.Backups
+import dev.alinanova.tidalwatch.backup.UserData
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.core.tips.TipsState
 import dev.alinanova.tidalwatch.data.DataStoreSettingsRepository
+import dev.alinanova.tidalwatch.data.LogDatabase
 import dev.alinanova.tidalwatch.data.RoomLogRepository
-import dev.alinanova.tidalwatch.data.appDatabase
+import dev.alinanova.tidalwatch.data.SetAside
 import dev.alinanova.tidalwatch.data.settingsStore
 import dev.alinanova.tidalwatch.keys.EncryptedApiKeyStore
 import dev.alinanova.tidalwatch.keys.KeystoreSecretKeys
@@ -56,9 +62,11 @@ internal constructor(
 
   /** The stores, the saves and the requests work in this. It lasts as long as the process. */
   private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-  private val database = appDatabase(context)
+  /** What is done with a database that cannot be read, and what is remembered of it. */
+  private val setAside = SetAside(app)
+  private val databases = LogDatabase(app, setAside, scope)
 
-  val logs: LogRepository = RoomLogRepository(database)
+  val logs: LogRepository = RoomLogRepository(databases)
   val settings: SettingsRepository = DataStoreSettingsRepository(settingsStore(context, scope))
 
   /** See [todayFlow]. */
@@ -87,6 +95,41 @@ internal constructor(
           scope,
       )
 
+  private val backupFiles = BackupFiles(app, Dispatchers.IO)
+  private val userData = UserData(logs, settings, setAside::standsNow)
+
+  internal val automaticBackups =
+      AutomaticBackups(
+          backupFiles,
+          BackupPrefs(app, scope),
+          userData,
+          writes,
+          today,
+          scope,
+          // A history that started over must not push out the backups of the one set aside.
+          mayRun = { !setAside.standsNow() },
+      )
+
+  internal val backups =
+      Backups(
+          backupFiles,
+          userData,
+          tips,
+          writes,
+          today,
+          automaticBackups,
+          // The advice to load a backup has been followed.
+          logsReplaced = { setAside.dismiss() },
+      )
+
+  /** True while Home says that the logs could not be opened and were set aside. */
+  val logsSetAside: Flow<Boolean> = setAside.stands
+
+  /** "OK" under that sentence. */
+  fun dismissLogsSetAside() {
+    writes.write { setAside.dismiss() }
+  }
+
   /** Whether a key is saved. */
   val hasKey: Flow<Boolean> = keys.hasKey
 
@@ -99,7 +142,13 @@ internal constructor(
   private val deletion =
       Deletion(
           writes,
-          listOf(logs::deleteEverything, settings::reset, tips::delete),
+          // A backup under way is stopped first: it is of what is about to go.
+          listOf(
+              { automaticBackups.cancel() },
+              logs::deleteEverything,
+              settings::reset,
+              tips::delete,
+          ),
           marker = { File(app.noBackupFilesDir, DELETION_MARKER_NAME) },
       )
 
@@ -110,7 +159,10 @@ internal constructor(
       }
 
   init {
+    onDeleteEverything(automaticBackups::forget)
     onDeleteEverything(reminders::delete)
+    // After the logs: deleting them may be what finds a damaged database and sets it aside.
+    onDeleteEverything { setAside.removeAll() }
   }
 
   /** False until the app has come to the front and no screen has to wait any more. */
@@ -136,6 +188,19 @@ internal constructor(
   }
 
   /**
+   * Each time the whole app leaves the screen, the automatic backup is written if one is due, after
+   * what has to happen first. The application calls this once.
+   */
+  internal fun followTheBack(toBack: Flow<Unit> = ProcessLifecycleOwner.get().lifecycle.toBack()) {
+    scope.launch {
+      toBack.collect {
+        finishCutShortDelete()
+        backups.automatic()
+      }
+    }
+  }
+
+  /**
    * Adds [step] to what "Delete everything" does, after the logs, the settings, the key and the
    * tips. Whatever else is kept on the phone is added here. A step that fails throws.
    */
@@ -151,6 +216,6 @@ internal constructor(
   internal suspend fun close() {
     scope.cancel()
     scope.coroutineContext.job.join()
-    database.close()
+    databases.close()
   }
 }

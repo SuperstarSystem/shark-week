@@ -65,12 +65,72 @@ class ManifestTest {
     }
   }
 
+  // The database and its log are whole only if nothing writes to them while they are copied.
+  @Test
+  fun bothBuildsAreShutDownWhileTheyAreBackedUp() {
+    for (buildType in listOf("debug", "release")) {
+      val entries = manifestOf(buildType).getElementsByTagName("property")
+      val property =
+          (0 until entries.length)
+              .map { entries.item(it) as Element }
+              .single { it.getAttributeNS(ANDROID_NAMESPACE, "name") == RESTRICTED_BACKUP }
+      assertEquals(buildType, "application", property.parentNode.nodeName)
+      assertEquals(buildType, "true", property.getAttributeNS(ANDROID_NAMESPACE, "value"))
+    }
+  }
+
+  @Test
+  fun bothBuildsBackUpByTheRuleFile() {
+    for (buildType in listOf("debug", "release")) {
+      val application = manifestOf(buildType).getElementsByTagName("application").item(0) as Element
+      assertEquals(
+          buildType,
+          "@xml/data_extraction_rules",
+          application.getAttributeNS(ANDROID_NAMESPACE, "dataExtractionRules"),
+      )
+      assertEquals(
+          buildType,
+          "true",
+          application.getAttributeNS(ANDROID_NAMESPACE, "allowBackup"),
+      )
+    }
+  }
+
+  @Test
+  fun theCloudBackupIsMadeOnlyEncrypted() {
+    val cloud = backupRules("cloud-backup")
+
+    assertEquals("true", cloud.getAttribute("disableIfNoEncryptionCapabilities"))
+  }
+
+  // A section that names nothing takes everything, but for what Android always leaves out.
+  @Test
+  fun neitherWayOfBackingUpLeavesAnythingOutOrPicksWhatGoesIn() {
+    for (way in listOf("cloud-backup", "device-transfer")) {
+      val section = backupRules(way)
+      assertEquals(way, 0, section.getElementsByTagName("*").length)
+    }
+  }
+
+  /** The one section of the rule file with this name. */
+  private fun backupRules(section: String): Element {
+    // Unit tests run in the module's own directory.
+    val sections =
+        parse(File("src/main/res/xml/data_extraction_rules.xml")).getElementsByTagName(section)
+    assertEquals(section, 1, sections.length)
+    return sections.item(0) as Element
+  }
+
+  private fun parse(file: File): Document {
+    val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+    return factory.newDocumentBuilder().parse(file)
+  }
+
   private fun manifestOf(buildType: String): Document {
     val path = System.getProperty("mergedManifest.$buildType")
     assertNotNull("The mergedManifest.$buildType system property is not set", path)
 
-    val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-    return factory.newDocumentBuilder().parse(File(path!!))
+    return parse(File(path!!))
   }
 
   private fun permissionsOf(buildType: String): Set<String> {
@@ -106,6 +166,7 @@ class ManifestTest {
 
   private companion object {
     const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
+    const val RESTRICTED_BACKUP = "android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE"
     val PERMISSION_TAGS =
         listOf("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")
   }
