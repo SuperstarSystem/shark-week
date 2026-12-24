@@ -13,6 +13,7 @@ private const val NAME = "name"
 private const val LAST_ON = "lastOn"
 private const val MARK = "mark"
 private const val BEGUN = "begun"
+private const val SINCE = "since"
 
 /**
  * The file of [BackupPrefs]: a JSON object in UTF-8. A damaged file reads as no folder, so that it
@@ -32,6 +33,7 @@ internal object BackupPrefsSerializer : Serializer<KeptFolder> {
             lastOn = json.date(LAST_ON),
             mark = json.optString(MARK),
             begun = json.date(BEGUN),
+            since = json.date(SINCE),
         )
       } catch (expected: JSONException) {
         defaultValue
@@ -47,6 +49,7 @@ internal object BackupPrefsSerializer : Serializer<KeptFolder> {
             .put(LAST_ON, t.lastOn?.toString())
             .put(MARK, t.mark)
             .put(BEGUN, t.begun?.toString())
+            .put(SINCE, t.since?.toString())
     output.write(json.toString().encodeToByteArray())
   }
 

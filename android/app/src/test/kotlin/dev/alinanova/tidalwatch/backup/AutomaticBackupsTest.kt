@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.backup
 
 import dev.alinanova.tidalwatch.core.backup.BackupCardState
 import dev.alinanova.tidalwatch.core.backup.BackupRead
+import dev.alinanova.tidalwatch.core.backup.MAX_BACKUP_BYTES
 import dev.alinanova.tidalwatch.core.backup.readBackup
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.tips.await
@@ -221,6 +222,143 @@ class AutomaticBackupsTest {
 
     assertEquals(listOf(auto(0)), documents())
     assertEquals(logs.history.value(), newest().data.history)
+  }
+
+  /** What an install before this one left: five older days and today's, each a whole backup. */
+  private fun AutomaticBench.olderInstall(): List<String> {
+    val names = (-5L..0L).map(::auto)
+    names.forEach { provider.put(it, olderBackup(it)) }
+    return names
+  }
+
+  private fun olderBackup(name: String) =
+      """{"format": "tidal-watch-backup", "version": 2, "sharkWeeks": [], "days": [], "of": "$name"}"""
+
+  private suspend fun AutomaticBench.assertLeftAlone(contents: String) {
+    choose()
+
+    leave()
+
+    assertEquals(listOf(auto(0)), documents())
+    assertEquals(contents, provider.textOf(document(auto(0))))
+    assertEquals(null, kept().lastOn)
+    assertEquals("", kept().mark)
+    assertEquals(null, kept().begun)
+  }
+
+  @Test
+  fun `another install's backup of today is left, and the next day writes`() = test {
+    provider.put(auto(0), olderBackup("today"))
+    assertLeftAlone(olderBackup("today"))
+
+    day.value = FIRST_DAY.plusDays(1)
+    leave()
+
+    assertEquals(listOf(auto(0), auto(1)), documents())
+    assertEquals(olderBackup("today"), provider.textOf(document(auto(0))))
+  }
+
+  @Test
+  fun `a backup of today from a newer app is left`() = test {
+    val newer = """{"format": "tidal-watch-backup", "version": 99}"""
+    assertTrue(readBackup(newer) is BackupRead.TooNew)
+    provider.put(auto(0), newer)
+
+    assertLeftAlone(newer)
+  }
+
+  @Test
+  fun `a file of today that cannot be read is left`() = test {
+    provider.put(auto(0), "what was there")
+    provider.refusesReads = true
+
+    assertLeftAlone("what was there")
+  }
+
+  @Test
+  fun `a file of today too big to read is left`() = test {
+    val big = "a".repeat(MAX_BACKUP_BYTES + 1)
+    provider.put(auto(0), big)
+
+    assertLeftAlone(big)
+  }
+
+  @Test
+  fun `a file of today that this install began is written over`() = test {
+    provider.put(auto(0), olderBackup("begun"))
+    choose()
+    prefs.begin(provider.tree.toString(), FIRST_DAY)
+
+    leave()
+
+    assertEquals(logs.history.value(), newest().data.history)
+  }
+
+  @Test
+  fun `six days after a new choice leave the older install's files plus five`() = test {
+    val older = olderInstall()
+    choose()
+
+    leave()
+    repeat(6) { nextDay() }
+
+    assertEquals((older + (2L..6L).map(::auto)).sorted(), documents())
+  }
+
+  @Test
+  fun `the same folder chosen again still removes what this install wrote`() = test {
+    choose()
+    leave()
+    repeat(4) { nextDay() }
+    provider.gone = true
+    nextDay()
+    provider.gone = false
+
+    choose()
+    nextDay()
+
+    assertEquals(listOf(1L, 2L, 3L, 4L, 6L).map(::auto), documents())
+  }
+
+  @Test
+  fun `Turn off forgets which files may be removed`() = test {
+    choose()
+    leave()
+    repeat(4) { nextDay() }
+    automatic.turnOff()
+    day.value = FIRST_DAY.plusDays(5)
+
+    choose()
+    leave()
+    repeat(5) { nextDay() }
+
+    assertEquals((0L..4L).map(::auto) + (6L..10L).map(::auto), documents().sortedBy { it })
+  }
+
+  @Test
+  fun `another folder forgets which files may be removed`() = test {
+    choose()
+    leave()
+    assertTrue(automatic.choose(provider.otherTree))
+    day.value = FIRST_DAY.plusDays(3)
+
+    choose()
+    nextDay()
+
+    assertEquals(FIRST_DAY.plusDays(4), kept().since)
+  }
+
+  @Test
+  fun `a store without the first day reads well`() = test {
+    prefsFile.parentFile!!.mkdirs()
+    prefsFile.writeText(
+        """{"folder": "content://made.up/tree", "name": "Old", "lastOn": "2025-06-09", "mark": "m"}"""
+    )
+
+    assertEquals(
+        KeptFolder("content://made.up/tree", "Old", FIRST_DAY.minusDays(1), "m"),
+        kept(),
+    )
   }
 
   @Test

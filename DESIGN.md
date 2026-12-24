@@ -115,8 +115,8 @@ writes over it. In it:
 Values bound to one phone (app lock, backup folder, last backup date, the API key) are not in
 this file. They get a store of their own in the plans that add them. The backup folder's is a small
 file in the no-backup folder with the folder's address and name, the day of the last automatic
-backup, a mark of what was last written, and the day of a write that has begun and not finished. A
-damaged file reads as no folder.
+backup, a mark of what was last written, the day of a write that has begun and not finished, and the
+first day written since the folder was chosen. A damaged file reads as no folder.
 
 Neither the database nor this file is encrypted yet. The app lock plan decides that with the
 maintainer; the function that builds each one takes what encryption would need.
@@ -320,10 +320,17 @@ other.
   at most once a day, keeping the last few.
   - **Files:** `tidal-watch-auto-<date>.json`, a name of its own, so that a backup saved by hand
     into the same folder is never touched. Only files of exactly that name are written over or
-    removed. The newest 5 are kept, and nothing is removed when the history just written has no
+    removed. The newest 5 are kept, counting only those dated from the first day written since the
+    folder was chosen: an older file may be all that is left of an earlier install or another phone,
+    and is never removed. Choosing the folder already chosen keeps that day; "Turn off", "Delete
+    everything" and another folder forget it. Nothing is removed when the history just written has no
     shark week and no logged day. Such an empty history is also never written over a file that is
     there: after "Delete everything" or "Turn off", choosing the same folder again the same day
     leaves that day's backup as it was, and nothing is recorded.
+  - **Today's file from elsewhere:** unless this install began today's write itself, today's file is
+    written over only when it is clearly not a whole backup. A whole one, also from a newer app, one
+    that cannot be read and one too big to read are left as they are; nothing is recorded, and the
+    next day writes its own.
   - **When:** as the whole app leaves the screen, in the app's own process: no background job and
     no new permission. Today's file is used again if it is there. A write that fails or is cut short
     records nothing and is tried the next time; a half file left by the end of the process is removed

@@ -24,14 +24,20 @@ internal suspend fun BackupFiles.withoutHalfFile(
     day: LocalDate,
     compute: CoroutineContext,
 ): List<FolderDocument> {
-  val half = listed.filter { file ->
-    file.name == autoBackupFileName(day) &&
-        (read(file.document) as? DocumentRead.Text)?.let {
-          withContext(compute) { readBackup(it.text) == BackupRead.NotABackup }
-        } == true
+  val half = listed.filter {
+    it.name == autoBackupFileName(day) && isNoBackup(it.document, compute)
   }
   half.forEach { delete(it.document) }
   return listed - half.toSet()
+}
+
+/**
+ * Whether [document] is clearly not a whole backup. One that cannot be read, or is too big to be,
+ * may be one. The text is read in [compute].
+ */
+internal suspend fun BackupFiles.isNoBackup(document: Uri, compute: CoroutineContext): Boolean {
+  val read = read(document) as? DocumentRead.Text ?: return false
+  return withContext(compute) { readBackup(read.text) == BackupRead.NotABackup }
 }
 
 /**
@@ -56,11 +62,19 @@ internal suspend fun BackupFiles.writeNamed(
   }
 }
 
-/** Removes all but the newest automatic backups in [listed]; [written] is one that stays. */
-internal suspend fun BackupFiles.removeOld(listed: List<FolderDocument>, written: FolderDocument) {
+/**
+ * Removes all but the newest automatic backups in [listed] that are dated [since] or later;
+ * [written] is one that stays.
+ */
+internal suspend fun BackupFiles.removeOld(
+    listed: List<FolderDocument>,
+    written: FolderDocument,
+    since: LocalDate,
+) {
   listed
       .filter { it.name != written.name }
       .mapNotNull { file -> autoBackupDate(file.name)?.let { it to file } }
+      .filter { it.first >= since }
       .sortedByDescending { it.first }
       // The one just written is among those kept.
       .drop(AUTO_BACKUP_KEEP - 1)

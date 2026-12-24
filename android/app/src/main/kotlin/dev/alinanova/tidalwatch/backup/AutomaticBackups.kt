@@ -155,7 +155,7 @@ internal class AutomaticBackups(
     val (kept, read) = writes.await { prefs.kept.first() to data.read() }
     val mark = withContext(compute) { backupMark(read) }
     val wanted = kept.folder == folder && kept.lastOn != day && mark != kept.mark
-    return Due(day, mark, kept.begun, read).takeIf { wanted && mayRun() }
+    return Due(day, mark, kept.begun, kept.since ?: day, read).takeIf { wanted && mayRun() }
   }
 
   /** Writes [due] into [tree], in which [listed] was found, and then removes the old backups. */
@@ -164,19 +164,38 @@ internal class AutomaticBackups(
     val unfinished = due.begun?.takeIf { it != due.day }
     val others = unfinished?.let { files.withoutHalfFile(listed, it, compute) } ?: listed
     val name = autoBackupFileName(due.day)
-    // An empty history, as after "Delete everything", must not replace a backup that may hold
-    // something.
-    val kept = !due.data.history.holdsSomething() && others.any { it.name == name }
-    if (kept || !prefs.begin(folder, due.day)) return
+    val todays = others.firstOrNull { it.name == name }
+    if (todays != null && !mayReplace(todays, due) || !prefs.begin(folder, due.day)) return
     val text = withContext(compute) { writeBackup(due.data, due.day) }
     val written = files.writeNamed(tree, others, name, text) ?: return
     // An empty history must not push out the backups that hold something.
     val recorded = prefs.record(folder, due.day, due.mark)
-    if (recorded && due.data.history.holdsSomething() && mayRun()) files.removeOld(others, written)
+    if (recorded && due.data.history.holdsSomething() && mayRun()) {
+      files.removeOld(others, written, due.since)
+    }
   }
+
+  /**
+   * Whether today's file, [todays], may be written over. An empty history, as after "Delete
+   * everything", must not replace a backup that may hold something. A file this install did not
+   * begin today may be an earlier install's whole history, so only one that is clearly not a backup
+   * is replaced; the next day writes a file of its own.
+   */
+  private suspend fun mayReplace(todays: FolderDocument, due: Due): Boolean =
+      due.data.history.holdsSomething() &&
+          (due.begun == due.day || files.isNoBackup(todays.document, compute))
 }
 
-/** A backup that is due: of [data] on [day]. [begun] is the day of a write that did not finish. */
-private class Due(val day: LocalDate, val mark: String, val begun: LocalDate?, val data: BackupData)
+/**
+ * A backup that is due: of [data] on [day]. [begun] is the day of a write that did not finish, and
+ * [since] the first day whose files may be removed.
+ */
+private class Due(
+    val day: LocalDate,
+    val mark: String,
+    val begun: LocalDate?,
+    val since: LocalDate,
+    val data: BackupData,
+)
 
 private fun History.holdsSomething() = sharkWeeks.isNotEmpty() || logs.isNotEmpty()
