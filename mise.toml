@@ -95,3 +95,21 @@ run = [
   ''',
   "./gradlew :app:installDebug",
 ]
+
+[tasks.preview]
+description = "Build the preview app: the release build under its own ID, signed with the debug key"
+dir = "{{config_root}}/android"
+run = "./gradlew :app:assemblePreview"
+
+[tasks.install-preview]
+description = "Install the preview app on the device named by ANDROID_SERIAL"
+dir = "{{config_root}}/android"
+run = [
+  '''
+  if [ -z "${ANDROID_SERIAL:-}" ]; then
+    echo "install-preview: set ANDROID_SERIAL to one device from 'adb devices'." >&2
+    exit 1
+  fi
+  ''',
+  "./gradlew :app:installPreview",
+]

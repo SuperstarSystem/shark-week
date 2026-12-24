@@ -37,6 +37,28 @@ android {
       // hold up with no translation. Never in the release build: ManifestTest and the gate below.
       isPseudoLocalesEnabled = true
     }
+    // The app as it is released. It has no signing config, so its APK stays unsigned.
+    release {
+      isDebuggable = false
+      // Shrinks the code and the resources. The app's own rules are in src/main/keepRules.
+      optimization { enable = true }
+    }
+    // The release build in every setting, under an ID and a name of its own, so that it can be
+    // installed beside the real app and is never in its way. Signed with this machine's debug key.
+    create("preview") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".preview"
+      versionNameSuffix = "-preview"
+      signingConfig = signingConfigs.getByName("debug")
+      isProfileable = false
+    }
+  }
+
+  // The list of libraries that Google Play reads. The app is not on the Play Store, so neither the
+  // APK nor a bundle carries it.
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
   }
 
   // Writes the list of the shipped languages, the values folders, for Android's own per-app
@@ -163,7 +185,7 @@ abstract class MergedManifestArgument : CommandLineArgumentProvider {
       listOf("-DmergedManifest.${buildType.get()}=" + manifest.get().asFile.absolutePath)
 }
 
-// There is no release unit test task, so the debug one checks the debug and the release manifest.
+// Only the debug build has unit tests, so its task checks the manifest of every build type.
 androidComponents {
   onVariants { variant ->
     val variantName = variant.name
@@ -208,8 +230,43 @@ val requireDependencyList =
 
 tasks.named { it == "dependencyGuard" }.configureEach { dependsOn(requireDependencyList) }
 
-// The default "lint" reads the debug variant only, so a release-only resource would go unchecked.
-tasks.named { it == "check" }.configureEach { dependsOn("dependencyGuard", "lintRelease") }
+/** Fails when the preview build would ship other libraries than the release build. */
+abstract class SameClasspathCheck : DefaultTask() {
+  @get:Input abstract val release: SetProperty<String>
+
+  @get:Input abstract val preview: SetProperty<String>
+
+  @TaskAction
+  fun compare() {
+    val onlyRelease = release.get() - preview.get()
+    val onlyPreview = preview.get() - release.get()
+    check(onlyRelease.isEmpty() && onlyPreview.isEmpty()) {
+      "The preview and release builds ship different libraries. " +
+          "Only in release: $onlyRelease. Only in preview: $onlyPreview."
+    }
+  }
+}
+
+fun artifactNames(configuration: String) =
+    configurations
+        .named(configuration)
+        .flatMap { it.incoming.artifacts.resolvedArtifacts }
+        .map { artifacts -> artifacts.map { it.id.displayName }.toSet() }
+
+// The dependency list is kept for release only; this holds the preview to it.
+val previewShipsTheSame =
+    tasks.register<SameClasspathCheck>("previewShipsTheSame") {
+      release.set(artifactNames("releaseRuntimeClasspath"))
+      preview.set(artifactNames("previewRuntimeClasspath"))
+    }
+
+// The default "lint" reads the debug variant only, so a resource of another build would go
+// unchecked.
+tasks
+    .named { it == "check" }
+    .configureEach {
+      dependsOn("dependencyGuard", previewShipsTheSame, "lintRelease", "lintPreview")
+    }
 
 // Without this the unit tests of "check" take no pictures and compare nothing.
 tasks.named { it == "check" }.configureEach { dependsOn("verifyRoborazziDebug") }

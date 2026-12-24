@@ -28,11 +28,12 @@ The rest run in `./gradlew check`:
 | Gate | Runs | Fails when |
 |---|---|---|
 | detekt, both modules | `detekt` | Any finding in any source set. Rules: detekt's defaults, the Compose rules and `config/detekt/detekt.yml`, without the rules that need type information |
-| Android Lint, both modules | `lint`, and `lintRelease` in `:app` | Any warning or error, except the three below |
+| Android Lint, both modules | `lint`, and `lintRelease` and `lintPreview` in `:app` | Any warning or error, except the three below |
 | Unit tests, both modules | `test` | A failing test, including the architecture rules, the permissions and the wording guard |
 | Screenshots | `verifyRoborazziDebug` | A screenshot test draws a picture that differs from the committed one in any pixel, or there is no committed one |
 | Coverage | `koverVerify` | A module is under its floor |
 | Dependency list | `dependencyGuard` | The release classpath differs from `app/dependencies/releaseRuntimeClasspath.txt`, or that file is missing |
+| Preview's libraries | `previewShipsTheSame` | The preview's runtime classpath does not resolve to the same artifacts as the release one |
 | Unused dependencies | `buildHealth` | Any advice from the Dependency Analysis plugin |
 
 detekt's plain task skips the rules that need type information. `detektMain`, which runs them, is
@@ -181,7 +182,7 @@ which takes no picture.
 | Nothing is cut short with longer words, the largest font and a 360dp screen | `LongWordsTest` |
 | The screens mirror and the pictures in them do not | `RightToLeftTest`, the `rtl-` pictures |
 | The layout goes in the direction of the words, not of the phone | `WordsDirectionTest`, `DirectionActivityTest` |
-| The release build has no made-up language | `ManifestTest` |
+| The release and preview builds have no made-up language | `ManifestTest` |
 
 - The second language of the tests is `app/src/test/resources/other-language/strings.xml`, made-up
   words that stand in for Polish. It is no source set's resource folder, so it cannot ship.
@@ -211,9 +212,12 @@ Schema version 1 may be on a phone once a build is handed out. From then on:
 
 ## Permissions
 
-`ManifestTest` checks the merged manifests of the debug and the release build against one
-allow-list. Each entry has a comment saying which plan added it and why. An entry that neither
+`ManifestTest` checks the merged manifests of the debug, release and preview builds against one
+allow-list. Each entry has a comment saying which plan added it and why. An entry that no
 manifest asks for fails too.
+
+It also holds that the release and preview builds are neither debuggable nor profileable by the
+shell, that each build has its own application ID, and that only the preview has another name.
 
 `INTERNET` is there for the tips request and the list of models alone. `usesCleartextTraffic` is off, and the client refuses
 any address but `https://api.anthropic.com`.
@@ -466,5 +470,5 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   - **Measured**, release APK, unsigned: shrunk by R8 (tried in a scratch copy) 3,530,293 bytes before
     and 5,889,546 with the library and OkHttp. Unshrunk, as the app is built today, 29,246,958 before
     and 78,121,024 with them. 23 entries join the dependency list. The manifest is unchanged.
-  - **For a shrunk build**: one `-dontwarn` in `app/proguard-rules.pro`, found when the library was first
-    tried. Shrinking is not switched on, and nothing uses the file yet.
+  - **For a shrunk build**: one `-dontwarn` in `app/src/main/keepRules/anthropic-library.keep`, found
+    when the library was first tried. The release and preview builds are shrunk.
