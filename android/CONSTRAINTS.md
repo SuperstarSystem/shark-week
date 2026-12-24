@@ -91,7 +91,7 @@ light sets and the flow shades passes.
 
 1. `:core` uses nothing from `android.*` or `androidx.*`.
 2. `:core` reads no clock and does no I/O. The date and the data are passed in.
-3. A `ui` package never uses `data`, `keys`, `tips`, `remind` or `backup`.
+3. A `ui` package never uses `data`, `keys`, `tips`, `remind`, `backup` or `lock`.
 4. Only the `tips` package uses a network class. `android.net.http`, `android.webkit` and
    `DownloadManager` count as one.
 5. Only the `remind` package uses notification classes.
