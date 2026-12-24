@@ -14,6 +14,10 @@ class FlowColors(
     private val medium: FlowShade,
     private val heavy: FlowShade,
 ) {
+  /** Every shade there is, for telling a colour from all of them. */
+  val shades: List<FlowShade>
+    get() = listOf(spotting, light, medium, heavy)
+
   /** Null for [FlowLevel.NONE]: no flow has no shade, so draw it like anything unshaded. */
   operator fun get(level: FlowLevel): FlowShade? =
       when (level) {

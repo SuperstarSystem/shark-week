@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -46,6 +47,7 @@ import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.common.localNumber
 import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.ui.theme.sharkWeekColors
 import dev.alinanova.tidalwatch.words.flowLabel
 import dev.alinanova.tidalwatch.words.wordsLocale
 
@@ -155,9 +157,12 @@ private fun MonthGrid(state: HistoryState, onEvent: (HistoryEvent) -> Unit) {
 private fun DayCell(day: MonthDay, onClick: () -> Unit, modifier: Modifier = Modifier) {
   val colors = MaterialTheme.colorScheme
   val shade = day.flow?.let { LocalFlowColors.current[it] }
-  val fill = shade?.container ?: if (day.sharkWeek) colors.primary else colors.surface
-  val content = shade?.content ?: if (day.sharkWeek) colors.onPrimary else colors.onSurface
-  val edge = if (day.sharkWeek || day.guess) colors.primary else colors.outlineVariant
+  // A wallpaper's primary colour can be a red close to a flow shade: see sharkWeekColors.
+  val shark = remember(colors) { sharkWeekColors(colors) }
+  val fill = shade?.container ?: if (day.sharkWeek) shark.fill else colors.surface
+  val content = shade?.content ?: if (day.sharkWeek) shark.onFill else colors.onSurface
+  val edge =
+      if (day.sharkWeek) shark.fill else if (day.guess) colors.primary else colors.outlineVariant
   val description = readAloud(day)
   Box(
       modifier
