@@ -433,6 +433,16 @@ the words, its never-show list and a run of the checks, with no change to the co
   shipped shows English, laid out left to right.
 - **Dates, digits and the first day of the week** come from the phone's language and region. An app
   language with no region takes the phone's.
+- **The date picker's words (decided 24 Dec 2026).** Its title, OK and Cancel are the app's own
+  strings (`date_picker_title`, `button_ok`, `button_cancel`), not Android's or Material's, so they
+  are in the words' language with the rest of the sheet. The dates in it stay in the phone's locale,
+  as above. What Material draws inside the picker by itself (the text input mode and its errors, the
+  empty headline, descriptions read by a screen reader) still follows the phone's language. The
+  headline (the long date) stays Material's. In English at the largest font on a 360dp screen the
+  widest date ("Mar 28, 2024") fits with room to spare. In the accented made-up language it is cut
+  before the year, because that language's own month names carry padding words no real month has;
+  that is not a reason to change the headline. A phone language with a much longer date may clip it
+  at the largest font; that is accepted.
 - **Never-show words, per language.** A language with no list of its own fails the build. Each folder
   is read with its own list and with the English one.
 - **Proof without a translation.** The debug build has Android's two made-up languages: accented,

@@ -129,15 +129,24 @@ private fun DayPickerDialog(
             onClick = { picked?.let { onPick(pickerDate(it)) } },
             enabled = picked != null,
         ) {
-          Text(stringResource(android.R.string.ok))
+          Text(stringResource(R.string.button_ok))
         }
       },
       dismissButton = {
-        TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.button_cancel)) }
       },
   ) {
     // With a large font the picker is taller than the dialog.
-    DatePicker(state, Modifier.verticalScroll(rememberScrollState()))
+    DatePicker(
+        state,
+        Modifier.verticalScroll(rememberScrollState()),
+        title = {
+          Text(
+              stringResource(R.string.date_picker_title),
+              Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
+          )
+        },
+    )
   }
 }
 

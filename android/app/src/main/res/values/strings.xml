@@ -10,7 +10,7 @@
     <string name="tab_history">History</string>
     <!-- The bar at the bottom: the app's settings. One short word. Other sentences point to "Settings" by this name. -->
     <string name="tab_settings">Settings</string>
-    <!-- Button that closes a sheet or a question without doing anything. Short. -->
+    <!-- Button that closes a sheet, a question or the date picker without doing anything. Short. -->
     <string name="button_cancel">Cancel</string>
     <!-- Button that saves what is in a sheet. Short. -->
     <string name="button_save">Save</string>
@@ -115,6 +115,8 @@
     <string name="shark_fact">🦈 Shark fact: %1$s</string>
     <!-- Log screen: label of the field that chooses the day. -->
     <string name="log_day">Day</string>
+    <!-- The date picker, at the top of the dialog above the long date: tells what the calendar is for. Sentence case, short, no full stop. Its buttons are button_cancel and button_ok. -->
+    <string name="date_picker_title">Select date</string>
     <!-- Log screen: heading over the chips flow_none to flow_heavy. -->
     <string name="log_flow">Flow</string>
     <!-- Log screen: heading over the symptom chips. -->
@@ -253,7 +255,7 @@
     <string name="ask_load_saved_on">Saved on %1$s.</string>
     <!-- The button that answers "Load this backup?" with yes. -->
     <string name="button_load_it">Load it</string>
-    <!-- Closes a message that only needs to be read. On the number pad it is also a key, so it must stay very short. -->
+    <!-- Closes a message that only needs to be read. On the number pad it is also a key, so it must stay very short. It is also the date picker's button that takes the day. -->
     <string name="button_ok">OK</string>
     <!-- Title of the message when the chosen file cannot be loaded. -->
     <string name="backup_refused_title">That file did not work</string>
