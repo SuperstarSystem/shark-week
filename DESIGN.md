@@ -314,7 +314,7 @@ New, small additions:
 - **When it locks:** on opening, also after the process was ended, and after more than 1 minute away
   (or when the phone has restarted in between). Time in a screen the app opened itself counts.
 - **While locked** only the lock screen is there. Tips on opening, a tapped check-in and the answer of
-  a file screen wait for the unlock: tips are not asked for if the app is left first, and the picked
+  a file screen wait for the unlock: tips are not asked for if the app is left first (a stay under 700 ms, which Android does not report as leaving, does not count), and the picked
   file is kept in memory and dropped by "start over". A place to save to or a folder for automatic
   backups is also dropped if the app has locked since its file screen was opened, as it would be used
   without a question, whoever picked it; the empty file the phone made to save into stays. A backup

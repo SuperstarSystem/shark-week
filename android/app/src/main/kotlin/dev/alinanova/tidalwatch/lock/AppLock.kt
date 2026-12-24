@@ -10,6 +10,7 @@ import dev.alinanova.tidalwatch.core.lock.WindowSettings
 import dev.alinanova.tidalwatch.core.lock.locksAfter
 import dev.alinanova.tidalwatch.core.lock.windowSettings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -90,8 +91,11 @@ internal class AppLock(
   /** When the app left the screen; null while it is on it. */
   private var left: Moment? = null
 
-  /** How often the app has left the screen. */
-  private val departures = MutableStateFlow(0)
+  /** True while the app is off the screen: [left] as a flow. */
+  private val away = MutableStateFlow(false)
+
+  /** The request of [whenOpen] that is waiting. */
+  private var waiting: Job? = null
 
   /** How often "start over" has been confirmed on the lock screen. */
   val startedOver: Int
@@ -113,7 +117,7 @@ internal class AppLock(
 
   fun wentAway() {
     left = parts.clock()
-    departures.value++
+    away.value = true
     if (phases.value == Phase.LOCKED) pad.dropDigits() else card.dropDigits()
   }
 
@@ -121,18 +125,22 @@ internal class AppLock(
   fun cameBack(): Boolean {
     val since = left ?: return false
     left = null
-    return when (phases.value) {
-      Phase.UNKNOWN -> false
-      Phase.OPEN -> {
-        val locks = keeper.lockOn && locksAfter(since, parts.clock())
-        if (locks) lock(asking = null)
-        locks
-      }
-      Phase.LOCKED -> {
-        shownAgain()
-        false
-      }
-    }
+    val locks =
+        when (phases.value) {
+          Phase.UNKNOWN -> false
+          Phase.OPEN -> {
+            val locks = keeper.lockOn && locksAfter(since, parts.clock())
+            if (locks) lock(asking = null)
+            locks
+          }
+          Phase.LOCKED -> {
+            shownAgain()
+            false
+          }
+        }
+    // After the phase, so that what waits for the open app sees both at once.
+    away.value = false
+    return locks
   }
 
   fun onEvent(event: LockEvent) {
@@ -140,16 +148,17 @@ internal class AppLock(
   }
 
   /**
-   * Runs [block] once the app is open: at once if it is. Not at all if the app leaves the screen
-   * before that, or is not on it.
+   * Runs [block] once the app is open and on the screen: at once if it is. A later call takes the
+   * place of one still waiting. The app coming to the front again is such a call, but not when it
+   * was away for less than the 700 ms the process lifecycle waits before it says that the app is
+   * gone (`ProcessLifecycleOwner.TIMEOUT_MS`): then nothing calls again, so a request that waits
+   * through such a short stay is kept.
    */
   fun whenOpen(block: () -> Unit) {
-    scope.launch {
-      if (left != null) return@launch
-      val before = departures.value
-      combine(phases, departures) { phase, gone -> phase == Phase.OPEN || gone != before }
-          .first { it }
-      if (departures.value == before) block()
+    waiting?.cancel()
+    waiting = scope.launch {
+      combine(phases, away) { phase, gone -> phase == Phase.OPEN && !gone }.first { it }
+      block()
     }
   }
 

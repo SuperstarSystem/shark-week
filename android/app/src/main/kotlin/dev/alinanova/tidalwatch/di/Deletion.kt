@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.di
 
+import dev.alinanova.tidalwatch.lock.attempt
 import dev.alinanova.tidalwatch.ui.common.Writes
 import java.io.File
 import java.nio.file.Files
@@ -7,8 +8,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -55,6 +54,7 @@ internal class Deletion(
   }
 
   private suspend fun runSteps(): Boolean {
+    // Whatever a step fails with, the steps after it must still run.
     // A marker that cannot be written must not stop the delete.
     attempt { withContext(io) { marker().createNewFile() } }
     var all = true
@@ -66,15 +66,3 @@ internal class Deletion(
     return attempt { withContext(io) { Files.deleteIfExists(marker().toPath()) } } && all
   }
 }
-
-/** False when [step] failed. */
-// Whatever a step fails with, the steps after it must still run. There is no log to write it to.
-private suspend fun attempt(step: suspend () -> Unit): Boolean =
-    try {
-      step()
-      true
-    } catch (expected: Exception) {
-      // Not caught when it is the queue itself that is being stopped.
-      currentCoroutineContext().ensureActive()
-      false
-    }

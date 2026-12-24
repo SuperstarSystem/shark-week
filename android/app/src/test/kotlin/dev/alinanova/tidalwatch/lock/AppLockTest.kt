@@ -474,7 +474,7 @@ class AppLockTest {
   }
 
   @Test
-  fun `what waits for the open app runs after unlocking, and not once the app has left`() =
+  fun `what waits for the open app runs after unlocking, once for each time the app is opened`() =
       test { process ->
         val first = process()
         first.keep()
@@ -486,11 +486,47 @@ class AppLockTest {
         first.type(PIN)
         assertEquals(1, ran)
 
+        // A stay long enough for the process to be told that the app is gone: it is told again
+        // when the app is back, and that request is the one that counts.
         first.leaveFor(61 * SECOND)
-        first.lock.whenOpen { ran++ }
+        first.lock.whenOpen { ran += 10 }
         runCurrent()
         first.leaveFor(SECOND)
+        first.lock.whenOpen { ran += 100 }
         first.type(PIN)
+        assertEquals(101, ran)
+      }
+
+  @Test
+  fun `what waits for the open app is kept through a stay too short for the process to notice`() =
+      test { process ->
+        val first = process()
+        first.keep()
+        first.start()
+        var ran = 0
+        first.lock.whenOpen { ran++ }
+        runCurrent()
+        // Under 700 ms: ProcessLifecycleOwner says nothing, so nothing asks again.
+        first.leaveFor(300)
+        assertEquals(0, ran)
+        first.type(PIN)
+        assertEquals(1, ran)
+      }
+
+  @Test
+  fun `what waits for the open app does not run while the app is off the screen`() =
+      test { process ->
+        val first = process()
+        first.keep()
+        first.start()
+        first.type(PIN)
+        var ran = 0
+        first.lock.wentAway()
+        first.lock.whenOpen { ran++ }
+        runCurrent()
+        assertEquals(0, ran)
+        first.lock.cameBack()
+        runCurrent()
         assertEquals(1, ran)
       }
 
