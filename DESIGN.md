@@ -667,15 +667,22 @@ the words, its never-show list and a run of the checks, with no change to the co
   risks of a two-person project with a handful of phones: a release nobody asked for, a release of
   something that fails its checks, the key leaving GitHub, and a stranger's pull request reaching the
   key. The gate is the maintainer's merge.
-  - The branch `release` has a ruleset: a pull request is required (merge commits, no approvals), the
-    check `check` must pass, no force push, no deletion, nobody bypasses it. On a pull request into
-    `release`, `check` also runs `:app:checkReleaseVersion`, so a version that was not raised is red
-    before the merge.
+  - The branch `release` has a ruleset: a pull request is required (merge commits, no approvals), its
+    checks must pass, no force push, no deletion, nobody bypasses it. It is meant to require `check`
+    and `preview`, the two jobs of `android.yml`; `preview` is still to be added to it. On a pull
+    request into `release`, `check` also runs `:app:checkReleaseVersion`, so a version that was not
+    raised is red before the merge.
+  - **The checks and the builds are separate jobs (decided 24 Dec 2026, the maintainer):** `check` runs
+    `mise run check`, and `preview`, beside it, builds the debug app and the preview. In one job the
+    checks left Gradle's memory full, and the builds after them ran past the job's 30 minutes. Only
+    `check` saves Gradle's downloads for later runs.
   - The environment `release` holds the four signing secrets and allows deployments only from the
     branch `release`. No reviewers, and administrators cannot bypass it. A stranger's pull request into
     `release` can be opened but not merged (that needs write access), and its runs get no secrets.
-  - The workflow has two jobs. `build` has no secrets and no cache: it checks the version, runs
-    `mise run check` and builds the unsigned APK. `sign`, in the environment, runs none of the project's
+  - The release workflow has two jobs. `build` has no secrets and no cache: it checks the version and
+    builds the unsigned APK. It runs no checks (decided 24 Dec 2026, the maintainer): the pull
+    request's ran on the same code, as `release` only ever receives merges of branches cut from
+    `main`. `sign`, in the environment, runs none of the project's
     code: it signs, verifies, refuses any certificate but the release key's (the workflow holds its
     SHA-256), and creates the tag and the GitHub release in one step.
   - The release notes are the text of the pull request, which the maintainer edits into plain words for
