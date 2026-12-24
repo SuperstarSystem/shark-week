@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up second language for tests, loaded by OtherLanguage.kt and never shipped. It stands in
+     for Polish, which has more plural forms than English. A word is the English one after a "ż", so
+     that a test can tell which language it reads. The content rules hold here too. -->
+<resources>
+    <string name="symptom_cramps">żcramps</string>
+    <string name="symptom_bloating">żbloating</string>
+    <string name="symptom_back_pain">żback pain</string>
+    <string name="symptom_headache">żheadache</string>
+    <string name="symptom_chest_tenderness">żchest tenderness</string>
+    <string name="symptom_tiredness">żtiredness</string>
+    <string name="symptom_low_mood">żlow mood</string>
+    <string name="symptom_irritable">żirritable</string>
+    <string name="symptom_anxious">żanxious</string>
+    <string name="symptom_dysphoria">żdysphoria</string>
+    <string name="symptom_skin_breakouts">żskin breakouts</string>
+    <string name="symptom_cravings">żcravings</string>
+    <string name="symptom_nausea">żnausea</string>
+    <string name="symptom_trouble_sleeping">żtrouble sleeping</string>
+    <string name="gear_binder">żbinder</string>
+    <string name="gear_packer">żpacker</string>
+    <string name="gear_stp">żSTP</string>
+    <string name="gear_compression_top">żcompression top</string>
+    <string name="gear_tape">żtape</string>
+    <string name="gear_pads">żpads</string>
+    <string name="gear_absorbent_underwear">żabsorbent underwear</string>
+    <string name="gear_cup">żcup</string>
+    <string name="gear_tampons">żtampons</string>
+    <string name="flow_none">żnone</string>
+    <string name="flow_spotting">żspotting</string>
+    <string name="flow_light">żlight</string>
+    <string name="flow_medium">żmedium</string>
+    <string name="flow_heavy">żheavy</string>
+    <string name="theme_classic">żClassic</string>
+    <string name="theme_ocean">żOcean</string>
+    <string name="theme_purple">żPurple</string>
+    <string name="theme_kelp">żKelp</string>
+    <string name="theme_trans">żTrans pride</string>
+    <string name="theme_nonbinary">żNon-binary</string>
+    <string name="theme_agender">żAgender</string>
+    <string name="theme_wallpaper">żMatch my wallpaper</string>
+    <string name="check_ins_choice_off">żOff</string>
+    <string name="check_ins_choice_shark_week">żDuring shark week</string>
+    <string name="check_ins_choice_more">żDuring shark week + now and then</string>
+    <plurals name="history_length">
+        <item quantity="one">%1$d żjeden</item>
+        <item quantity="few">%1$d żkilka</item>
+        <item quantity="many">%1$d żwiele</item>
+        <item quantity="other">%1$d żinne</item>
+    </plurals>
+</resources>
