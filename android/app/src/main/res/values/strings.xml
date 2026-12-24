@@ -1,35 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The app's name, on the top bar, the lock screen, under the launcher icon and in Android's own prompts. A name: not translated. -->
     <string name="app_name" translatable="false">Tidal Watch</string>
+    <!-- The bar at the bottom: the name of the first screen. One short word: if any of the four names is too wide for its place, all four are left out and only the icons stay. -->
     <string name="tab_home">Home</string>
+    <!-- The bar at the bottom: the screen where a day is logged. A noun or a short verb, one short word. -->
     <string name="tab_log">Log</string>
+    <!-- The bar at the bottom: the calendar and past shark weeks. One short word. -->
     <string name="tab_history">History</string>
+    <!-- The bar at the bottom: the app's settings. One short word. Other sentences point to "Settings" by this name. -->
     <string name="tab_settings">Settings</string>
+    <!-- Button that closes a sheet or a question without doing anything. Short. -->
     <string name="button_cancel">Cancel</string>
+    <!-- Button that saves what is in a sheet. Short. -->
     <string name="button_save">Save</string>
+    <!-- Button that adds: your own symptom or thing next to a field, or an earlier shark week in its sheet. Short. -->
     <string name="button_add">Add</string>
+    <!-- Button in the sheet of a past shark week: removes it. Short. -->
     <string name="button_remove">Remove</string>
+    <!-- Button under "Did shark week start?": the answer is no, not yet. Short and relaxed. -->
     <string name="button_not_yet">Not yet</string>
+    <!-- Button under "Did shark week start?": the answer is yes. A button, so keep it short. -->
     <string name="button_yes_started">Yes, it started</string>
+    <!-- Label of the field for the first day of a shark week, in the sheet that adds or changes one. -->
     <string name="field_started">Started</string>
+    <!-- Label of the field for the last day, in the same sheet. It may be left empty. -->
     <string name="field_ended">Ended (leave empty if you don\'t know)</string>
+    <!-- Button beside that field: empties it. Short. -->
     <string name="field_clear">Clear</string>
+    <!-- Heading of the sheet after "Shark week started". -->
     <string name="ask_start_title">When did it start?</string>
+    <!-- Under "When did it start?". -->
     <string name="ask_start_intro">Today is fine, or pick an earlier day.</string>
+    <!-- Heading of the sheet after "Shark week ended". -->
     <string name="ask_end_title">When did it end?</string>
+    <!-- Under "When did it end?". -->
     <string name="ask_end_intro">The last day of shark week.</string>
+    <!-- Heading of the sheet that adds a past shark week. "One" is a shark week; the same words as the button "Add an earlier one". -->
     <string name="ask_add_title">Add an earlier one</string>
+    <!-- Under that heading. Relaxed: rough dates are welcome. -->
     <string name="ask_add_intro">Roughly is fine. Add as many as you remember, one at a time.</string>
+    <!-- Heading of the sheet that changes a past shark week. -->
     <string name="ask_edit_title">Edit this shark week</string>
+    <!-- Under "Edit this shark week". -->
     <string name="ask_edit_intro">Change the days, or remove it if it was a mistake.</string>
+    <!-- Heading of the question the app asks after flow was logged. The shark may move within the sentence. -->
     <string name="ask_started_title">Did shark week start? 🦈</string>
+    <!-- Under "Did shark week start?". %1$s is one of the flow words (flow_spotting to flow_heavy), as it stands, lower case: word the sentence so that it fits any of them unchanged. -->
     <string name="ask_started_intro">You logged %1$s. Want to count this as the start? You can change the day.</string>
     <!-- Home's headline during shark week. %1$s is which day it is, counted from 1: the number of
          this day, not a number of days, so there are no plural forms. -->
     <string name="status_active">Shark week day %1$s</string>
+    <!-- Home, under "Shark week day %1$s". %1$s is the date it started. -->
     <string name="status_active_sub">Started %1$s.</string>
+    <!-- Home's headline when the last logged shark week is long ago. -->
     <string name="status_long_ago">Not sure about the next one yet.</string>
+    <!-- Under "Not sure about the next one yet". Calm, no blame for not logging. -->
     <string name="status_long_ago_sub">It has been a while since the last logged shark week. Log when the next one starts and the app will adjust.</string>
+    <!-- Home's headline between shark weeks. %1$d is the number of days until the guessed start. "About": it stays a guess. -->
     <plurals name="status_ahead">
         <item quantity="one">About %1$d day until the next shark week</item>
         <item quantity="other">About %1$d days until the next shark week</item>
@@ -40,89 +68,160 @@
         <item quantity="one">(maybe %1$s–%2$s days). Only a guess from what you have logged.</item>
         <item quantity="other">(maybe %1$s–%2$s days). Only a guess from what you have logged.</item>
     </plurals>
+    <!-- Home's headline on the guessed day. "Might": it stays a guess. -->
     <string name="status_today">Shark week might start today</string>
+    <!-- Under "Shark week might start today". -->
     <string name="status_today_sub">Only a guess. Log it when it really starts.</string>
+    <!-- Home's headline after the guessed day has passed. Calm: nothing is wrong. -->
     <string name="status_late">A little later than the guess</string>
+    <!-- Under "A little later than the guess". -->
     <string name="status_late_sub">It could start any day. Only a guess from what you have logged.</string>
+    <!-- Home's headline when there is not enough logged for a guess. -->
     <string name="status_not_enough">Not enough info yet.</string>
+    <!-- Under "Not enough info yet" when one shark week is logged. -->
     <string name="status_need_more_sub">Log when the next shark week starts and the app will start to learn.</string>
+    <!-- Under "Not enough info yet" when none is logged. -->
     <string name="status_no_start_sub">Log when shark week starts and the app will learn.</string>
+    <!-- Home: a pattern in the logs before shark week. %1$s is a symptom word (symptom_cramps and the others) or the user's own word, lower case as it stands. %2$d is a number of days, and the form follows it. -->
     <plurals name="hint_before">
         <item quantity="one">You\'ve often logged %1$s %2$d day before. Just a pattern, not a promise.</item>
         <item quantity="other">You\'ve often logged %1$s %2$d days before. Just a pattern, not a promise.</item>
     </plurals>
+    <!-- Home: a pattern in the logs after shark week. %1$s is a symptom word or the user's own word, as it stands. -->
     <string name="hint_after">After shark week you\'ve often logged %1$s. Just a pattern, not a promise.</string>
+    <!-- Home, a card after flow was logged. %1$s is one of the flow words (flow_spotting to flow_heavy), lower case as it stands: word the sentence so that it fits any of them unchanged. -->
     <string name="start_card">You logged %1$s recently. Did shark week start?</string>
+    <!-- Button on that card: opens the question whether shark week started. Short. -->
     <string name="button_check">Check</string>
+    <!-- Button on Home. Two buttons share a row and wrap when long, so keep it short. -->
     <string name="button_started">Shark week started</string>
+    <!-- Button on Home, beside "Shark week started". Short. -->
     <string name="button_ended">Shark week ended</string>
+    <!-- Button on Home: opens today on the Log screen. Short. -->
     <string name="button_log_today">Log today</string>
+    <!-- The same button when today already has something logged. Short. -->
     <string name="button_log_today_edit">Log today (edit)</string>
+    <!-- Button on Home and History: adds a past shark week. Short. -->
     <string name="button_add_earlier">Add an earlier one</string>
-    <!-- Home, above everything else, when the stored logs were found to be damaged. They are kept
-         elsewhere on the phone and the app has started with none. Shown until "OK". -->
+    <!-- Home, above everything else, when the stored logs were found to be damaged. They are kept elsewhere on the phone and the app has started with none. Shown until "OK". "Load a backup" (button_load_backup) and "Settings" (tab_settings) must match those. -->
     <string name="logs_set_aside">Your logs could not be opened. They have been set aside, and you can load a backup in Settings.</string>
+    <!-- Heading of the quick log card on Home. -->
     <string name="quick_title">How\'s today?</string>
+    <!-- The same heading during shark week. The wave may move. -->
     <string name="quick_title_active">How\'s the water today? 🌊</string>
+    <!-- The last chip on the quick log card: opens the Log screen. Very short, a chip. Keeps the one ellipsis character. -->
     <string name="chip_more">More…</string>
+    <!-- Bottom of Home. %1$s is the fact of the day, a whole sentence from shark_facts. The shark may move. -->
     <string name="shark_fact">🦈 Shark fact: %1$s</string>
+    <!-- Log screen: label of the field that chooses the day. -->
     <string name="log_day">Day</string>
+    <!-- Log screen: heading over the chips flow_none to flow_heavy. -->
     <string name="log_flow">Flow</string>
+    <!-- Log screen: heading over the symptom chips. -->
     <string name="log_feels">How it feels</string>
+    <!-- Log screen: label of the field for a word of one's own. -->
     <string name="log_add_own">Add your own</string>
+    <!-- Example text inside that field while it is empty. A short, everyday example. -->
     <string name="log_add_hint">e.g. sore knees</string>
+    <!-- Log screen: label of the free text field. -->
     <string name="log_note">Note</string>
+    <!-- Text inside the note field while it is empty. -->
     <string name="log_note_hint">Anything you want to remember</string>
+    <!-- Bottom of the Log screen: nothing needs a save button. -->
     <string name="log_saved">Saved on this phone as you go.</string>
+    <!-- The arrow on the button for the month before. A symbol: not translated, it mirrors by itself right to left. -->
     <string name="history_previous_arrow" translatable="false">‹</string>
+    <!-- The arrow on the button for the month after. A symbol: not translated. -->
     <string name="history_next_arrow" translatable="false">›</string>
+    <!-- Read aloud for the button with the arrow to the month before. -->
     <string name="history_previous_month">Previous month</string>
+    <!-- Read aloud for the button with the arrow to the month after. -->
     <string name="history_next_month">Next month</string>
+    <!-- Under the calendar: what its marks mean. "Filled", "Red shades", "Dot" and "Dashed" describe what is drawn. The flow colours follow the theme's red shades. -->
     <string name="history_key">Filled = shark week. Red shades = flow you logged, darker is heavier. Dot = something logged. Dashed = the guess for the next start. Tap a day to edit it.</string>
+    <!-- Read aloud for a day of the calendar, in a list after the date: this day is in a shark week. Lower case. -->
     <string name="history_day_shark_week">shark week</string>
+    <!-- Read aloud for a day, in the same list: something is logged on it. Lower case. -->
     <string name="history_day_logged">something logged</string>
+    <!-- Read aloud for a day, in the same list. Lower case. It stays a guess. -->
     <string name="history_day_guess">the guess for the next start</string>
+    <!-- Read aloud for a day, in the same list. Lower case. -->
     <string name="history_day_today">today</string>
+    <!-- History: heading over the list of past shark weeks. -->
     <string name="history_past_title">Past shark weeks</string>
+    <!-- In place of that list while it is empty. No blame. -->
     <string name="history_nothing">Nothing logged yet.</string>
+    <!-- History, one line of the list. %1$s is the first day, %2$s the last, both dates. -->
     <string name="history_range">%1$s – %2$s</string>
+    <!-- Under a past shark week, in place of "%1$d days after the one before": it is the oldest. -->
     <string name="history_first">first one logged</string>
+    <!-- Beside it, when the last day was never logged. No blame. -->
     <string name="history_no_length">length not logged</string>
+    <!-- The arrow at the end of a row that opens something. A symbol: not translated. -->
     <string name="history_chevron" translatable="false">›</string>
+    <!-- History, under a past shark week: how long it lasted. %1$d is the number of days. -->
     <plurals name="history_length">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <!-- History, under a past shark week: days from the start of the one before to this start. %1$d is that number. -->
     <plurals name="history_after">
         <item quantity="one">%1$d day after the one before</item>
         <item quantity="other">%1$d days after the one before</item>
     </plurals>
+    <!-- Button under "Delete everything?": keeps everything. Short. -->
     <string name="button_keep">Keep it</string>
+    <!-- Button on Settings, "Your data", and in the question that follows it: deletes all. Says plainly what it does. -->
     <string name="button_delete_everything">Delete everything</string>
+    <!-- Settings: heading of the card with the colour themes. -->
     <string name="settings_theme_title">Colour theme</string>
+    <!-- Settings: heading of the card about the waves drawn behind the screens. -->
     <string name="settings_tide_title">Tide background</string>
+    <!-- The switch on that card. -->
     <string name="settings_tide_toggle">Gentle waves behind the screen</string>
+    <!-- Under the switch: how the waves move. -->
     <string name="settings_tide_about">They stay calm when shark week is far off and get taller and faster as it gets closer.</string>
+    <!-- Settings: heading of the card about the notice before a guessed shark week. The same words as the notification channel channel_heads_up. -->
     <string name="settings_heads_up_title">Heads-up</string>
+    <!-- Label of the field on that card: a number of days. -->
     <string name="settings_heads_up_days">Heads-up this many days before</string>
+    <!-- Settings: the switch for notifications of the heads-up. -->
     <string name="reminders_toggle">Phone reminders</string>
+    <!-- Under that switch. "Home screen" is this app's first screen, tab_home. -->
     <string name="reminders_about">The banner on the Home screen always works. Phone reminders are a bonus and may not always arrive, because the phone decides when apps can check in the background.</string>
+    <!-- Takes the place of that note after the switch is turned off. -->
     <string name="reminders_off">Phone reminders are off.</string>
+    <!-- The same place, when Android's permission was refused. "Home" is tab_home. -->
     <string name="reminders_not_allowed">Notifications were not allowed. The banner on Home still works.</string>
+    <!-- The same place, after the switch is turned on. -->
     <string name="reminders_on">Reminders are on. Your phone decides when to check, so they may not always arrive.</string>
+    <!-- Settings: heading over the three chips for check-in reminders. -->
     <string name="check_ins_label">Check-in reminders</string>
+    <!-- A chip under "Check-in reminders". Very short. -->
     <string name="check_ins_choice_off">Off</string>
+    <!-- A chip under "Check-in reminders". Short. -->
     <string name="check_ins_choice_shark_week">During shark week</string>
+    <!-- The third chip. Short: chips wrap, but a long one fills the row. check_ins_about quotes "Now and then" from it. -->
     <string name="check_ins_choice_more">During shark week + now and then</string>
+    <!-- Under the chips. 9 and 21 are hours of the day. "Now and then" is from the chip check_ins_choice_more and must match its words. Gentle, no pressure. -->
     <string name="check_ins_about">A gentle nudge to note how you feel, never more than once a day and only between 9 and 21. \"Now and then\" means about twice a week outside shark week, so patterns before and after can show up. Phone reminders may not always arrive.</string>
+    <!-- Takes the place of that note after "Off" is chosen. -->
     <string name="check_ins_off">Check-ins are off.</string>
+    <!-- The same place, when Android's permission was refused. -->
     <string name="check_ins_not_allowed">Notifications were not allowed, so check-ins are off.</string>
+    <!-- The same place, after check-ins are turned on. -->
     <string name="check_ins_on">Check-ins are on. Your phone decides when to check, so they may not always arrive.</string>
+    <!-- Settings: a row that opens Android's notification settings for the app. -->
     <string name="reminders_android_settings">Notification settings</string>
+    <!-- Settings: heading of the card with the chips gear_binder to gear_tampons. -->
     <string name="settings_gear_title">Things I wear or use</string>
+    <!-- Under that heading. -->
     <string name="settings_gear_about">Optional. Only used to make tips fit you.</string>
+    <!-- Label of the field for a thing of one's own on that card. -->
     <string name="settings_gear_add_hint">Add your own</string>
+    <!-- Settings: heading of the card about backups and deleting. -->
     <string name="settings_data_title">Your data</string>
+    <!-- Under "Your data". True of the app: nothing leaves the phone by itself. -->
     <string name="settings_data_about">Everything stays on this phone. Nothing is uploaded.</string>
     <!-- Settings, "Your data": the button that saves all logs and settings into a file. -->
     <string name="button_save_backup">Save a backup</string>
@@ -150,7 +249,7 @@
     <string name="ask_load_saved_on">Saved on %1$s.</string>
     <!-- The button that answers "Load this backup?" with yes. -->
     <string name="button_load_it">Load it</string>
-    <!-- Closes a message that only needs to be read. -->
+    <!-- Closes a message that only needs to be read. On the number pad it is also a key, so it must stay very short. -->
     <string name="button_ok">OK</string>
     <!-- Title of the message when the chosen file cannot be loaded. -->
     <string name="backup_refused_title">That file did not work</string>
@@ -220,37 +319,61 @@
     <string name="button_choose_folder">Choose folder</string>
     <!-- Button: stop automatic backups. The files already made stay. -->
     <string name="button_turn_off_backups">Turn off</string>
+    <!-- Bottom of Settings. %1$s is the version number. -->
     <string name="settings_version">App version %1$s</string>
+    <!-- Heading of the question after "Delete everything". -->
     <string name="ask_delete_title">Delete everything?</string>
+    <!-- Under it. "Your key" is the Anthropic API key. "Save a backup" points to the button button_save_backup. -->
     <string name="ask_delete_intro">All logs, settings and your key will be removed from this phone. This cannot be undone. Maybe save a backup first.</string>
+    <!-- The name of a notification category, in Android's settings for the app. Short. -->
     <string name="channel_heads_up">Heads-up</string>
+    <!-- The name of the other category, for check-in reminders. Short. -->
     <string name="channel_check_ins">Check-ins</string>
+    <!-- Heading of the Tips card on Home. -->
     <string name="tips_title">Tips</string>
+    <!-- A tick box on that card: the request then holds the user's own notes too. -->
     <string name="tips_include_notes">Include my notes</string>
+    <!-- Button on the Tips card: asks Claude. settings_tips_about quotes it, and so does tips_opening_failed. -->
     <string name="tips_get">Get tips</string>
+    <!-- The same button once tips are showing. Short. -->
     <string name="tips_more">More tips</string>
     <!-- Three dots as the web app writes them, not the one character Lint would have. -->
     <string name="tips_thinking" tools:ignore="TypographyEllipsis">Thinking...</string>
+    <!-- On the Tips card: Anthropic refused the key. "Settings" is tab_settings. -->
     <string name="tips_wrong_key">That key is not working. Check it in Settings.</string>
+    <!-- On the Tips card: Claude, the AI that writes the tips, has too much to do. "Claude" is a name. -->
     <string name="tips_busy">Claude is busy right now. Try again in a little while.</string>
+    <!-- On the Tips card: any other failure. -->
     <string name="tips_went_wrong">Something went wrong. Try again later.</string>
+    <!-- On the Tips card: Claude sent no tips. -->
     <string name="tips_none">Couldn\'t get tips this time.</string>
+    <!-- On the Tips card: no connection. -->
     <string name="tips_not_reached">Could not reach Claude. Check your connection and try again.</string>
+    <!-- On the Tips card: the request made when the app was opened failed. "Get tips" is tips_get and must match it. -->
     <string name="tips_opening_failed">Today\'s tips could not be fetched. You can tap Get tips to try again.</string>
     <!-- On the Tips card: the model picked in Settings is no longer offered for the key. -->
     <string name="tips_no_such_model">That model is no longer available. Pick another in Settings.</string>
+    <!-- On the Tips card: offline, so the daily request waits. -->
     <string name="tips_waiting">Today\'s tips will wait until you are online.</string>
+    <!-- Settings: heading of the card about tips. "Claude" is a name. -->
     <string name="settings_tips_title">Tips from Claude (optional)</string>
     <!-- On Settings, at the top of the "Tips from Claude" card: what tips are, what they cost and what is sent. Anthropic is the company that runs Claude. "Get tips" and "Get tips when I open the app" name a button and a switch and must match them. -->
     <string name="settings_tips_about">Off unless you enter a key. Each time you tap Get tips, a short summary of your recent logs is sent to Anthropic. It costs a few US cents per ask on the largest models and much less on the smallest. Nothing is sent automatically unless you turn on \"Get tips when I open the app\" below. Saving a key, or opening the list of models, asks Anthropic which models your key can use. Only the key is sent. Your key is stored only on this phone.</string>
+    <!-- Label of the field for the key. "Anthropic" is a name, "API key" its usual term. A long label goes above the field. -->
     <string name="settings_key_label">Anthropic API key</string>
+    <!-- Text inside that field while it is empty. Short. -->
     <string name="settings_key_hint">Paste key here</string>
+    <!-- Text inside that field once a key is saved. Short. -->
     <string name="settings_key_saved_hint">Key saved (hidden)</string>
+    <!-- Button: saves the key. Short. -->
     <string name="settings_key_save">Save key</string>
+    <!-- Button: forgets the key. Short. -->
     <string name="settings_key_remove">Remove key</string>
+    <!-- A switch on that card. settings_tips_about quotes it, without "(once a day)". -->
     <string name="settings_tips_on_open">Get tips when I open the app (once a day)</string>
     <!-- On Settings, under the switch "Get tips when I open the app": what switching it on sends and costs. -->
     <string name="settings_tips_on_open_about">This sends a short summary to Anthropic once a day, the first time you open the app. About the cost of one ask a day. Today\'s tips are kept on this phone so opening the app again does not ask again.</string>
+    <!-- Label of the list of Claude models to choose from. "Model" in the AI sense. -->
     <string name="settings_model">Model</string>
     <!-- In the list of models on Settings: the model picked before is not in the list any more. %1$s is that model's name or id. Model names are Anthropic's and are not translated. -->
     <string name="settings_model_unlisted">%1$s (no longer listed)</string>
@@ -299,9 +422,9 @@
     <string name="button_cannot_unlock">Can\'t unlock?</string>
     <!-- After "Forgot PIN?". Followed by the sentences of lock_way_back: see lock_explanation. -->
     <string name="lock_forgot_explain">A PIN cannot be recovered, not even by the app.</string>
-    <!-- After "Forgot PIN?" and after "Can't unlock?", following their first sentence. -->
+    <!-- After "Forgot PIN?" and after "Can't unlock?", following their first sentence. "Load a backup" is button_load_backup. -->
     <string name="lock_way_back">The only way back in is to delete everything on this phone and start over. After that you can load a backup, if you saved one.</string>
-    <!-- After "Forgot PIN?", added when fingerprint or face is on too. -->
+    <!-- After "Forgot PIN?", added when fingerprint or face is on too. "Settings" is tab_settings. -->
     <string name="lock_forgot_biometric">You can also open the app with your fingerprint or face and set a new PIN in Settings.</string>
     <!-- After "Can't unlock?". Followed by the sentences of lock_way_back. -->
     <string name="lock_cannot_unlock">The app cannot unlock for you without your fingerprint, your face or your phone\'s screen lock.</string>
@@ -351,7 +474,7 @@
     </plurals>
     <!-- Heading of the sheet where the new PIN is typed a second time. -->
     <string name="app_lock_again_title">Type it again</string>
-    <!-- Under "Type it again". -->
+    <!-- Under "Type it again". "OK" is button_ok. -->
     <string name="app_lock_again_intro">The same digits once more, then tap OK.</string>
     <!-- The second entry of a new PIN was not the same as the first. -->
     <string name="lock_new_pins_differ">Those two did not match. Start again.</string>
