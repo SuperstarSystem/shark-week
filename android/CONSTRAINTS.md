@@ -248,6 +248,21 @@ Seen with the finished app on the same two emulators, with the system log watche
   `ReminderWorker` lets nothing be thrown. `setMinimumLoggingLevel` does not stop it in 2.12.0: the
   first logger stays, and a scheduler logs before the setting is read.
 
+## The phone's own backup
+
+Tried with the finished app on 23 December 2026, on the emulators for Android 16 (API 36) and 17
+(API 37), with Android's local transport and made-up logs.
+
+- **How:** `bmgr enable true`; note the current one in `bmgr list transports`;
+  `bmgr transport com.android.localtransport/.LocalTransport`;
+  `settings put secure backup_local_transport_parameters 'is_encrypted=true'`;
+  `bmgr backupnow <package>`; uninstall and install again, which restores. Put the transport and the
+  setting back afterwards.
+- **With encryption** the logs and the settings came back, the key did not, and the first opening
+  went well.
+- **Without it** Android refused the backup ("Transport rejected package because it wasn't able to
+  process it at the time") and nothing came back after installing again.
+
 ## The tips request
 
 One POST for one tap, over `HttpsURLConnection`. These are all the headers it sends, as a server on the
