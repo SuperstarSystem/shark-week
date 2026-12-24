@@ -305,11 +305,39 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
 
 ### Wording guard
 
-Text shown to the user lives in the resource file and in `core`'s built-in lists. A test reads all
-of it, and also the strings written into the code, the manifest labels and every screen a
+Text shown to the user lives in the resource files. A test reads all of them, and also `core`'s
+built-in lists, the strings written into the code, the manifest labels and every screen a
 screenshot test draws, and fails the build if any word from the never-show list appears. The tips
 instructions name words from that list in order to forbid them; a test checks the two against each
-other.
+other. Each language has a list of its own: see "Languages".
+
+### Languages (decided 23 Dec 2026)
+
+English is the only language shipped. The app is ready for more: a new one is a translated copy of
+the words, its never-show list and a run of the checks, with no change to the code.
+`android/TRANSLATING.md` has the steps and the rules a translator must keep.
+
+- **Keys and labels.** The built-in symptoms, gear and flow words are stored in English, whatever the
+  language: in the database, in backups and in the summary sent for tips. They are keys. The screens
+  show a label for each, from the resources. So a backup loads on a phone in another language, and
+  the patterns keep counting the same thing. The user's own words are kept and shown as typed. A typed
+  word that is a built-in's label in the language of the moment, in any letter case, is that built-in.
+- **Shark facts and reminder messages** are lists in the resources, chosen by place. A reminder is
+  read in the language of the moment it is shown. The names of the two kinds of notification follow
+  a change of language at the next start of the app.
+- **What stays English:** the app's name, the instructions to Claude and the summary (section 8), and
+  the keys.
+- **Which language:** the app follows the phone, or the choice made for it in Android's own per-app
+  setting. There is no chooser in the app.
+- **Plurals** go by the language the words are in, not the phone's: a phone in a language that is not
+  shipped shows English, and must not say "1 days". Each folder of words names its language.
+- **Dates, digits and the first day of the week** come from the phone's language and region. An app
+  language with no region takes the phone's.
+- **Never-show words, per language.** A language with no list of its own fails the build. Each folder
+  is read with its own list and with the English one.
+- **Proof without a translation.** The debug build has Android's two made-up languages: accented,
+  lengthened English and right to left English. The screens are pictured in both. The release build
+  has neither.
 
 ## 7. Reminders
 
