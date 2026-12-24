@@ -296,6 +296,10 @@ of the web app's look. The layout and wording stay; the styling becomes Android'
 - The heads-up banner keeps one message for the whole day, chosen from the date. The web app picks a
   new one each time the screen is drawn.
 - Touch targets stay large (at least 48dp), matching the web app's big buttons.
+- In a right to left language the screens mirror. Pictures do not: the tide, the fin and its swim,
+  the flag stripe and the theme cards' preview colours. The app's number pad keeps 1, 2, 3 from left
+  to right, as Android's own lock screen does.
+- Words longer than the English wrap rather than being cut short, also the hint in an empty field.
 
 ### Wording guard
 
