@@ -1,12 +1,14 @@
 package dev.alinanova.tidalwatch.core.model
 
+import java.util.regex.Pattern
+
 // Android cannot read back a database row of about 2 MB, so a note has a longest length.
 
 /** The longest note the app keeps, counted as [String.length] counts: in UTF-16 units. */
 const val MAX_NOTE_LENGTH: Int = 10_000
 
 /** What a reader sees as one character, such as a flag or a family emoji. */
-private val CHARACTER = Regex("\\X")
+private val CHARACTER = Pattern.compile("\\X")
 
 /**
  * The last place, at [at] or before it, where [text] may be cut without cutting into a character. A
@@ -15,8 +17,19 @@ private val CHARACTER = Regex("\\X")
  */
 fun cutPoint(text: CharSequence, at: Int): Int {
   if (at >= text.length) return text.length
-  val whole = CHARACTER.findAll(text).map { it.range.last + 1 }.takeWhile { it <= at }.lastOrNull()
-  return whole ?: if (at > 0 && text[at - 1].isHighSurrogate()) at - 1 else at
+  if (at <= 0) return 0
+  // Whether a character ends somewhere hangs on what is before and on the one code point after, so
+  // what follows [at] by more need not be read. And one matcher: on Android each new one copies its
+  // whole text.
+  val window = text.subSequence(0, minOf(text.length, at + 2)).toString()
+  val characters = CHARACTER.matcher(window)
+  var whole = 0
+  while (characters.find() && characters.end() <= at) whole = characters.end()
+  return when {
+    whole > 0 -> whole
+    window[at - 1].isHighSurrogate() -> at - 1
+    else -> at
+  }
 }
 
 /** [note] as it is kept: no longer than [MAX_NOTE_LENGTH], its end cut off if need be. */
