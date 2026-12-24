@@ -2,7 +2,9 @@
 
 A small, calm tracker for "shark week". This repository holds the working web app at the top
 level (`index.html`, `sw.js`; GitHub Pages serves it from `main`) and the native Android
-app being built under `android/`. The repository is still named `shark-week`.
+app being built under `android/`. The repository is `SuperstarSystem/tidalwatch` (renamed from `shark-week` on 24 Dec 2026; older
+documents may still use the old name, and the web app now lives at
+`https://superstarsystem.github.io/tidalwatch/`).
 
 Read before any work:
 
