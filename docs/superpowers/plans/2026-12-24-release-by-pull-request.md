@@ -56,7 +56,7 @@ that is accepted.
 | Below 1.0 | A version whose major number is 0 is published as a GitHub pre-release titled "Tidal Watch 0.1.0 (alpha)"; from 1.0.0 on, a normal release. No `-alpha` in the version name or the tag | ALI-6936 |
 | Release notes | The pull request's text, copied into the GitHub release, followed by the line on how to install. Passed to `gh` as a file, never through `${{ }}` in a command | The maintainer reads what users will read; text must not be able to run anything |
 | Asking for a release | `mise run release-pr 0.1.0` (a script under `android/tools/release/`, tested with `git` and `gh` faked, run by `mise run check`): fetches; stops if the version on `origin/main` is not the one asked for (the bump is a commit on `main`, pushed by swarmd like any other) or not above the last tag's; creates `release-candidate/0.1.0` at `origin/main` through GitHub's API; opens the pull request into `release` with the plans merged since the last release as its text; prints the address | One command |
-| The first time | Whoever holds the admin login creates `release` from the last commit that has no `android/` folder (name it in the guide), sets the ruleset, then changes the environment's rule from tags to the branch and removes its reviewers, in that order. Not an empty branch (GitHub opens no pull request between unrelated histories) and not today's `main` (creating the branch would start a run). `android/INSTALLING.md` has the steps and the `gh api` lines that read each setting back | Order matters only this once |
+| The first time: already done | The settings were made on 24 Dec 2026 with the admin login, on the maintainer's say-so, and read back: the branch `release` at `936deeb` (the last commit with no `android/` folder; not an empty branch, since GitHub opens no pull request between unrelated histories, and not `main`, since creating the branch would have started a run); ruleset 30422127 "release branch" on `refs/heads/release`, active, no bypass, with pull request required (no approvals, merge commits only), the check `check` from GitHub Actions, no forced push, no deletion; the environment `release` allowing only the branch `release`, with no reviewers and no bypass for administrators; the four secrets. In the ruleset `require_extra_approval_for_unattributed_changes` is **false** on purpose: GitHub sets it to true by itself on a new pull request rule, it demands an approval when a pull request holds commits it cannot tie to an account, and with one maintainer that pull request could never merge. `android/INSTALLING.md` describes these as what is set (not as steps to do), gives the `gh api` lines that read each one back, and says how to set them again if the repository were ever made anew | So the guide tells the truth, and the next person does not trip over the flag |
 | What sessions may do | `CLAUDE.md` changes when this merges (the planner does it): when the maintainer asks for a release, a session may raise the version on `main` and run `mise run release-pr`, which creates the candidate branch. A session never merges that pull request, never pushes to `release` or pushes a tag, and never reads or sets the environment's secrets | Agents prepare, the maintainer releases |
 
 ## Names other plans rely on
@@ -81,12 +81,10 @@ that is accepted.
 
 - **Do not create any branch on GitHub, change any setting there, open a pull request
   into `release`, or push a tag.** This plan changes files. The settings are the maintainer's,
-  applied after the merge from `android/INSTALLING.md`; say in `DONE` exactly what is
-  still to be set, in order.
-- **Order matters on GitHub**: the workflow that triggers on `release` must be on `main`
-  before the branch exists; the branch must be protected before the environment's rule is
-  changed from tags to the branch; the reviewers are removed last. Write the steps in that
-  order.
+  applied after the merge from `android/INSTALLING.md`; they are already made (see "The first time"). Read them back with `gh api`
+  and say in `DONE` if anything differs from what this plan describes.
+- **Until this plan merges, nothing can release**: the workflow on `main` still starts
+  from a tag, and a tag run can no longer reach the environment. That is expected.
 - **A workflow run on `release` uses the workflow file as it is on `release`**, which is
   the merged pull request's. So a change to the release workflow is itself reviewed in the
   pull request that first uses it: say that in the guide, as the thing to look at first.
@@ -137,5 +135,5 @@ was added. Close ALI-6936.
 
 - Run the `swarm:converge` agent, the merge review in `CLAUDE.md`, and a security review
   of the workflow and of `release-pr` (what can reach the key, and by which path).
-- `DONE` message: the settings still to make on GitHub, in order; what differs from the
+- `DONE` message: whether the settings on GitHub are as described; what differs from the
   plan; "check by hand": the first pull request into `release` and the run it starts.
