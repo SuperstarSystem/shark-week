@@ -44,6 +44,7 @@ import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.words.flowLabel
 
 private const val WEEK_DAYS = 7
 private const val DOT_ALPHA = 0.8f
@@ -223,7 +224,7 @@ private fun readAloud(day: MonthDay): String {
       listOfNotNull(
           fullDate(day.date, LocalConfiguration.current.locales[0]),
           if (day.sharkWeek) stringResource(R.string.history_day_shark_week) else null,
-          day.flow?.key,
+          day.flow?.let { flowLabel(it) },
           if (day.logged) stringResource(R.string.history_day_logged) else null,
           if (day.guess) stringResource(R.string.history_day_guess) else null,
           if (day.today) stringResource(R.string.history_day_today) else null,
@@ -252,7 +253,7 @@ private fun MonthLegend() {
         ) {
           // Colour only: nothing for a screen reader, which reads the word.
           Box(Modifier.size(14.dp).background(shade.container, RoundedCornerShape(4.dp)))
-          Text(level.key, color = muted, style = style)
+          Text(flowLabel(level), color = muted, style = style)
         }
       }
     }

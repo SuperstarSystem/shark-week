@@ -17,6 +17,7 @@ import dev.alinanova.tidalwatch.ui.common.SlowLogs
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.log.LogEvent
+import dev.alinanova.tidalwatch.ui.log.LogSettings
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
 import dev.alinanova.tidalwatch.ui.settings.SettingsEvent
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
@@ -257,7 +258,14 @@ class DeletionTest {
 
   private fun TestScope.logModel(logs: LogRepository, writes: Writes): LogViewModel {
     val model = made {
-      LogViewModel(logs, settings, flowOf(TODAY), writes, Splashes(), SavedStateHandle())
+      LogViewModel(
+          logs,
+          LogSettings(settings) { null },
+          flowOf(TODAY),
+          writes,
+          Splashes(),
+          SavedStateHandle(),
+      )
     }
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
     return model
@@ -297,7 +305,7 @@ class DeletionTest {
     writes.write { logs.updateDay(TODAY) { null } }
     val deletion = deletionOf(writes, logs)
     val model = made {
-      SettingsViewModel(settings, writes, deletion::run, "1", SavedStateHandle())
+      SettingsViewModel(settings, writes, deletion::run, "1", SavedStateHandle()) { null }
     }
     model.onEvent(SettingsEvent.DeleteTapped)
     model.onEvent(SettingsEvent.DeleteConfirmed)
@@ -313,7 +321,7 @@ class DeletionTest {
   fun `a change on Settings made just before does not outlast the delete`() = runTest {
     val writes = writes()
     val model = made {
-      SettingsViewModel(SlowSettings(settings), writes, { true }, "1", SavedStateHandle())
+      SettingsViewModel(SlowSettings(settings), writes, { true }, "1", SavedStateHandle()) { null }
     }
 
     model.onEvent(SettingsEvent.GearAdded("heat pad"))

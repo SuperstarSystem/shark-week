@@ -19,6 +19,7 @@ import dev.alinanova.tidalwatch.core.lists.Message
 import dev.alinanova.tidalwatch.ui.common.englishPluralResource
 import dev.alinanova.tidalwatch.ui.common.niceDate
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.words.symptomLabel
 
 /** The status, its hints and the banner. A screen reader takes the card as one. */
 @Composable
@@ -36,9 +37,16 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
       )
       Sub(sub)
       state.hintBefore?.let {
-        Sub(englishPluralResource(R.plurals.hint_before, it.offset, it.name, it.offset))
+        Sub(
+            englishPluralResource(
+                R.plurals.hint_before,
+                it.offset,
+                symptomLabel(it.name),
+                it.offset,
+            )
+        )
       }
-      state.hintAfter?.let { Sub(stringResource(R.string.hint_after, it)) }
+      state.hintAfter?.let { Sub(stringResource(R.string.hint_after, symptomLabel(it))) }
       state.headsUp?.let { Banner(it, Modifier.padding(top = 6.dp)) }
     }
   }

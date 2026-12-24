@@ -27,7 +27,7 @@ process.env.TZ = 'UTC'; // before any date is made
 const OUT_DIR = 'android/core/src/test/resources/golden';
 // Files that the tests of :app read too.
 const SHARED_DIR = 'android/core/src/testFixtures/resources/golden';
-const SHARED = ['backup-v1.json', 'request.json'];
+const SHARED = ['backup-v1.json', 'lists.json', 'request.json'];
 const ROWS = ['histories', 'cases', 'answers']; // written one to a line, and compared one by one
 const SEED = 6705;
 const HISTORY_COUNT = 320; // the plan asks for at least 300

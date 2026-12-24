@@ -26,6 +26,7 @@ import dev.alinanova.tidalwatch.ui.common.FlowChips
 import dev.alinanova.tidalwatch.ui.common.StartedSheet
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.words.symptomLabel
 
 /** The web app's `renderLog`. It draws no background, so that the tide shows behind it. */
 @Composable
@@ -87,7 +88,7 @@ private fun Feelings(state: LogState, onEvent: (LogEvent) -> Unit) {
     ChipRow {
       for (name in state.symptoms) {
         SymptomChip(
-            name,
+            symptomLabel(name),
             name in state.selected,
             { onEvent(LogEvent.SymptomTapped(state.day, name)) },
         )

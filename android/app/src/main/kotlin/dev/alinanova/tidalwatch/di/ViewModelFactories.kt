@@ -13,6 +13,7 @@ import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
 import dev.alinanova.tidalwatch.ui.home.SetAsideNotice
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
+import dev.alinanova.tidalwatch.ui.log.LogSettings
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
 import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
 import dev.alinanova.tidalwatch.ui.settings.FolderActions
@@ -22,6 +23,8 @@ import dev.alinanova.tidalwatch.ui.settings.RemindersViewModel
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
 import dev.alinanova.tidalwatch.ui.settings.TipsSettingsViewModel
 import dev.alinanova.tidalwatch.ui.shell.ShellViewModel
+import dev.alinanova.tidalwatch.words.builtInGear
+import dev.alinanova.tidalwatch.words.builtInSymptom
 import java.time.LocalDate
 
 /** Makes the shell's view model. [showLogDay] tells the Log screen which day to show. */
@@ -43,7 +46,8 @@ fun AppContainer.homeFactory(): ViewModelProvider.Factory = viewModelFactory {
 /** Makes Log's view model. */
 fun AppContainer.logFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
-    LogViewModel(logs, settings, today, writes, splashes, createSavedStateHandle())
+    val words = LogSettings(settings) { builtInSymptom(app, it) }
+    LogViewModel(logs, words, today, writes, splashes, createSavedStateHandle())
   }
 }
 
@@ -61,6 +65,7 @@ fun AppContainer.settingsFactory(): ViewModelProvider.Factory = viewModelFactory
         ::deleteEverything,
         versionName,
         createSavedStateHandle(),
+        { builtInGear(app, it) },
     )
   }
 }

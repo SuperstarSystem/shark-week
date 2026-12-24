@@ -31,6 +31,8 @@ import dev.alinanova.tidalwatch.ui.common.PlainChip
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
+import dev.alinanova.tidalwatch.words.flowLabel
+import dev.alinanova.tidalwatch.words.symptomLabel
 
 /**
  * The web app's `renderHome`. It draws no background, so that the tide shows behind it. [tips] is
@@ -77,7 +79,7 @@ fun HomeScreen(
 private fun StartCardView(card: StartCard, onEvent: (HomeEvent) -> Unit) {
   TidalCard(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Text(stringResource(R.string.start_card, card.flow.key))
+      Text(stringResource(R.string.start_card, flowLabel(card.flow)))
       Button(
           { onEvent(HomeEvent.CheckTapped(card.day)) },
           Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
@@ -135,7 +137,7 @@ private fun QuickCardView(state: HomeState, onEvent: (HomeEvent) -> Unit) {
       ChipRow {
         for (name in quick.symptoms) {
           SymptomChip(
-              name,
+              symptomLabel(name),
               name in quick.selected,
               { onEvent(HomeEvent.SymptomTapped(state.today, name)) },
           )

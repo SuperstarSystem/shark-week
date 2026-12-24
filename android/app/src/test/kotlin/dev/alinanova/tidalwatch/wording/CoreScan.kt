@@ -48,12 +48,12 @@ fun listTexts(name: String, items: List<Any>): List<GuardedText> {
   }
 }
 
-/** The words :core's enums hold that can be shown: flow words, labels and keys. */
+/** The words :core's enums hold: their keys. The words shown for them are resources. */
 private fun enumTexts(): List<GuardedText> =
     listOf(
             FlowLevel.entries.map { "FlowLevel.$it" to it.key },
-            ThemeName.entries.map { "ThemeName.$it" to it.label },
-            CheckinMode.entries.map { "CheckinMode.$it" to it.label },
+            ThemeName.entries.map { "ThemeName.$it" to it.key },
+            CheckinMode.entries.map { "CheckinMode.$it" to it.key },
         )
         .flatten()
         .map { (name, text) -> GuardedText(":core $name", text) }

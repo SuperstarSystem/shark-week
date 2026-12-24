@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.offset
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.ui.theme.FlowShade
 import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
+import dev.alinanova.tidalwatch.words.flowLabel
 
 /** The web app's chips are pills at least this tall. */
 private val CHIP_HEIGHT = 48.dp
@@ -46,7 +47,7 @@ fun FlowChips(selected: FlowLevel?, onTap: (FlowLevel) -> Unit, modifier: Modifi
   val shades = LocalFlowColors.current
   ChipRow(modifier) {
     for (level in FlowLevel.entries) {
-      SelectChip(level.key, level == selected, { onTap(level) }, shade = shades[level])
+      SelectChip(flowLabel(level), level == selected, { onTap(level) }, shade = shades[level])
     }
   }
 }

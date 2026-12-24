@@ -19,7 +19,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Compares the lists, keys and default settings with the web app's own. The file is written by
- * android/tools/golden/generate.mjs.
+ * android/tools/golden/generate.mjs. The words shown are :app's resources, and :app's tests compare
+ * those with the same file.
  */
 class ListsGoldenTest {
   private val golden: JsonObject =
@@ -73,16 +74,16 @@ class ListsGoldenTest {
   }
 
   @Test
-  fun themesMatchTheWebApp() {
+  fun themeKeysMatchTheWebApp() {
     // Only this app can match the wallpaper.
     val shared = ThemeName.entries - ThemeName.WALLPAPER
 
-    assertEquals(keysAndLabels("themes"), shared.map { it.key to it.label })
+    assertEquals(keys("themes"), shared.map { it.key })
   }
 
   @Test
-  fun checkinModesMatchTheWebApp() {
-    assertEquals(keysAndLabels("checkins"), CheckinMode.entries.map { it.key to it.label })
+  fun checkinKeysMatchTheWebApp() {
+    assertEquals(keys("checkins"), CheckinMode.entries.map { it.key })
   }
 
   @Test
@@ -133,12 +134,8 @@ class ListsGoldenTest {
         Message(message.getValue("title").string(), message.getValue("body").string())
       }
 
-  private fun keysAndLabels(name: String): List<Pair<String, String>> =
-      golden.getValue(name).jsonArray.map { item ->
-        val choice = item.jsonObject
-        assertEquals(setOf("key", "label"), choice.keys)
-        choice.getValue("key").string() to choice.getValue("label").string()
-      }
+  private fun keys(name: String): List<String> =
+      golden.getValue(name).jsonArray.map { it.jsonObject.getValue("key").string() }
 
   private fun JsonElement.string(): String {
     val primitive = jsonPrimitive

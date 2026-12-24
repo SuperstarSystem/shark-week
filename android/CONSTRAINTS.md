@@ -121,7 +121,7 @@ No never-show word (`HANDOFF.md` section 2) may reach anything the app can show.
 - every string literal in the Kotlin of those source sets, except the `TIPS_SYSTEM` declaration,
   which names words in order to forbid them. It must say "shark week" and hold exactly the words in
   `NEVER_SHOW_IN_TIPS_SYSTEM`;
-- `:core`'s built-in lists, the labels and keys of its enums, and what `buildSummary` writes;
+- `:core`'s built-in lists, the keys of its enums, and what `buildSummary` writes;
 - every node of every screen that a screenshot test draws.
 
 There is no allow-list and no per-string escape. A failure names the word and the place.

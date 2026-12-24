@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.words.flowLabel
 import java.time.LocalDate
 
 /**
@@ -43,7 +44,7 @@ fun StartedSheetContent(
 ) {
   QuestionContent(
       stringResource(R.string.ask_started_title),
-      stringResource(R.string.ask_started_intro, question.flow.key),
+      stringResource(R.string.ask_started_intro, flowLabel(question.flow)),
       buttons = {
         TidalOutlinedButton({ onAnswer(null) }) { Text(stringResource(R.string.button_not_yet)) }
         Button({ onAnswer(day) }) { Text(stringResource(R.string.button_yes_started)) }

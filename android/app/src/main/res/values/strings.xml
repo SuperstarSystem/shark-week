@@ -342,4 +342,78 @@
     <string name="app_lock_again_intro">The same digits once more, then tap OK.</string>
     <!-- The second entry of a new PIN was not the same as the first. -->
     <string name="lock_new_pins_differ">Those two did not match. Start again.</string>
+
+    <!-- The built-in words. What is stored and backed up is the English key, never these. -->
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_cramps">cramps</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_bloating">bloating</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_back_pain">back pain</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_headache">headache</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_chest_tenderness">chest tenderness</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_tiredness">tiredness</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_low_mood">low mood</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_irritable">irritable</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_anxious">anxious</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_dysphoria">dysphoria</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_skin_breakouts">skin breakouts</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_cravings">cravings</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_nausea">nausea</string>
+    <!-- Symptom chip on Home and Log, and the word in Home's "You've often logged …" hints. Lower case, plain and kind. -->
+    <string name="symptom_trouble_sleeping">trouble sleeping</string>
+    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <string name="gear_binder">binder</string>
+    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <string name="gear_packer">packer</string>
+    <!-- Chip on Settings, "Things I wear or use": a stand-to-pee device. Keep the usual short name. -->
+    <string name="gear_stp">STP</string>
+    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <string name="gear_compression_top">compression top</string>
+    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <string name="gear_tape">tape</string>
+    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <string name="gear_pads">pads</string>
+    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <string name="gear_absorbent_underwear">absorbent underwear</string>
+    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <string name="gear_cup">cup</string>
+    <!-- Chip on Settings, "Things I wear or use". Lower case, the everyday word. -->
+    <string name="gear_tampons">tampons</string>
+    <!-- How heavy a day was: a chip on Home and Log, the calendar's legend, read aloud for a day, and the word in "You logged %1$s recently". Lower case. -->
+    <string name="flow_none">none</string>
+    <!-- How heavy a day was: a chip on Home and Log, the calendar's legend, read aloud for a day, and the word in "You logged %1$s recently". Lower case. -->
+    <string name="flow_spotting">spotting</string>
+    <!-- How heavy a day was: a chip on Home and Log, the calendar's legend, read aloud for a day, and the word in "You logged %1$s recently". Lower case. -->
+    <string name="flow_light">light</string>
+    <!-- How heavy a day was: a chip on Home and Log, the calendar's legend, read aloud for a day, and the word in "You logged %1$s recently". Lower case. -->
+    <string name="flow_medium">medium</string>
+    <!-- How heavy a day was: a chip on Home and Log, the calendar's legend, read aloud for a day, and the word in "You logged %1$s recently". Lower case. -->
+    <string name="flow_heavy">heavy</string>
+    <!-- Settings, "Colour theme": the name under a theme's colours. -->
+    <string name="theme_classic">Classic</string>
+    <!-- Settings, "Colour theme": the name under a theme's colours. -->
+    <string name="theme_ocean">Ocean</string>
+    <!-- Settings, "Colour theme": the name under a theme's colours. -->
+    <string name="theme_purple">Purple</string>
+    <!-- Settings, "Colour theme": the name under a theme's colours. -->
+    <string name="theme_kelp">Kelp</string>
+    <!-- Settings, "Colour theme": the colours of a pride flag. Use the community's own word. -->
+    <string name="theme_trans">Trans pride</string>
+    <!-- Settings, "Colour theme": the colours of a pride flag. Use the community's own word. -->
+    <string name="theme_nonbinary">Non-binary</string>
+    <!-- Settings, "Colour theme": the colours of a pride flag. Use the community's own word. -->
+    <string name="theme_agender">Agender</string>
+    <!-- Settings, "Colour theme": the colours are taken from the phone's wallpaper. -->
+    <string name="theme_wallpaper">Match my wallpaper</string>
 </resources>

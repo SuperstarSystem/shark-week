@@ -14,6 +14,7 @@ import dev.alinanova.tidalwatch.ui.common.FieldLook
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.common.ToggleRow
+import dev.alinanova.tidalwatch.words.gearLabel
 
 /** The web app's "Tide background" card. */
 @Composable
@@ -44,7 +45,7 @@ internal fun GearCard(
     SettingsNote(stringResource(R.string.settings_gear_about))
     ChipRow {
       for (name in gear) {
-        SymptomChip(name, name in selected, { onEvent(SettingsEvent.GearTapped(name)) })
+        SymptomChip(gearLabel(name), name in selected, { onEvent(SettingsEvent.GearTapped(name)) })
       }
     }
     AddYourOwn(
