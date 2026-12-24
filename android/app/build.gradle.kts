@@ -12,6 +12,45 @@ plugins {
   alias(libs.plugins.roborazzi)
 }
 
+// The app's version, MAJOR.MINOR.PATCH, set by hand here alone. versionCode is worked out from it.
+val appVersion = "0.1.0"
+
+/** The version scheme. An object, so that a task can use it under the configuration cache. */
+object Versions {
+  private val form = Regex("""(0|[1-9]\d{0,4})\.(0|[1-9]\d?)\.(0|[1-9]\d?)""")
+
+  /** major * 10000 + minor * 100 + patch, which only goes up as the version does. */
+  fun codeOf(name: String): Int {
+    val code =
+        form.matchEntire(name)?.destructured?.let { (major, minor, patch) ->
+          major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
+        }
+    require(code != null && code > 0) {
+      "\"$name\" is not a version: it must be MAJOR.MINOR.PATCH with no leading zeros, " +
+          "minor and patch up to 99, and above 0.0.0."
+    }
+    return code
+  }
+
+  /** What is wrong with releasing [versionName] under [releaseTag], or null if nothing is. */
+  fun tagProblem(releaseTag: String?, versionName: String, tags: List<String>): String? {
+    if (releaseTag.isNullOrEmpty()) return "Name the tag to check: -PreleaseTag=v$versionName"
+    if (releaseTag != "v$versionName") {
+      return "The tag $releaseTag does not match versionName $versionName: it must be v$versionName."
+    }
+    val code = codeOf(versionName)
+    for (other in tags - releaseTag) {
+      val otherCode =
+          runCatching { codeOf(other.removePrefix("v")) }.getOrNull()
+              ?: return "The tag $other is not vMAJOR.MINOR.PATCH, so it cannot be compared."
+      if (otherCode >= code) {
+        return "The tag $other is not below $releaseTag: versionCode only goes up."
+      }
+    }
+    return null
+  }
+}
+
 android {
   namespace = "dev.alinanova.tidalwatch"
   compileSdk {
@@ -26,8 +65,8 @@ android {
     applicationId = "dev.alinanova.tidalwatch"
     minSdk = 36
     targetSdk = 37
-    versionCode = 1
-    versionName = "0.1.0"
+    versionCode = Versions.codeOf(appVersion)
+    versionName = appVersion
   }
 
   buildTypes {
@@ -204,6 +243,71 @@ androidComponents {
       }
     }
   }
+}
+
+// VersionTest cannot call the build script, so the script runs its own functions over these cases
+// and hands the answers to the tests. The test says what each answer must be.
+tasks.withType<Test>().configureEach {
+  val names =
+      listOf(appVersion, "0.0.1", "0.1.0", "0.1.99", "0.2.0", "1.0.0", "1.2.3", "12.34.56") +
+          listOf("0.0.0", "1.0", "1.0.0.0", "v1.0.0", "1.0.0-preview", "01.0.0", "1.02.0") +
+          listOf("1.0.03", "1.100.0", "1.0.100", "-1.0.0", "")
+  for (name in names) {
+    val answer = runCatching { Versions.codeOf(name).toString() }.getOrDefault("refused")
+    systemProperty("versionCodeOf:$name", answer)
+  }
+  // The tag, the versionName and the v* tags of the repository.
+  val tagCases =
+      listOf(
+          "v0.2.0;0.2.0;",
+          "v0.2.0;0.2.0;v0.2.0",
+          "v0.10.0;0.10.0;v0.9.0,v0.10.0,v0.1.5",
+          ";0.2.0;",
+          "0.2.0;0.2.0;",
+          "v0.3.0;0.2.0;",
+          "v0.2.0;0.2.0;v0.3.0",
+          "v0.2.0;0.2.0;v0.1.0,v1.0.0",
+          "v0.2.0;0.2.0;vnext",
+          "v0.2.0;0.2.0;v0.1",
+      )
+  for (case in tagCases) {
+    val (tag, name, others) = case.split(";")
+    val tags = others.split(",").filter { it.isNotEmpty() }
+    systemProperty("tagProblem:$case", Versions.tagProblem(tag, name, tags) ?: "none")
+  }
+}
+
+// WorkflowsTest reads the GitHub workflows, which are outside the Gradle build.
+tasks.withType<Test>().configureEach {
+  inputs
+      .files(rootProject.fileTree("../.github/workflows"))
+      .withPropertyName("workflows")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+/** Fails unless the release tag is this version's and above every other one. */
+abstract class CheckReleaseTag : DefaultTask() {
+  @get:Input @get:Optional abstract val releaseTag: Property<String>
+
+  @get:Input abstract val versionName: Property<String>
+
+  /** What "git tag --list v*" prints. */
+  @get:Input abstract val tags: Property<String>
+
+  @TaskAction
+  fun check() {
+    val others = tags.get().lines().filter { it.isNotBlank() }
+    Versions.tagProblem(releaseTag.orNull, versionName.get(), others)?.let {
+      throw GradleException(it)
+    }
+  }
+}
+
+// For the release workflow: ./gradlew :app:checkReleaseTag -PreleaseTag=vX.Y.Z
+tasks.register<CheckReleaseTag>("checkReleaseTag") {
+  releaseTag.set(providers.gradleProperty("releaseTag"))
+  versionName.set(appVersion)
+  tags.set(providers.exec { commandLine("git", "tag", "--list", "v*") }.standardOutput.asText)
 }
 
 // ArchitectureTest reads the production sources of both modules from disk. Declared as inputs, a

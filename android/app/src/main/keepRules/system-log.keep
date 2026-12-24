@@ -1,0 +1,13 @@
+# The libraries write to the system log too, and one line can hold what the user picked: when a screen
+# is closed before a file chooser answers, androidx.activity logs the answer, with the file's address.
+# So R8 is told that writing to the log does nothing, and it removes the calls of every library.
+# Android itself still logs a crash. The debug build keeps all lines.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+    public static int e(...);
+    public static int wtf(...);
+    public static int println(...);
+}

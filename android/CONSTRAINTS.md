@@ -98,7 +98,9 @@ light sets and the flow shades passes.
 5. Only the `remind` package uses notification classes.
 6. Nothing writes to Logcat (`android.util.Log`, `print`, `println`, `System.out`, `System.err`,
    `printStackTrace`) except `SafeLog`, a wrapper that is not written yet. This covers the app's own
-   code; what WorkManager writes is under "The reminder job".
+   code. Libraries write lines of their own. The release and preview builds drop every call to
+   `android.util.Log` (`src/main/keepRules/system-log.keep`); what is left is `java.util.logging`,
+   `System.out` and `System.err` in libraries. For WorkManager see "The reminder job".
 7. No `Date` or `Calendar` anywhere, and no `Instant` in `:core`. Dates are `LocalDate`.
 8. Only the `keys` package uses the Keystore (`android.security.keystore`,
    `java.security.KeyStore`).
@@ -238,6 +240,20 @@ The other three are removed in the app's manifest, because the one job here does
 Its documentation does not warn against removing them. A job that needs one of these must bring the
 permission back first.
 
+## Versions, keep rules and workflows
+
+- **Versions.** `appVersion` in `app/build.gradle.kts` is the one place a version is set, as
+  MAJOR.MINOR.PATCH; `versionCode` is major × 10,000 + minor × 100 + patch. Another form, a leading
+  zero, a minor or patch over 99, or 0.0.0 fails the build. `:app:checkReleaseTag
+  -PreleaseTag=vX.Y.Z` fails unless the tag is this version's and its code is above that of every
+  other `v*` tag in the repository. `VersionTest` holds both.
+- **Keep rules.** `KeepRulesTest` reads every `src/*/keepRules`: each rule has a comment directly
+  above it, none keeps every class, and none switches off shrinking or silences every warning.
+- **Workflows.** `WorkflowsTest` reads `.github/workflows`: every action is pinned to a commit with
+  its version; in the release workflow only the `sign` job reads secrets (only into environment
+  variables), may write and uses the `release` environment; no step prints a secret or traces its
+  shell; the job that builds restores no cache; no other workflow reads secrets.
+
 ## The reminder job
 
 Tried with a throwaway worker on 23 December 2026, on the emulators for Android 16 (API 36) and 17
@@ -279,10 +295,16 @@ Seen with the finished app on the same two emulators, with the system log watche
   update over the app with the job scheduled, a restart of the phone, a worker that threw (Android 17
   only) or asked for a retry, or setting the next run. The job was still there after each. Look again
   before giving a job `setForeground` or expedited work.
-- **WorkManager writes to the system log**, also in a release build: the job's id, its times and the
-  name `ReminderWorker`, and what a worker throws. Nothing the user logged is in it, and
-  `ReminderWorker` lets nothing be thrown. `setMinimumLoggingLevel` does not stop it in 2.12.0: the
-  first logger stays, and a scheduler logs before the setting is read.
+- **WorkManager writes to the system log**: the job's id, its times and the name `ReminderWorker`,
+  and what a worker throws. Nothing the user logged is in it, and `ReminderWorker` lets nothing be
+  thrown. `setMinimumLoggingLevel` does not stop it in 2.12.0: the first logger stays, and a
+  scheduler logs before the setting is read.
+- **The release and preview builds drop those lines.** `src/main/keepRules/workmanager-log.keep`
+  tells R8 that the methods of `androidx.work.Logger` do nothing (`-assumenosideeffects`), and it
+  removes the calls; in the preview APK no call to `android.util.Log` comes from `androidx.work`.
+  The debug build still writes them. After a WorkManager upgrade, check the methods and the APK
+  again. The rule does not reach the one `printStackTrace` in `WorkTypeConverters`, which reads the
+  content triggers of a job; this app's job has none.
 
 ## The phone's own backup
 

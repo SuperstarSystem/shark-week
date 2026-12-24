@@ -1,0 +1,15 @@
+# WorkManager writes to the system log, the job's id and times among it, and 2.12.0 ignores the
+# setting that asks it not to ("The reminder job" in android/CONSTRAINTS.md). Every line goes
+# through these methods of its logger, so R8 is told they do nothing, and it removes the calls.
+-assumenosideeffects class androidx.work.Logger {
+    public void verbose(java.lang.String, java.lang.String);
+    public void verbose(java.lang.String, java.lang.String, java.lang.Throwable);
+    public void debug(java.lang.String, java.lang.String);
+    public void debug(java.lang.String, java.lang.String, java.lang.Throwable);
+    public void info(java.lang.String, java.lang.String);
+    public void info(java.lang.String, java.lang.String, java.lang.Throwable);
+    public void warning(java.lang.String, java.lang.String);
+    public void warning(java.lang.String, java.lang.String, java.lang.Throwable);
+    public void error(java.lang.String, java.lang.String);
+    public void error(java.lang.String, java.lang.String, java.lang.Throwable);
+}
