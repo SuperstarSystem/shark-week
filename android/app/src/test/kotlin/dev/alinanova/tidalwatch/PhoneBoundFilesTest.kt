@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch
 
+import android.os.Looper
 import dev.alinanova.tidalwatch.backup.BACKUP_PREFS_FILE_NAME
 import dev.alinanova.tidalwatch.backup.FakeDocumentsProvider
 import dev.alinanova.tidalwatch.core.lock.Tries
@@ -14,6 +15,8 @@ import dev.alinanova.tidalwatch.di.DELETION_MARKER_NAME
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
 import dev.alinanova.tidalwatch.keys.KEY_FILE_NAME
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.lock.FakeBiometricGate
+import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.lock.LOCK_FILE_NAME
 import dev.alinanova.tidalwatch.lock.LockRecord
 import dev.alinanova.tidalwatch.lock.LockStore
@@ -42,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /**
  * What belongs to this phone alone is in the no-backup folder, which neither the backup to the
@@ -54,7 +58,14 @@ class PhoneBoundFilesTest {
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
   private val client = HandClient()
   private val container =
-      AppContainer(app, SoftwareSecretKeys(), client, modelsClient = HandModelsClient())
+      AppContainer(
+          app,
+          SoftwareSecretKeys(),
+          client,
+          modelsClient = HandModelsClient(),
+          pinHasher = FakePinHasher(),
+          biometricGate = FakeBiometricGate(),
+      )
 
   @Before
   fun start() {
@@ -69,7 +80,13 @@ class PhoneBoundFilesTest {
   }
 
   private suspend fun until(condition: suspend () -> Boolean) =
-      withTimeout(10.seconds) { while (!condition()) delay(10.milliseconds) }
+      withTimeout(10.seconds) {
+        while (!condition()) {
+          // The lock works on the main thread, which this test holds.
+          shadowOf(Looper.getMainLooper()).idle()
+          delay(10.milliseconds)
+        }
+      }
 
   private fun phoneBound() = app.noBackupFilesDir.list().orEmpty().toSet()
 

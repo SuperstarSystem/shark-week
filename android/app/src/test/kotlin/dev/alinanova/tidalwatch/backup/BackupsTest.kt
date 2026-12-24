@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.backup
 
 import android.content.Context
+import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import dev.alinanova.tidalwatch.TidalWatchApp
 import dev.alinanova.tidalwatch.core.backup.BackupLoaded
@@ -19,6 +20,8 @@ import dev.alinanova.tidalwatch.di.loadBackup
 import dev.alinanova.tidalwatch.di.lookAtBackup
 import dev.alinanova.tidalwatch.di.saveBackup
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.lock.FakeBiometricGate
+import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.HandModelsClient
@@ -55,6 +58,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 private fun day(text: String) = LocalDate.parse(text)
 
@@ -103,7 +107,14 @@ class BackupsTest {
   private val context: Context = app
   private val client = HandClient()
   private val container =
-      AppContainer(app, SoftwareSecretKeys(), client, modelsClient = HandModelsClient())
+      AppContainer(
+          app,
+          SoftwareSecretKeys(),
+          client,
+          modelsClient = HandModelsClient(),
+          pinHasher = FakePinHasher(),
+          biometricGate = FakeBiometricGate(),
+      )
   private val tipsFile = File(context.noBackupFilesDir, TIPS_FILE_NAME)
   private lateinit var provider: FakeDocumentsProvider
 
@@ -119,7 +130,13 @@ class BackupsTest {
   }
 
   private suspend fun until(condition: suspend () -> Boolean) =
-      withTimeout(10.seconds) { while (!condition()) delay(10.milliseconds) }
+      withTimeout(10.seconds) {
+        while (!condition()) {
+          // The lock works on the main thread, which this test holds.
+          shadowOf(Looper.getMainLooper()).idle()
+          delay(10.milliseconds)
+        }
+      }
 
   private suspend fun fill(history: History = EVERY_KIND, settings: Settings = EVERY_SETTING) {
     container.logs.replaceAll(history)

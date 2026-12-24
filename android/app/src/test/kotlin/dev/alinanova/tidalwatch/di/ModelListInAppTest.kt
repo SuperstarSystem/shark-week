@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.di
 
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,6 +9,8 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import dev.alinanova.tidalwatch.TidalWatchApp
 import dev.alinanova.tidalwatch.core.tips.ModelChoice
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.lock.FakeBiometricGate
+import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.remind.ReminderWorker
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
@@ -36,6 +39,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /** The list of models is asked for after "Save key" and by the chooser, and by nothing else. */
 @RunWith(RobolectricTestRunner::class)
@@ -45,7 +49,15 @@ class ModelListInAppTest {
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
   private val tipsClient = HandClient()
   private val models = HandModelsClient()
-  private val container = AppContainer(app, SoftwareSecretKeys(), tipsClient, modelsClient = models)
+  private val container =
+      AppContainer(
+          app,
+          SoftwareSecretKeys(),
+          tipsClient,
+          modelsClient = models,
+          pinHasher = FakePinHasher(),
+          biometricGate = FakeBiometricGate(),
+      )
 
   @Before
   fun start() {
@@ -57,7 +69,13 @@ class ModelListInAppTest {
   @After fun close() = runBlocking { container.close() }
 
   private suspend fun until(condition: suspend () -> Boolean) =
-      withTimeout(10.seconds) { while (!condition()) delay(10.milliseconds) }
+      withTimeout(10.seconds) {
+        while (!condition()) {
+          // The lock works on the main thread, which this test holds.
+          shadowOf(Looper.getMainLooper()).idle()
+          delay(10.milliseconds)
+        }
+      }
 
   private suspend fun runTheJob() =
       assertEquals(

@@ -16,6 +16,8 @@ import dev.alinanova.tidalwatch.data.setAsideFiles
 import dev.alinanova.tidalwatch.data.writeDatabaseWithADamagedPage
 import dev.alinanova.tidalwatch.data.writeRubbishDatabase
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.lock.FakeBiometricGate
+import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.HandModelsClient
@@ -51,7 +53,14 @@ class DamagedDatabaseInAppTest {
 
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
   private val container =
-      AppContainer(app, SoftwareSecretKeys(), HandClient(), modelsClient = HandModelsClient())
+      AppContainer(
+          app,
+          SoftwareSecretKeys(),
+          HandClient(),
+          modelsClient = HandModelsClient(),
+          pinHasher = FakePinHasher(),
+          biometricGate = FakeBiometricGate(),
+      )
   private val provider = FakeDocumentsProvider.install()
 
   @Before

@@ -258,4 +258,56 @@
     <string name="settings_models_not_loaded">The list of models could not be loaded.</string>
     <!-- On Settings, under the field for the key: Anthropic refused the saved key. -->
     <string name="settings_key_not_working">That key is not working.</string>
+    <!-- On the lock screen: how to open the app, when a PIN is set. -->
+    <string name="lock_enter_pin">Enter your PIN</string>
+    <!-- On the lock screen, under "Enter your PIN", when fingerprint or face is on too. -->
+    <string name="lock_or_biometric">or use your fingerprint or face</string>
+    <!-- Button on the lock screen: opens Android's own question for a fingerprint or face. -->
+    <string name="button_use_biometric">Use fingerprint or face</string>
+    <!-- Button on the lock screen's number pad: removes the last digit typed. -->
+    <string name="button_delete_digit">Delete</string>
+    <!-- Read aloud for the dots that stand for the digits of a PIN: how many are typed, never which. -->
+    <plurals name="lock_digits_typed">
+        <item quantity="one">%1$d digit typed</item>
+        <item quantity="other">%1$d digits typed</item>
+    </plurals>
+    <!-- On the lock screen: the PIN typed is not the right one. -->
+    <string name="lock_did_not_match">That PIN did not match. Try again.</string>
+    <!-- On the lock screen after several wrong PINs: how long to wait. %1$d counts down. -->
+    <plurals name="lock_too_many">
+        <item quantity="one">Too many tries. Please wait %1$d second, then try again.</item>
+        <item quantity="other">Too many tries. Please wait %1$d seconds, then try again.</item>
+    </plurals>
+    <!-- On the lock screen: the wait after wrong PINs is over. -->
+    <string name="lock_try_again_now">You can try again now.</string>
+    <!-- On the lock screen: OK was tapped with too few digits. -->
+    <string name="lock_too_short">The PIN has at least 4 digits.</string>
+    <!-- On the lock screen: the phone failed while checking the PIN, which counts as no try. -->
+    <string name="lock_not_checked">The PIN could not be checked just now. Try again.</string>
+    <!-- On the lock screen: fingerprint or face failed or was cancelled. "The button" is "Use fingerprint or face". -->
+    <string name="lock_prompt_failed">That did not work. Tap the button to try again.</string>
+    <!-- On the lock screen: the phone's own screen lock was removed. -->
+    <string name="lock_no_screen_lock">Your phone has no screen lock now, so fingerprint or face unlock was switched off.</string>
+    <!-- On the lock screen: the stored lock is damaged. -->
+    <string name="lock_unreadable">The lock could not be read, so the app stays locked.</string>
+    <!-- Button on the lock screen: opens the explanation of what to do without the PIN. -->
+    <string name="button_forgot_pin">Forgot PIN?</string>
+    <!-- Button on the lock screen when there is no PIN, only fingerprint or face. -->
+    <string name="button_cannot_unlock">Can\'t unlock?</string>
+    <!-- After "Forgot PIN?". -->
+    <string name="lock_forgot_explain">A PIN cannot be recovered, not even by the app. The only way back in is to delete everything on this phone and start over. After that you can load a backup, if you saved one.</string>
+    <!-- After "Forgot PIN?", added when fingerprint or face is on too. -->
+    <string name="lock_forgot_biometric">You can also open the app with your fingerprint or face and set a new PIN in Settings.</string>
+    <!-- After "Can't unlock?". -->
+    <string name="lock_cannot_unlock">The app cannot unlock for you without your fingerprint, your face or your phone\'s screen lock.</string>
+    <!-- Button: close the explanation and go back to the lock screen. -->
+    <string name="button_keep_trying">Keep trying</string>
+    <!-- Button: asks for confirmation before everything on the phone is deleted. -->
+    <string name="button_start_over">Delete everything and start over</string>
+    <!-- Heading of the last question before everything is deleted. -->
+    <string name="lock_sure_title">Are you sure?</string>
+    <!-- Under "Are you sure?". -->
+    <string name="lock_sure_intro">All logs, settings and your key will be removed from this phone. This cannot be undone.</string>
+    <!-- Button: deletes everything. -->
+    <string name="button_yes_delete">Yes, delete everything</string>
 </resources>

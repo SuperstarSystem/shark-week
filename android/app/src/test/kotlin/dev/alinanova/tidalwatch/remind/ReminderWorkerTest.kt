@@ -14,6 +14,8 @@ import dev.alinanova.tidalwatch.di.AppContainer
 import dev.alinanova.tidalwatch.di.DELETION_MARKER_NAME
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.lock.FakeBiometricGate
+import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.HandModelsClient
 import java.io.File
@@ -93,6 +95,8 @@ class ReminderWorkerTest {
             HandClient(),
             ReminderSources(app, { time }, ::workManager, ::watch),
             models,
+            pinHasher = FakePinHasher(),
+            biometricGate = FakeBiometricGate(),
         )
   }
 

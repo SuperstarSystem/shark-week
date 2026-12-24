@@ -4,11 +4,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-const val PIN_MIN = 4
-const val PIN_MAX = 8
+const val PIN_MIN: Int = 4
+const val PIN_MAX: Int = 8
 
 /** This many wrong tries bring a wait. */
-const val TRIES_PER_ROUND = 5
+const val TRIES_PER_ROUND: Int = 5
 
 /** The app locks after more than this away from the screen. */
 val AWAY_BEFORE_LOCK: Duration = 1.minutes
