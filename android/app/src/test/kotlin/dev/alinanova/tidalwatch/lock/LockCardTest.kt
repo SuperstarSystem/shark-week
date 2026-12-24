@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.lock
 
+import android.util.Log
 import dev.alinanova.tidalwatch.core.lock.GateAnswer
 import dev.alinanova.tidalwatch.core.lock.LockCardEvent
 import dev.alinanova.tidalwatch.core.lock.LockCardState
@@ -10,7 +11,9 @@ import dev.alinanova.tidalwatch.core.lock.Moment
 import dev.alinanova.tidalwatch.core.lock.PadKey
 import dev.alinanova.tidalwatch.core.lock.Tries
 import dev.alinanova.tidalwatch.core.lock.WindowSettings
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.PrintStream
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -513,7 +516,8 @@ class LockCardTest {
   @Test
   fun `no line of the log holds a PIN, when it is set or tried`() = test { process ->
     val pin = "48151623"
-    ShadowLog.clear()
+    val logged = ByteArrayOutputStream()
+    ShadowLog.stream = PrintStream(logged, true)
     process.send(LockCardEvent.PinSet(true))
     process.type(pin)
     process.type(pin)
@@ -526,8 +530,10 @@ class LockCardTest {
     }
     assertEquals(Phase.OPEN, process.lock.phase.value)
 
-    val lines =
-        ShadowLog.getLogs().map { "${it.tag} ${it.msg} ${it.throwable?.stackTraceToString()}" }
-    assertEquals(emptyList<String>(), lines.filter { pin in it || WRONG + WRONG in it })
+    Log.i("LockCardTest", "the log is caught")
+    val lines = logged.toString()
+    assertTrue("the log is caught" in lines)
+    assertFalse(pin in lines)
+    assertFalse(WRONG + WRONG in lines)
   }
 }
