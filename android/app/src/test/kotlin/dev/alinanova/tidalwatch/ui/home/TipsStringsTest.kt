@@ -18,6 +18,13 @@ import org.robolectric.annotation.Config
 class TipsStringsTest {
   private val words: Context = RuntimeEnvironment.getApplication()
 
+  @Test
+  fun `a model that is not listed any more is marked`() =
+      assertEquals(
+          "claude-a-1 (no longer listed)",
+          words.getString(R.string.settings_model_unlisted, "claude-a-1"),
+      )
+
   private fun check(expected: List<Pair<Int, String>>) =
       assertEquals(expected.map { it.second }, expected.map { words.getString(it.first) })
 
@@ -57,12 +64,16 @@ class TipsStringsTest {
       check(
           listOf(
               R.string.settings_tips_title to "Tips from Claude (optional)",
+              // Not the web app's words from here on where it names its three models and their
+              // prices: Android lists the models Anthropic offers, so its text differs on purpose.
               R.string.settings_tips_about to
                   "Off unless you enter a key. Each time you tap Get tips, a short summary of " +
-                      "your recent logs is sent to Anthropic. It costs roughly 1–3 US cents per " +
-                      "ask on the best model, about 1 cent on the middle one, and much less on " +
-                      "the cheapest. Nothing is sent automatically unless you turn on \"Get tips " +
-                      "when I open the app\" below. Your key is stored only on this phone.",
+                      "your recent logs is sent to Anthropic. It costs a few US cents per ask on " +
+                      "the largest models and much less on the smallest. Nothing is sent " +
+                      "automatically unless you turn on \"Get tips when I open the app\" below. " +
+                      "Saving a key, or opening the list of models, asks Anthropic which models " +
+                      "your key can use. Only the key is sent. Your key is stored only on this " +
+                      "phone.",
               R.string.settings_key_label to "Anthropic API key",
               R.string.settings_key_hint to "Paste key here",
               R.string.settings_key_saved_hint to "Key saved (hidden)",
@@ -71,12 +82,12 @@ class TipsStringsTest {
               R.string.settings_tips_on_open to "Get tips when I open the app (once a day)",
               R.string.settings_tips_on_open_about to
                   "This sends a short summary to Anthropic once a day, the first time you open " +
-                      "the app. About 1–3 cents a day on the best model. Today's tips are kept " +
-                      "on this phone so opening the app again does not ask again.",
+                      "the app. About the cost of one ask a day. Today's tips are kept on this " +
+                      "phone so opening the app again does not ask again.",
               R.string.settings_model to "Model",
-              R.string.settings_model_best to "Best (Claude Opus 5.5)",
-              R.string.settings_model_middle to "Middle (Claude Sonnet 5.5)",
-              R.string.settings_model_cheapest to "Cheapest (Claude Haiku 5.5)",
+              // Not in the web app, which never asks for a list of models.
+              R.string.settings_models_not_loaded to "The list of models could not be loaded.",
+              R.string.settings_key_not_working to "That key is not working.",
           )
       )
 }

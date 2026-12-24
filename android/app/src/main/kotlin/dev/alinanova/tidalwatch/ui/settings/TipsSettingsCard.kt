@@ -9,7 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.core.tips.ModelChoices
+import dev.alinanova.tidalwatch.core.tips.ModelsSentence
 import dev.alinanova.tidalwatch.ui.common.ButtonRow
 import dev.alinanova.tidalwatch.ui.common.SelectField
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
@@ -28,7 +33,7 @@ fun TipsSettingsCard(
 ) {
   SettingsCard(stringResource(R.string.settings_tips_title), modifier) {
     SettingsNote(stringResource(R.string.settings_tips_about))
-    KeyEntry(state.hasKey, onSaveKey, { onEvent(TipsSettingsEvent.RemoveKeyTapped) })
+    KeyEntry(state, onSaveKey, { onEvent(TipsSettingsEvent.RemoveKeyTapped) })
     if (state.hasKey) {
       ToggleRow(
           stringResource(R.string.settings_tips_on_open),
@@ -37,22 +42,48 @@ fun TipsSettingsCard(
       )
       SettingsNote(stringResource(R.string.settings_tips_on_open_about))
     }
-    SelectField(
-        stringResource(R.string.settings_model),
-        // A stored id that is none of the three is offered too, as itself.
-        (MODEL_NAMES.keys + state.model).toList(),
-        state.model,
-        name = { id -> MODEL_NAMES[id]?.let { stringResource(it) } ?: id },
-        onPick = { onEvent(TipsSettingsEvent.ModelPicked(it)) },
-        modifier = Modifier.fillMaxWidth(),
-    )
+    ModelChooser(state.models, onEvent)
   }
 }
 
-/** The key's field with "Save key" and "Remove key". */
+/** The list of models to pick from, by the names Anthropic gives them. */
+@Composable
+private fun ModelChooser(
+    models: ModelChoices,
+    onEvent: (TipsSettingsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+  SelectField(
+      stringResource(R.string.settings_model),
+      models.choices,
+      // The stored model is always among the choices.
+      models.choices.first { it.id == models.stored },
+      name = { choice ->
+        if (choice.id == models.stored && !models.listed) {
+          stringResource(R.string.settings_model_unlisted, choice.name)
+        } else {
+          choice.name
+        }
+      },
+      onPick = { onEvent(TipsSettingsEvent.ModelPicked(it.id)) },
+      modifier = modifier.fillMaxWidth(),
+      onOpen = { onEvent(TipsSettingsEvent.ModelChooserOpened) },
+  )
+  if (models.sentence == ModelsSentence.NOT_LOADED) {
+    SettingsSentence(stringResource(R.string.settings_models_not_loaded))
+  }
+}
+
+/** What went wrong, shown and announced as Home's Tips card does it. */
+@Composable
+private fun SettingsSentence(text: String, modifier: Modifier = Modifier) {
+  SettingsNote(text, modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+/** The key's field with "Save key" and "Remove key", and a word when the key was refused. */
 @Composable
 private fun KeyEntry(
-    hasKey: Boolean,
+    state: TipsSettingsState,
     onSaveKey: (String) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
@@ -66,8 +97,11 @@ private fun KeyEntry(
       typed.forget()
     }
   }
-  val hint = if (hasKey) R.string.settings_key_saved_hint else R.string.settings_key_hint
+  val hint = if (state.hasKey) R.string.settings_key_saved_hint else R.string.settings_key_hint
   KeyField(typed, stringResource(hint), save, modifier)
+  if (state.models.sentence == ModelsSentence.WRONG_KEY) {
+    SettingsSentence(stringResource(R.string.settings_key_not_working))
+  }
   ButtonRow {
     TidalOutlinedButton(save) { Text(stringResource(R.string.settings_key_save)) }
     TidalOutlinedButton(
@@ -75,7 +109,7 @@ private fun KeyEntry(
           typed.forget()
           onRemove()
         },
-        enabled = hasKey,
+        enabled = state.hasKey,
         danger = true,
     ) {
       Text(stringResource(R.string.settings_key_remove))
@@ -89,10 +123,3 @@ private fun TextFieldState.forget() {
   clearText()
   undoState.clearHistory()
 }
-
-private val MODEL_NAMES =
-    mapOf(
-        "claude-opus-5-5" to R.string.settings_model_best,
-        "claude-sonnet-5-5" to R.string.settings_model_middle,
-        "claude-haiku-5-5" to R.string.settings_model_cheapest,
-    )

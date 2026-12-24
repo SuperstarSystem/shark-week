@@ -16,6 +16,7 @@ import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
 import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
 import dev.alinanova.tidalwatch.ui.settings.FolderActions
+import dev.alinanova.tidalwatch.ui.settings.KeyActions
 import dev.alinanova.tidalwatch.ui.settings.PhoneAllows
 import dev.alinanova.tidalwatch.ui.settings.RemindersViewModel
 import dev.alinanova.tidalwatch.ui.settings.SettingsViewModel
@@ -110,5 +111,8 @@ fun AppContainer.tipsCardFactory(): ViewModelProvider.Factory = viewModelFactory
 
 /** Makes the view model of Settings' Tips card. */
 fun AppContainer.tipsSettingsFactory(): ViewModelProvider.Factory = viewModelFactory {
-  initializer { TipsSettingsViewModel(hasKey, ::saveKey, ::removeKey, settings, writes) }
+  initializer {
+    val key = KeyActions(::saveKey, ::removeKey, openModelChooser)
+    TipsSettingsViewModel(hasKey, modelChoices, key, settings, writes)
+  }
 }

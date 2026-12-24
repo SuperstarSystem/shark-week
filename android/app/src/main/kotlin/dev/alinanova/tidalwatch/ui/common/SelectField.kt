@@ -31,7 +31,8 @@ import dev.alinanova.tidalwatch.R
 
 /**
  * The web app's list to pick from: the label and the [selected] choice, which opens the choices.
- * [name] is what a choice is called.
+ * [name] is what a choice is called. [onOpen] is called each time the user opens the list, and not
+ * when a list that was open comes back after a rotation.
  */
 @Composable
 fun <T> SelectField(
@@ -41,12 +42,16 @@ fun <T> SelectField(
     name: @Composable (T) -> String,
     onPick: (T) -> Unit,
     modifier: Modifier = Modifier,
+    onOpen: () -> Unit = {},
 ) {
   var open by rememberSaveable { mutableStateOf(false) }
   Box(modifier) {
     // The label is part of what is tapped, so that a screen reader says it with the choice.
     Column(
-        Modifier.fillMaxWidth().clickable(role = Role.DropdownList) { open = true },
+        Modifier.fillMaxWidth().clickable(role = Role.DropdownList) {
+          open = true
+          onOpen()
+        },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       FieldLabel(label)

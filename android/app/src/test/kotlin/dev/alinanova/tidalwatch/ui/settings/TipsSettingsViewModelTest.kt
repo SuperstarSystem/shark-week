@@ -1,6 +1,5 @@
 package dev.alinanova.tidalwatch.ui.settings
 
-import dev.alinanova.tidalwatch.core.model.DEFAULT_TIPS_MODEL
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
 import dev.alinanova.tidalwatch.ui.common.Writes
@@ -29,6 +28,8 @@ class TipsSettingsViewModelTest {
   private val hasKey = MutableStateFlow(false)
   private val saved = mutableListOf<String>()
   private var removed = 0
+  private var opened = 0
+  private val choices = MutableStateFlow(TipsModelLists.of(emptyList()))
 
   @Before fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -37,20 +38,38 @@ class TipsSettingsViewModelTest {
   private fun TestScope.model(): TipsSettingsViewModel {
     val eager = UnconfinedTestDispatcher(testScheduler)
     val writes = Writes(CoroutineScope(eager))
-    val model = TipsSettingsViewModel(hasKey, { saved += it }, { removed++ }, settings, writes)
+    val key = KeyActions({ saved += it }, { removed++ }, { opened++ })
+    val model = TipsSettingsViewModel(hasKey, choices, key, settings, writes)
     backgroundScope.launch(eager) { model.state.collect {} }
     return model
   }
 
   @Test
-  fun `it shows whether there is a key, and what is kept`() = runTest {
+  fun `it shows whether there is a key, what is kept and the choices`() = runTest {
     val model = model()
-    assertEquals(TipsSettingsState(false, false, DEFAULT_TIPS_MODEL), model.state.value)
+    // Before there is any list.
+    assertEquals(
+        TipsSettingsState(false, false, TipsModelLists.of(emptyList())),
+        model.state.value,
+    )
 
     hasKey.value = true
-    settings.update { it.copy(tipsOnOpen = true, tipsModel = "claude-haiku-5-5") }
+    settings.update { it.copy(tipsOnOpen = true) }
+    choices.value = TipsModelLists.unlisted
 
-    assertEquals(TipsSettingsState(true, true, "claude-haiku-5-5"), model.state.value)
+    assertEquals(TipsSettingsState(true, true, TipsModelLists.unlisted), model.state.value)
+  }
+
+  @Test
+  fun `opening the chooser asks once, and nothing else asks`() = runTest {
+    val model = model()
+
+    model.onEvent(TipsSettingsEvent.ModelPicked("claude-haiku-5-5"))
+    model.onEvent(TipsSettingsEvent.OnOpenSet(true))
+    assertEquals(0, opened)
+    model.onEvent(TipsSettingsEvent.ModelChooserOpened)
+
+    assertEquals(1, opened)
   }
 
   @Test
