@@ -237,10 +237,10 @@ class DamagedDatabaseInAppTest {
     inNoBackup(SET_ASIDE_UNDER_WAY).createNewFile()
     inNoBackup(SET_ASIDE_COMING).writeText("in the way")
     val made = provider.put("new.json")
-    // Reads the logs in the queue of saves, ahead of the delete.
     // Done before, so that the save takes its place in the queue at once.
     container.finishCutShortDelete()
     coroutineScope {
+      // Reads the logs in the queue of saves, ahead of the delete.
       val saving = async(start = CoroutineStart.UNDISPATCHED) { container.saveBackup(made) }
 
       withTimeout(10.seconds) { container.deleteEverything() }
