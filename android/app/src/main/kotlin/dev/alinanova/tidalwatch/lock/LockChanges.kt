@@ -51,10 +51,17 @@ internal class LockChanges(
   suspend fun removePin(proof: LockProof?): Boolean =
       allowed(proof) && change { it.copy(pin = null, tries = Tries()) }
 
-  /** Switching it on always asks once, so that the key is known to work. */
-  suspend fun setBiometric(on: Boolean, proof: LockProof?): Boolean =
+  /**
+   * Switching it on always asks once, so that the key is known to work; [answered] is told what
+   * came of asking.
+   */
+  suspend fun setBiometric(
+      on: Boolean,
+      proof: LockProof?,
+      answered: (GateAnswer) -> Unit = {},
+  ): Boolean =
       allowed(proof) &&
-          (!on || door.biometric() == GateAnswer.PROVEN) &&
+          (!on || door.biometric().also(answered) == GateAnswer.PROVEN) &&
           change { it.copy(biometric = on) }
 
   suspend fun setHide(on: Boolean): Boolean = isOpen() && change { it.copy(hide = on) }

@@ -18,7 +18,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +32,7 @@ import dev.alinanova.tidalwatch.ui.common.NumberPad
 import dev.alinanova.tidalwatch.ui.common.PAD_WIDTH
 import dev.alinanova.tidalwatch.ui.common.PadKeys
 import dev.alinanova.tidalwatch.ui.common.StatusLine
+import dev.alinanova.tidalwatch.ui.common.lockWords
 
 /**
  * What is shown in place of the whole app while it is locked. It is in the middle of the screen,
@@ -79,7 +79,7 @@ private fun ColumnScope.Door(state: LockState, onEvent: (LockEvent) -> Unit) {
     }
   }
   val says = state.says
-  val sentence = says?.let { words(it) }.orEmpty()
+  val sentence = says?.let { lockWords(it) }.orEmpty()
   val counting = says is LockSentence.TooManyTries
   if (state.pin) {
     NumberPad(
@@ -137,20 +137,6 @@ internal fun forgotWords(state: LockState): String =
         if (state.pin || !state.readable) R.string.button_forgot_pin
         else R.string.button_cannot_unlock
     )
-
-@Composable
-private fun words(says: LockSentence): String =
-    when (says) {
-      LockSentence.DidNotMatch -> stringResource(R.string.lock_did_not_match)
-      is LockSentence.TooManyTries ->
-          pluralStringResource(R.plurals.lock_too_many, says.secondsLeft, says.secondsLeft)
-      LockSentence.TryAgainNow -> stringResource(R.string.lock_try_again_now)
-      LockSentence.TooShort -> stringResource(R.string.lock_too_short)
-      LockSentence.NotChecked -> stringResource(R.string.lock_not_checked)
-      LockSentence.PromptFailed -> stringResource(R.string.lock_prompt_failed)
-      LockSentence.NoScreenLock -> stringResource(R.string.lock_no_screen_lock)
-      LockSentence.Unreadable -> stringResource(R.string.lock_unreadable)
-    }
 
 @Composable
 private fun Words(words: String) {

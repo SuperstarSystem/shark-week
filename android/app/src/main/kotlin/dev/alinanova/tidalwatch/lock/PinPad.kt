@@ -14,13 +14,14 @@ import kotlinx.coroutines.launch
 private const val MILLIS_PER_SECOND = 1000L
 
 /**
- * The number pad of the lock screen: the digits typed so far, the check of them and the wait after
- * wrong ones. [says] is the sentence in the status line, whatever it is about. [changed] is called
- * when something to show has changed outside [press], and [opens] after the right PIN.
+ * A number pad that asks for the PIN there is, on the lock screen and in Settings: the digits typed
+ * so far, the check of them and the wait after wrong ones. [verify] answers null for the right PIN,
+ * else what to say. [says] is the sentence in the status line, whatever it is about. [changed] is
+ * called when something to show has changed outside [press], and [opens] after the right PIN.
  */
 internal class PinPad(
     private val keeper: LockKeeper,
-    private val door: LockDoor,
+    private val verify: suspend (PinEntry) -> LockSentence?,
     private val scope: CoroutineScope,
     private val changed: () -> Unit,
     private val opens: () -> Unit,
@@ -96,7 +97,7 @@ internal class PinPad(
     checking = true
     says = null
     scope.launch {
-      val refused = door.pin(typedPin)
+      val refused = verify(typedPin)
       if (before != resets) return@launch
       checking = false
       dropDigits()

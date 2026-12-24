@@ -63,6 +63,16 @@ internal class AppLock(
 
   val screen: StateFlow<LockState> = pad.state
 
+  /** Whether the phone has a fingerprint or face for the option. No when that cannot be told. */
+  val canOffer: Boolean
+    get() = runCatching { parts.gate.canOffer() }.getOrDefault(false)
+
+  /** What goes on in the card of Settings. */
+  val card =
+      LockCard(keeper, changes, CardPhone({ phases.value == Phase.OPEN }, { canOffer }), scope) {
+        refresh()
+      }
+
   private var started = false
 
   /** When the app left the screen; null while it is on it. */
@@ -92,7 +102,7 @@ internal class AppLock(
   fun wentAway() {
     left = parts.clock()
     departures.value++
-    if (phases.value == Phase.LOCKED) pad.dropDigits()
+    if (phases.value == Phase.LOCKED) pad.dropDigits() else card.dropDigits()
   }
 
   /** True when the app has just been locked, so that what is on screen has to go at once. */
@@ -159,6 +169,7 @@ internal class AppLock(
 
   private fun lock(asking: ForgotQuestion?) {
     changes.dropProof()
+    card.lock()
     pad.locked(asking)
     refresh(Phase.LOCKED)
     // Read while away, the prompt waits for the app to be back.
@@ -172,16 +183,18 @@ internal class AppLock(
   }
 
   /**
-   * Sets the window after a change of the lock, and first the phase when there is a [next] one. A
-   * change from [remove], on another thread, must never write the phase.
+   * Sets the window and the card after a change of the lock, and first the phase when there is a
+   * [next] one. A change from [remove], on another thread, must never write the phase. A PIN being
+   * set or asked for in Settings counts as the lock screen does.
    */
   private fun refresh(next: Phase? = null) {
     if (next != null) phases.value = next
+    card.stored()
     windows.value =
         windowSettings(
             lockOn = keeper.lockOn,
             hideOn = keeper.record.hide,
-            onLockScreen = phases.value != Phase.OPEN,
+            onLockScreen = phases.value != Phase.OPEN || card.state.value.sheet != null,
         )
   }
 }

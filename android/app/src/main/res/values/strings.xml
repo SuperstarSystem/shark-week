@@ -262,7 +262,7 @@
     <string name="lock_enter_pin">Enter your PIN</string>
     <!-- On the lock screen, under "Enter your PIN", when fingerprint or face is on too. -->
     <string name="lock_or_biometric">or use your fingerprint or face</string>
-    <!-- Button on the lock screen: opens Android's own question for a fingerprint or face. -->
+    <!-- Button on the lock screen: opens Android's own question for a fingerprint or face. Also the name of the switch on Settings, "App lock", that turns this on. -->
     <string name="button_use_biometric">Use fingerprint or face</string>
     <!-- Button on the lock screen's number pad: removes the last digit typed. -->
     <string name="button_delete_digit">Delete</string>
@@ -312,4 +312,34 @@
     <string name="lock_sure_intro">All logs, settings and your key will be removed from this phone. This cannot be undone.</string>
     <!-- Button: deletes everything. -->
     <string name="button_yes_delete">Yes, delete everything</string>
+    <!-- Heading of the card on Settings about locking the app. -->
+    <string name="app_lock_title">App lock</string>
+    <!-- On Settings, "App lock": a switch. -->
+    <string name="app_lock_pin">Ask for a PIN when the app opens</string>
+    <!-- On Settings, "App lock": a button to set another PIN. -->
+    <string name="button_change_pin">Change PIN</string>
+    <!-- On Settings, "App lock", under the switch "Use fingerprint or face" when the phone has none set up. -->
+    <string name="app_lock_no_biometric">Add a fingerprint or face in your phone\'s settings to use this.</string>
+    <!-- On Settings, "App lock": what the lock does and does not do. -->
+    <string name="app_lock_about">The lock stops people from opening the app on your phone. It does not add encryption of its own.</string>
+    <!-- On Settings, "App lock": a switch. "Recent apps" is Android's view of the apps opened lately. -->
+    <string name="app_lock_hide">Hide in recent apps</string>
+    <!-- Under "Hide in recent apps" while no lock is on: what the switch does. -->
+    <string name="app_lock_hide_about">The app shows blank in recent apps, and screenshots are blocked.</string>
+    <!-- Under "Hide in recent apps" while a lock is on. -->
+    <string name="app_lock_hide_about_locked">With the lock on, the app already shows blank in recent apps. This also blocks screenshots.</string>
+    <!-- Heading of the sheet that asks for the PIN before the lock is changed. -->
+    <string name="app_lock_current_title">Enter your current PIN</string>
+    <!-- Under "Enter your current PIN". -->
+    <string name="app_lock_current_intro">It is asked for before the lock is changed.</string>
+    <!-- Heading of the sheet where a new PIN is typed. -->
+    <string name="app_lock_new_title">Choose a PIN</string>
+    <!-- Under "Choose a PIN". "OK" is the key of the number pad. -->
+    <string name="app_lock_new_intro">Type 4 to 8 digits, then tap OK.</string>
+    <!-- Heading of the sheet where the new PIN is typed a second time. -->
+    <string name="app_lock_again_title">Type it again</string>
+    <!-- Under "Type it again". -->
+    <string name="app_lock_again_intro">The same digits once more, then tap OK.</string>
+    <!-- The second entry of a new PIN was not the same as the first. -->
+    <string name="lock_new_pins_differ">Those two did not match. Start again.</string>
 </resources>

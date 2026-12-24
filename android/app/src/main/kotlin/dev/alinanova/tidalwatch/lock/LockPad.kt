@@ -26,7 +26,7 @@ internal class LockPad(
     private val deleteEverything: suspend () -> Boolean,
     private val opens: (byBiometric: Boolean) -> Unit,
 ) {
-  private val pin = PinPad(keeper, door, scope, ::publish) { open(byBiometric = false) }
+  private val pin = PinPad(keeper, door::pin, scope, ::publish) { open(byBiometric = false) }
   private var deleting = false
   private var prompting = false
   private var forgot: ForgotQuestion? = null

@@ -13,11 +13,14 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -522,6 +525,102 @@ class LockActivityTest {
 
     assertFalse(secure())
     assertTrue(window().recentsPicture)
+  }
+
+  private fun openSettings() {
+    waitFor("Home")
+    tab("Settings").performClick()
+    waitFor("App lock")
+  }
+
+  private fun sheetShown(title: String) = compose.waitUntil(TIMEOUT_MILLIS) { shown(title) }
+
+  /** What the lock writes is done off the main thread, and ends on it. */
+  private fun waitForWindow(secureNow: Boolean) =
+      compose.waitUntil(TIMEOUT_MILLIS) {
+        shadowOf(Looper.getMainLooper()).idle()
+        secure() == secureNow
+      }
+
+  @Test
+  fun `the card's Hide switch reaches the window at once`() {
+    launch()
+    openSettings()
+
+    tap("Hide in recent apps")
+
+    waitForWindow(true)
+    assertFalse(window().recentsPicture)
+    tap("Hide in recent apps")
+    waitForWindow(false)
+    assertTrue(window().recentsPicture)
+  }
+
+  @Test
+  fun `while a PIN is asked for the window is as on the lock screen, through a turn`() {
+    launch()
+    openSettings()
+    tap("Ask for a PIN when the app opens")
+    sheetShown("Choose a PIN")
+    assertTrue(secure())
+    assertFalse(window().recentsPicture)
+
+    checkNotNull(activity).recreate()
+
+    sheetShown("Choose a PIN")
+    assertTrue(secure())
+    compose.onNodeWithText("Cancel").performScrollTo().performClick()
+    compose.waitUntil(TIMEOUT_MILLIS) { !secure() }
+    assertTrue(window().recentsPicture)
+  }
+
+  @Test
+  fun `a tapped check-in closes the sheet with its card`() {
+    val launched = launch(MainActivity.comeForwardIntent(app))
+    openSettings()
+    tap("Ask for a PIN when the app opens")
+    sheetShown("Choose a PIN")
+
+    launched.newIntent(MainActivity.openLogIntent(app))
+
+    compose.waitUntil(TIMEOUT_MILLIS) { !secure() }
+    assertEquals(null, container.appLock.card.state.value.sheet)
+    tab("Log").assertIsSelected()
+  }
+
+  @Test
+  fun `a PIN sheet is gone when the app locks, and not back after unlocking`() {
+    lock()
+    launch()
+    waitFor(LOCKED)
+    unlock()
+    openSettings()
+    tap("Change PIN")
+    sheetShown("Enter your current PIN")
+
+    leaveFor(61)
+
+    waitFor(LOCKED)
+    assertFalse(shown("Enter your current PIN"))
+    unlock()
+    assertFalse(shown("Enter your current PIN"))
+  }
+
+  @Test
+  fun `after deleting everything the card shows no lock`() {
+    lock(hide = true)
+    launch()
+    waitFor(LOCKED)
+    unlock()
+    openSettings()
+    compose.onNodeWithText("Ask for a PIN when the app opens").assertIsOn()
+
+    tap("Delete everything")
+    compose.onAllNodes(hasText("Delete everything")).onLast().performClick()
+
+    compose.waitUntil(TIMEOUT_MILLIS) { !secure() }
+    compose.onNodeWithText("Ask for a PIN when the app opens").assertIsOff()
+    compose.onNodeWithText("Hide in recent apps").assertIsOff()
   }
 
   @Test

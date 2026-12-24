@@ -18,7 +18,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.alinanova.tidalwatch.core.backup.backupFileName
+import dev.alinanova.tidalwatch.core.lock.LockCardState
 import dev.alinanova.tidalwatch.core.lock.WindowSettings
+import dev.alinanova.tidalwatch.di.appLockFactory
 import dev.alinanova.tidalwatch.di.backupFactory
 import dev.alinanova.tidalwatch.di.historyFactory
 import dev.alinanova.tidalwatch.di.homeFactory
@@ -41,6 +43,8 @@ import dev.alinanova.tidalwatch.ui.home.TipsCardState
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogScreen
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
+import dev.alinanova.tidalwatch.ui.settings.AppLockCard
+import dev.alinanova.tidalwatch.ui.settings.AppLockViewModel
 import dev.alinanova.tidalwatch.ui.settings.BackupCard
 import dev.alinanova.tidalwatch.ui.settings.BackupState
 import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
@@ -88,6 +92,10 @@ class MainActivity : ComponentActivity() {
 
   private val backupModel: BackupViewModel by viewModels {
     (application as TidalWatchApp).container.backupFactory()
+  }
+
+  private val appLockModel: AppLockViewModel by viewModels {
+    (application as TidalWatchApp).container.appLockFactory()
   }
 
   private val held: HeldForUnlock by viewModels()
@@ -185,6 +193,7 @@ class MainActivity : ComponentActivity() {
     val tipsSettings = tipsSettingsModel.state.collectAsStateWithLifecycle()
     val reminders = remindersModel.state.collectAsStateWithLifecycle()
     val backup = backupModel.state.collectAsStateWithLifecycle()
+    val lockCard = appLockModel.state.collectAsStateWithLifecycle()
     val ready by remember {
       derivedStateOf {
         listOf(home, log, history, settings, tipsCard, tipsSettings, reminders).all {
@@ -205,7 +214,13 @@ class MainActivity : ComponentActivity() {
               SettingsScreen(
                   it,
                   settingsModel::onEvent,
-                  slots = settingsSlots(reminders.value, tipsSettings.value, backup.value),
+                  slots =
+                      settingsSlots(
+                          reminders.value,
+                          tipsSettings.value,
+                          lockCard.value,
+                          backup.value,
+                      ),
               )
             }
       }
@@ -221,6 +236,7 @@ class MainActivity : ComponentActivity() {
   private fun settingsSlots(
       reminders: RemindersState?,
       tips: TipsSettingsState?,
+      lockCard: LockCardState,
       backup: BackupState,
   ): Map<SettingsSlot, @Composable () -> Unit> =
       mapOf(
@@ -234,6 +250,7 @@ class MainActivity : ComponentActivity() {
                   TipsSettingsCard(it, tipsSettingsModel::saveKey, tipsSettingsModel::onEvent)
                 }
               },
+          SettingsSlot.APP_LOCK to { AppLockCard(lockCard, appLockModel::onEvent) },
           SettingsSlot.YOUR_DATA to
               {
                 BackupCard(

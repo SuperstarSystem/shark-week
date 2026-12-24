@@ -20,7 +20,12 @@ internal class FakeBiometricGate : BiometricGate {
 
   var deleteFailure: Exception? = null
 
-  override fun canOffer() = offered
+  var offerFailure: Exception? = null
+
+  override fun canOffer(): Boolean {
+    offerFailure?.let { throw it }
+    return offered
+  }
 
   override suspend fun ask(orScreenLock: Boolean): GateAnswer {
     asked += orScreenLock

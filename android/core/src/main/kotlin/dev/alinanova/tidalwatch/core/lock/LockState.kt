@@ -45,6 +45,9 @@ sealed interface LockSentence {
 
   /** The lock's file cannot be read. */
   data object Unreadable : LockSentence
+
+  /** The second entry of a new PIN was not the first. */
+  data object NewPinsDiffer : LockSentence
 }
 
 /** The two questions before everything is deleted for a forgotten PIN. */
