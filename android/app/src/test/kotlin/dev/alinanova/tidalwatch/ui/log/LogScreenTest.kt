@@ -6,9 +6,11 @@ import android.view.View
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,6 +48,7 @@ import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +76,7 @@ class NoCharacterWithCtrl : ShadowInputEvent() {
 
 private const val ADD_FIELD = "Add your own"
 private const val NOTE_FIELD = "Note"
+private const val SAVED_LINE = "Saved on this phone as you go."
 
 /** What Log says to a screen reader, what it sends, and what its fields keep. */
 @RunWith(RobolectricTestRunner::class)
@@ -412,6 +416,69 @@ class LogScreenTest {
   }
 
   @Test
+  fun `the note's day is on screen only while the line under the note can be seen`() {
+    var height by mutableStateOf(300.dp)
+    val days = mutableListOf<LocalDate?>()
+    compose.setContent {
+      TidalTheme(ThemeName.CLASSIC) {
+        LogScreen(LogStates.empty, {}, { days += it }, Modifier.height(height))
+      }
+    }
+    compose.waitForIdle()
+    assertNull(days.lastOrNull())
+
+    node(SAVED_LINE).performScrollTo()
+    compose.waitForIdle()
+    assertEquals(LOG_TODAY, days.lastOrNull())
+
+    // All of the screen fits, from its top.
+    height = 2000.dp
+    compose.waitForIdle()
+    assertEquals(LOG_TODAY, days.lastOrNull())
+
+    // Less room, with no scrolling: the line is where it was, and cut off.
+    height = 300.dp
+    compose.waitForIdle()
+    assertNull(days.lastOrNull())
+  }
+
+  /** The keyboard, faked here, takes room from under the screen without scrolling it. */
+  @Test
+  @Config(qualifiers = SCREENSHOT_DEVICE)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `a keyboard that covers the line under the note takes the day off the screen`() {
+    lateinit var view: View
+    val days = mutableListOf<LocalDate?>()
+    compose.setContent {
+      view = LocalView.current
+      AppShell(ShellLook(ThemeName.CLASSIC, tide = false, tideLevel = 0.0), Tab.LOG, {}, 0) {
+        LogScreen(LogStates.typical, {}, { days += it })
+      }
+    }
+    node(SAVED_LINE).performScrollTo()
+    compose.waitForIdle()
+    assertEquals(LOG_TODAY, days.lastOrNull())
+
+    keyboard(view, view.height * 2 / 5)
+    assertNull(days.lastOrNull())
+
+    keyboard(view, 0)
+    assertEquals(LOG_TODAY, days.lastOrNull())
+  }
+
+  private fun keyboard(view: View, height: Int) {
+    compose.runOnUiThread {
+      view.dispatchApplyWindowInsets(
+          WindowInsets.Builder()
+              .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, height))
+              .setVisible(WindowInsets.Type.ime(), height > 0)
+              .build()
+      )
+    }
+    compose.waitForIdle()
+  }
+
+  @Test
   fun `the app pausing saves the note`() {
     // An activity of the test's own, which it can pause.
     val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
@@ -481,15 +548,7 @@ class LogScreenTest {
     val bar = node("Home").fetchSemanticsNode().boundsInRoot
     field(NOTE_FIELD).performScrollTo().performClick()
     val keyboard = view.height * 2 / 5
-    compose.runOnUiThread {
-      view.dispatchApplyWindowInsets(
-          WindowInsets.Builder()
-              .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, keyboard))
-              .setVisible(WindowInsets.Type.ime(), true)
-              .build()
-      )
-    }
-    compose.waitForIdle()
+    keyboard(view, keyboard)
 
     repeat(6) { field(NOTE_FIELD).performTextInput("\nanother line") }
     compose.waitForIdle()

@@ -69,11 +69,10 @@ private class NoteText(val day: LocalDate, initial: String) {
 internal fun NoteField(
     state: LogState,
     onEvent: (LogEvent) -> Unit,
-    onScreen: (LocalDate?) -> Unit,
+    line: NoteLine,
     modifier: Modifier = Modifier,
 ) {
   val latest by rememberUpdatedState(onEvent)
-  val shown by rememberUpdatedState(onScreen)
   val note = remember(state.day) { NoteText(state.day, state.note) }
   var seen by remember(note) { mutableStateOf(state.note) }
   var focused by remember { mutableStateOf(false) }
@@ -92,10 +91,10 @@ internal fun NoteField(
   }
   // The day turning disposes of the old day's text too.
   DisposableEffect(note) {
-    shown(state.day)
+    line.about(state.day)
     onDispose {
       // First, so that the save this makes knows that no line is left to read.
-      shown(null)
+      line.about(null)
       leave(note)
     }
   }

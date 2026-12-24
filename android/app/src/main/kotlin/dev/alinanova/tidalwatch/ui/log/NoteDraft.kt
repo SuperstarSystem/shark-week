@@ -49,10 +49,16 @@ internal class NoteDraft(
   private var stored = History()
 
   /**
-   * The day whose field, with the line under it, is on screen; null when none is. A save that fails
-   * with no line to stand under it is said as any other.
+   * The day whose line under the note can be seen; null when none can. A save that fails with no
+   * line in sight to stand under is said as any other.
    */
   var onScreen: LocalDate? = null
+
+  /**
+   * The day whose failure has been said away from its line: once is enough, as a save is tried
+   * again every [NOTE_MILLIS] of typing. Until a save of it works or another day is shown.
+   */
+  private var told: LocalDate? = null
 
   fun type(note: Note) {
     if (unsaved?.let { it.day != note.day } == true) saveNow()
@@ -77,7 +83,7 @@ internal class NoteDraft(
     unsaved = null
     saving++
     writes.write {
-      // Said under the note where that is in sight, and by the queue where it is not: never both.
+      // Said under the note where that is in sight, and else by the queue, once: never both.
       val say = writes.attempt { logs.saveNote(note.day, note.text) }
       // Not run once the scope has ended, when there is no draft left and no line to read.
       scope
@@ -86,7 +92,12 @@ internal class NoteDraft(
             mark(note.day, unkept = say != null)
             val lineShows = onScreen == note.day && draft.value?.day == note.day
             drop()
-            if (!lineShows) say?.invoke()
+            if (say == null) {
+              if (told == note.day) told = null
+            } else if (!lineShows && told != note.day) {
+              told = note.day
+              say()
+            }
           }
           .invokeOnCompletion { cancelled -> if (cancelled != null) say?.invoke() }
       if (say == null) logs.afterTap(note.day, splashes)
@@ -102,6 +113,12 @@ internal class NoteDraft(
     wait = null
     unsaved = null
     draft.value = null
+    told = null
+  }
+
+  /** Another day is shown: what fails from here on is news again. */
+  fun dayChanged() {
+    told = null
   }
 
   private fun mark(day: LocalDate, unkept: Boolean) {

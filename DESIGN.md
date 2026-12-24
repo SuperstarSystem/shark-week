@@ -132,9 +132,12 @@ loop, and the error is never written anywhere.
   It belongs to the day: another day does not show it. Typing on another day lets the unkept text
   go, and so does the process ending; the day then shows what is stored. "Delete everything" and a
   backup that has replaced the logs let it go too, kept or not: it was of the logs that are gone.
-  When the save fails and that line is not in sight, because Log has been left, the field shows
-  another day or the screen is gone, the sentence is said in the snackbar instead, never both, by
-  the rules below. The text still waits in its field, with the line, for coming back to that day.
+  When the save fails and that line is not in sight, because the keyboard or the edge of the screen
+  covers it, Log has been left, the field shows another day or the screen is gone, the sentence is
+  said in the snackbar instead, never both, by the rules below. The snackbar says it once while the
+  saves go on failing, not again at each try; after a save that works, or another day, it is new
+  again. The page does not scroll by itself. The text still waits in its field, with the line, for
+  coming back to that day.
 - **A read of the logs:** "Your logs could not be read just now." A tap that was saved and then
   could not be read back says this, not the one above. The screens go on showing what they had, and
   read again after the next save and when they are next opened. Before there is anything to show,

@@ -88,13 +88,16 @@ class LogViewModel(
           }
           .onEach {
             // Also when the day turns by itself at midnight.
-            if (shown != null && shown != it.day) note.saveNow()
+            if (shown != null && shown != it.day) {
+              note.saveNow()
+              note.dayChanged()
+            }
             shown = it.day
             if (it.question == null) closeStaleQuestion()
           }
           .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
 
-  /** The note field, with the line under it, is on screen showing [day]; null when it is not. */
+  /** The line under the note can be seen, and is about [day]; null when it cannot. */
   fun noteOnScreen(day: LocalDate?) {
     note.onScreen = day
   }

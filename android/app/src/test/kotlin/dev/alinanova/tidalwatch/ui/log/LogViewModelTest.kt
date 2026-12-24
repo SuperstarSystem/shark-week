@@ -378,6 +378,86 @@ class LogViewModelTest {
     assertEquals(Failure.SAVE, failures.waiting.value)
   }
 
+  /** Types on with saves failing, and waits for the next of them. */
+  private fun TestScope.tryToSave(model: LogViewModel, text: String, day: LocalDate = TODAY) {
+    model.type(text, day)
+    advanceTimeBy(301)
+  }
+
+  @Test
+  fun `a note that keeps failing out of sight is said once, not at every try`() = runTest {
+    val logs = FailingLogs()
+    val model = model(logs)
+    logs.failSaves = true
+
+    tryToSave(model, "helio")
+    assertEquals(Failure.SAVE, failures.waiting.value)
+    failures.said(Failure.SAVE)
+    tryToSave(model, "heliotr")
+    tryToSave(model, "heliotrope")
+
+    assertNull(failures.waiting.value)
+  }
+
+  @Test
+  fun `a note that fails again after a save has worked is said again`() = runTest {
+    val logs = FailingLogs()
+    val model = model(logs)
+    logs.failSaves = true
+    tryToSave(model, "helio")
+    failures.said(Failure.SAVE)
+
+    logs.failSaves = false
+    tryToSave(model, "heliotr")
+    logs.failSaves = true
+    tryToSave(model, "heliotrope")
+
+    assertEquals(Failure.SAVE, failures.waiting.value)
+  }
+
+  @Test
+  fun `a failure seen under the note is said at the bottom once the line is out of sight`() =
+      runTest {
+        val logs = FailingLogs()
+        val model = model(logs)
+        model.noteOnScreen(TODAY)
+        logs.failSaves = true
+        tryToSave(model, "helio")
+        assertNull(failures.waiting.value)
+
+        // The keyboard comes over the line.
+        model.noteOnScreen(null)
+        tryToSave(model, "heliotr")
+        assertEquals(Failure.SAVE, failures.waiting.value)
+        failures.said(Failure.SAVE)
+        model.noteOnScreen(TODAY)
+        tryToSave(model, "heliotro")
+        model.noteOnScreen(null)
+        tryToSave(model, "heliotrope")
+
+        assertNull(failures.waiting.value)
+      }
+
+  @Test
+  fun `another day, or everything deleted, starts a new run of failures`() = runTest {
+    val logs = FailingLogs()
+    val replaced = MutableSharedFlow<Unit>()
+    val model = model(logs, replaced = replaced)
+    logs.failSaves = true
+    tryToSave(model, "helio")
+    failures.said(Failure.SAVE)
+
+    model.onEvent(LogEvent.DayPicked(YESTERDAY))
+    model.onEvent(LogEvent.DayPicked(TODAY))
+    tryToSave(model, "heliotr")
+    assertEquals(Failure.SAVE, failures.waiting.value)
+    failures.said(Failure.SAVE)
+
+    replaced.emit(Unit)
+    tryToSave(model, "heliotrope")
+    assertEquals(Failure.SAVE, failures.waiting.value)
+  }
+
   @Test
   fun `a note that fails as the view model goes is still said`() = runTest {
     val logs = FailingLogs()
