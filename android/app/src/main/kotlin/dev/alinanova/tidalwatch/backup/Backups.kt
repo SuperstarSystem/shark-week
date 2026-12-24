@@ -90,7 +90,7 @@ internal class Backups(
   private suspend fun replaceLogs(history: History): Boolean {
     if (failureOf { data.logs.replaceAll(history) } == null) return true
     var replaced = false
-    failureOf { replaced = data.logs.history.first() == history.asKept() }
+    failureOf { replaced = data.logs.read() == history.asKept() }
     return replaced
   }
 

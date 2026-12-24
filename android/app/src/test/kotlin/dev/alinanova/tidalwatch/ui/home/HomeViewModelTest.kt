@@ -77,7 +77,7 @@ class HomeViewModelTest {
   ): HomeViewModel {
     val eager = UnconfinedTestDispatcher(testScheduler)
     val writes = Writes(CoroutineScope(eager))
-    val model = HomeViewModel(logs, settings, today, writes, splashes, saved)
+    val model = HomeViewModel(logs, settings, today, writes, splashes, saved, time = time)
     backgroundScope.launch(eager) { model.state.collect {} }
     return model
   }
@@ -356,6 +356,7 @@ class HomeViewModelTest {
     model.onEvent(rangeSaved(first, -60, -55))
     val second = model.now.sheet as HomeSheet.AddEarlier
     assertNotEquals(first, second)
+    time += 1.seconds
     // An end more than 20 days after the start is dropped, as `validEnd` says.
     model.onEvent(rangeSaved(second, -32, -1))
     model.onEvent(HomeEvent.SheetClosed(model.now.sheet!!))

@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,7 +72,9 @@ internal fun DateField(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      Text(date?.let { niceDate(it) }.orEmpty(), Modifier.weight(1f))
+      // The last day that may be picked is today, in every field.
+      val locale = LocalConfiguration.current.locales[0]
+      Text(date?.let { fieldDate(it, days.last, locale) }.orEmpty(), Modifier.weight(1f))
       // So that an empty field looks like something to tap; the field itself says what it is.
       Icon(
           painterResource(R.drawable.ic_calendar),

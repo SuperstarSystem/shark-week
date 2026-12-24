@@ -14,6 +14,7 @@ import dev.alinanova.tidalwatch.ui.common.addSymptom
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
 import dev.alinanova.tidalwatch.ui.common.ownName
+import dev.alinanova.tidalwatch.ui.common.readOrNull
 import dev.alinanova.tidalwatch.ui.common.startedQuestion
 import dev.alinanova.tidalwatch.ui.common.toggleFlow
 import dev.alinanova.tidalwatch.ui.common.toggleSymptom
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -51,11 +52,16 @@ class LogViewModel(
     private val writes: Writes,
     private val splashes: Splashes,
     private val saved: SavedStateHandle,
+    replaced: Flow<Unit> = emptyFlow(),
 ) : ViewModel() {
   private val note = NoteDraft(viewModelScope, logs, writes, splashes)
 
   /** The day last shown. */
   private var shown: LocalDate? = null
+
+  init {
+    viewModelScope.launch { replaced.collect { note.forget() } }
+  }
 
   private val days =
       combine(today, saved.getStateFlow<String?>(DAY, null)) { now, kept ->
@@ -82,11 +88,19 @@ class LogViewModel(
           }
           .onEach {
             // Also when the day turns by itself at midnight.
-            if (shown != null && shown != it.day) note.saveNow()
+            if (shown != null && shown != it.day) {
+              note.saveNow()
+              note.dayChanged()
+            }
             shown = it.day
             if (it.question == null) closeStaleQuestion()
           }
           .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
+
+  /** The line under the note can be seen, and is about [day]; null when it cannot. */
+  fun noteOnScreen(day: LocalDate?) {
+    note.onScreen = day
+  }
 
   /** Shows [date], or today if that is later. */
   fun show(date: LocalDate) {
@@ -162,7 +176,7 @@ class LogViewModel(
   private suspend fun closeStaleQuestion() {
     val asked = saved.get<String>(ASKED) ?: return
     val day = LocalDate.parse(asked)
-    val gone = startedQuestion(logs.history.first(), day) == null
-    if (gone) close(day)
+    val history = logs.readOrNull() ?: return
+    if (startedQuestion(history, day) == null) close(day)
   }
 }

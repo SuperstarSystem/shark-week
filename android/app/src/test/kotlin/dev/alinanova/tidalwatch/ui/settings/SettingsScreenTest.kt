@@ -140,7 +140,8 @@ class SettingsScreenTest {
     node("They stay calm when shark week is far off and get taller and faster as it gets closer.")
         .assertExists()
     node("Optional. Only used to make tips fit you.").assertExists()
-    node("Everything stays on this phone. Nothing is uploaded.").assertExists()
+    node("Your logs stay on this phone, apart from backups and what is sent for tips.")
+        .assertExists()
   }
 
   @Test
@@ -302,7 +303,7 @@ class SettingsScreenTest {
             "TIPS",
             "APP_LOCK",
             "Your data",
-            "Everything stays on this phone. Nothing is uploaded.",
+            "Your logs stay on this phone, apart from backups and what is sent for tips.",
             "YOUR_DATA",
             DELETE,
         )

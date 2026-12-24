@@ -7,14 +7,25 @@ import org.junit.jupiter.api.Test
 private val WORDS = NEVER_SHOW.getValue(ENGLISH).words
 
 class NeverShowTest {
-  /** The plan's table, so that a word cannot drop out of the list, or join it, unseen. */
+  /**
+   * The agreed words, so that one cannot drop out of the list, or join it, unseen: those of the
+   * wording guard plan, and those the maintainer added with ALI-6775.
+   */
   private val table =
       listOf(
           "period, periods, period's",
+          "menstrual, menstrually, menstruate, menstruates, menstruated, menstruating, menstruation",
+          "menstruations, menses, time of the month, pms",
           "fertility, fertile, fertile window, ovulation, ovulate, ovulates, ovulated, ovulating",
+          "infertile, infertility, conceive, conceives, conceived, conceiving, conception",
+          "conceptions",
           "pregnancy, pregnancies, pregnant",
           "female, females, woman, women, woman's, women's, women's health",
+          "feminine, girl, girls, lady, ladies",
           "uterus, uteruses, vagina, vaginas, breast, breasts",
+          "womb, wombs, cervix, cervixes, cervices, cervical, ovary, ovaries, ovarian, uterine",
+          "vaginal, vulva, vulvas, vulvae, anatomy, anatomies, anatomical, anatomically",
+          "streak, streaks, missed a day, missed days, you forgot",
       )
 
   /** Characters that look like an apostrophe. */
@@ -33,7 +44,8 @@ class NeverShowTest {
 
   @Test
   fun theWordsForTheTipsInstructionsAreTheOnesInThePlan() {
-    val expected = "fertility, ovulation, pregnancy, women, female, uterus, vagina, breasts"
+    val expected =
+        "fertility, ovulation, pregnancy, women, female, uterus, vagina, breasts, anatomical"
     assertEquals(expected.split(", "), NEVER_SHOW_IN_TIPS_SYSTEM)
     assertTrue(WORDS.containsAll(NEVER_SHOW_IN_TIPS_SYSTEM))
   }
@@ -115,6 +127,46 @@ class NeverShowTest {
         // A phrase or a form with an apostrophe still holds its shorter words whole.
         assertTrue(word !in neverShowHits(text), text)
       }
+    }
+  }
+
+  @Test
+  fun findsTheAddedWordsInASentence() {
+    val sentences =
+        mapOf(
+            "That time of the month again." to "time of the month",
+            "Menstrual cramps are common." to "menstrual",
+            "Trying to conceive?" to "conceive",
+            "A girl's guide" to "girl",
+            "Ladies, take note." to "ladies",
+            "Feeling PMS-y?" to "pms",
+            "A 3-day streak!" to "streak",
+            "You missed a day." to "missed a day",
+            "Looks like you forgot to log." to "you forgot",
+        )
+    for ((text, word) in sentences) {
+      assertEquals(listOf(word), neverShowHits(text), text)
+    }
+  }
+
+  @Test
+  fun ignoresWordsThatOnlyLookLikeTheAddedOnes() {
+    // "cycle" on its own is an ordinary word, and stays off the list.
+    val clean =
+        listOf(
+            "Your cycle so far",
+            "A bicycle ride",
+            "A common misconception",
+            "A preconceived idea",
+            "Your girlfriend, a ladybird and a wombat",
+            "A streaky sky",
+            "Forgot your PIN?",
+            "Thank you. Forgot something?",
+            "It is 9 PM.",
+            "Missed it? A daytime nap helps.",
+        )
+    for (text in clean) {
+      assertEquals(emptyList<String>(), neverShowHits(text), text)
     }
   }
 

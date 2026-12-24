@@ -9,8 +9,11 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.data.DATABASE_NAME
+import dev.alinanova.tidalwatch.data.LONG_HISTORY
+import dev.alinanova.tidalwatch.data.SET_ASIDE_COMING
 import dev.alinanova.tidalwatch.data.SET_ASIDE_FOLDER
 import dev.alinanova.tidalwatch.data.SET_ASIDE_NOTE
+import dev.alinanova.tidalwatch.data.SET_ASIDE_UNDER_WAY
 import dev.alinanova.tidalwatch.data.inNoBackup
 import dev.alinanova.tidalwatch.data.setAsideFiles
 import dev.alinanova.tidalwatch.data.writeDatabaseWithADamagedPage
@@ -27,7 +30,10 @@ import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -36,6 +42,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -100,6 +107,19 @@ class DamagedDatabaseInAppTest {
 
     until { seen == true }
     watching.cancel()
+  }
+
+  @Test
+  fun `a save that meets the damage is not told as a full disk`() = test {
+    writeDatabaseWithADamagedPage()
+
+    // Day by day until one of them meets the damaged pages.
+    container.writes
+        .write { LONG_HISTORY.logs.keys.forEach { day -> container.logs.updateDay(day) { it } } }
+        .join()
+
+    assertTrue(said())
+    assertNull(container.failures.waiting.value)
   }
 
   @Test
@@ -207,6 +227,26 @@ class DamagedDatabaseInAppTest {
     assertFalse(said())
     assertFalse(inNoBackup(SET_ASIDE_FOLDER).exists())
     assertEquals(History(), history())
+  }
+
+  @Test
+  fun `Delete everything ends behind a read of a database that cannot be moved`() = test {
+    writeRubbishDatabase()
+    // A file where the folder for the moved files goes, so that they cannot be moved. The mark
+    // keeps it from being cleared away.
+    inNoBackup(SET_ASIDE_UNDER_WAY).createNewFile()
+    inNoBackup(SET_ASIDE_COMING).writeText("in the way")
+    val made = provider.put("new.json")
+    // Done before, so that the save takes its place in the queue at once.
+    container.finishCutShortDelete()
+    coroutineScope {
+      // Reads the logs in the queue of saves, ahead of the delete.
+      val saving = async(start = CoroutineStart.UNDISPATCHED) { container.saveBackup(made) }
+
+      withTimeout(10.seconds) { container.deleteEverything() }
+
+      assertFalse(saving.await())
+    }
   }
 
   @Test

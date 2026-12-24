@@ -53,7 +53,12 @@ class ReadAppBackupTest {
         read.data.history.logs.values.toList(),
     )
     assertEquals(
-        listOf(note(BackupNote.Kind.BAD_DAY, 4), note(BackupNote.Kind.UNKNOWN_FLOW)),
+        listOf(
+            note(BackupNote.Kind.BAD_DAY, 4),
+            note(BackupNote.Kind.UNKNOWN_FLOW),
+            note(BackupNote.Kind.BAD_SYMPTOMS),
+            note(BackupNote.Kind.BAD_NOTE),
+        ),
         read.notes,
     )
   }
@@ -77,10 +82,42 @@ class ReadAppBackupTest {
     val days =
         """[{"date": "2025-03-01", "flow": "light"}, {"date": "2025-03-01", "flow": "heavy"}]"""
 
-    val history = readOk(version2(sharkWeeks = weeks, days = days)).data.history
+    val read = readOk(version2(sharkWeeks = weeks, days = days))
+    val history = read.data.history
 
     assertEquals(listOf(SharkWeek(day("2025-03-01"), day("2025-03-06"))), history.sharkWeeks)
     assertEquals(listOf(FlowLevel.HEAVY), history.logs.values.map { it.flow })
+    assertEquals(
+        listOf(note(BackupNote.Kind.DOUBLE_START), note(BackupNote.Kind.DOUBLE_DAY)),
+        read.notes,
+    )
+  }
+
+  @Test
+  fun entriesListedTwiceThatDifferAreCounted() {
+    val weeks =
+        """[{"start": "2025-03-01", "end": "2025-03-04"}, {"start": "2025-03-01", "end": null},
+            {"start": "2025-03-01", "end": "2025-03-06"}, {"start": "2025-04-01", "end": null},
+            {"start": "2025-04-01", "end": "2025-04-05"}]"""
+    val days =
+        """[{"date": "2025-03-01", "flow": "light"}, {"date": "2025-03-01", "note": "calm"},
+            {"date": "2025-03-01", "flow": "heavy"}]"""
+
+    assertNotes(
+        version2(sharkWeeks = weeks, days = days),
+        note(BackupNote.Kind.DOUBLE_START, 2),
+        note(BackupNote.Kind.DOUBLE_DAY),
+    )
+  }
+
+  @Test
+  fun entriesListedTwiceThatAreTheSameLoseNothing() {
+    val weeks =
+        """[{"start": "2025-03-01", "end": "2025-03-04"}, {"start": "2025-03-01", "end": "2025-03-04"}]"""
+    val days =
+        """[{"date": "2025-03-01", "flow": "light"}, {"date": "2025-03-01", "flow": "light"}]"""
+
+    assertNotes(version2(sharkWeeks = weeks, days = days))
   }
 
   @Test
@@ -88,7 +125,7 @@ class ReadAppBackupTest {
     val read = readOk(version2(notStart = """["2025-02-14", "never", 1]"""))
 
     assertEquals(setOf(day("2025-02-14")), read.data.history.notStart)
-    assertEquals(emptyList<BackupNote>(), read.notes)
+    assertEquals(listOf(note(BackupNote.Kind.BAD_NOT_START, 2)), read.notes)
     assertNotes(version2(notStart = """{"a": 1}"""), note(BackupNote.Kind.BAD_SETTING))
     assertNotes(version2(notStart = "null"))
   }

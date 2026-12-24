@@ -33,7 +33,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private val READ_AGAIN = 1.seconds
 
-/** The longest that "Delete everything" waits for a cancelled write to clean up. */
+/** The longest that a folder is waited for, before it is forgotten, to take a half file away. */
 private val CLEAN_UP_WAIT = 5.seconds
 
 /**
@@ -111,7 +111,10 @@ internal class AutomaticBackups(
     }
   }
 
-  /** Backups go to [tree] from now on; false, with the choice as before, when it cannot be used. */
+  /**
+   * Backups go to [tree] from now on; false, with the choice as before, when it cannot be used. A
+   * half file in the folder before is removed, if that is another one.
+   */
   suspend fun choose(tree: Uri): Boolean {
     if (!files.keep(tree)) return false
     var chosen = false
@@ -119,7 +122,8 @@ internal class AutomaticBackups(
       val old = prefs.kept.first().folder
       val name = files.folderName(tree)
       if (name != null) {
-        cancel()
+        // The day of an unfinished write is remembered only for the same folder.
+        if (old == tree.toString()) cancel() else stopAndRemoveHalfFile()
         prefs.choose(tree.toString(), name)
         chosen = true
         gone.value = null
@@ -131,9 +135,9 @@ internal class AutomaticBackups(
     return chosen
   }
 
-  /** "Turn off". The backup files stay where they are. */
+  /** "Turn off". The backup files stay where they are, save a half one. */
   suspend fun turnOff() {
-    cancel()
+    stopAndRemoveHalfFile()
     failureOf {
       val old = prefs.kept.first().folder
       prefs.clear()
@@ -142,18 +146,31 @@ internal class AutomaticBackups(
   }
 
   /**
-   * For "Delete everything": stops a write, waits a little for it to remove its half file, which
-   * needs the permission, then gives the permission back and forgets the folder. The backup files
-   * stay. It throws when the folder could not be forgotten.
+   * For "Delete everything": stops a write and removes a half file, which needs the permission,
+   * then gives the permission back and forgets the folder. The backup files stay. It throws when
+   * the folder could not be forgotten.
    */
   suspend fun forget() {
     // Cancelled once more: one may have started since the delete began, and it waits in the queue
     // behind this step.
-    val job = synchronized(this) { running }
-    job?.cancel()
-    withTimeoutOrNull(cleanUpWait) { job?.join() }
+    stopAndRemoveHalfFile()
     files.releaseAll()
     prefs.clear()
+  }
+
+  /**
+   * Stops a write under way, lets it clean up, and then removes the half file of a write that was
+   * cut short, as the folder and the day of that write are about to be forgotten. It waits no
+   * longer than [cleanUpWait]: a provider may never answer, and a call to it cannot be stopped.
+   */
+  private suspend fun stopAndRemoveHalfFile() {
+    val job = synchronized(this) { running }
+    job?.cancel()
+    val tidied = scope.launch {
+      job?.join()
+      failureOf { files.removeHalfFile(prefs.kept.first(), compute) }
+    }
+    if (withTimeoutOrNull(cleanUpWait) { tidied.join() } == null) tidied.cancel()
   }
 
   private suspend fun write(folder: String) {
@@ -179,7 +196,8 @@ internal class AutomaticBackups(
     val others = unfinished?.let { files.withoutHalfFile(listed, it, compute) } ?: listed
     val name = autoBackupFileName(due.day)
     val todays = others.firstOrNull { it.name == name }
-    if (todays != null && !mayReplace(todays, due) || !prefs.begin(folder, due.day)) return
+    if (todays != null && !files.mayReplace(todays, due, compute) || !prefs.begin(folder, due.day))
+        return
     val text = withContext(compute) { writeBackup(due.data, due.day) }
     val written = files.writeNamed(tree, others, name, text) ?: return
     // An empty history must not push out the backups that hold something.
@@ -188,16 +206,6 @@ internal class AutomaticBackups(
       files.removeOld(others, written, due.day, due.since)
     }
   }
-
-  /**
-   * Whether today's file, [todays], may be written over. An empty history, as after "Delete
-   * everything", must not replace a backup that may hold something. A file this install did not
-   * begin today may be an earlier install's whole history, so only one that is clearly not a backup
-   * is replaced; the next day writes a file of its own.
-   */
-  private suspend fun mayReplace(todays: FolderDocument, due: Due): Boolean =
-      due.data.history.holdsSomething() &&
-          (due.begun == due.day || files.isNoBackup(todays.document, compute))
 }
 
 /**
@@ -211,5 +219,19 @@ private class Due(
     val since: LocalDate,
     val data: BackupData,
 )
+
+/**
+ * Whether today's file, [todays], may be written over. An empty history, as after "Delete
+ * everything", must not replace a backup that may hold something. A file this install did not begin
+ * today may be an earlier install's whole history, so only one that is clearly not a backup is
+ * replaced; the next day writes a file of its own.
+ */
+private suspend fun BackupFiles.mayReplace(
+    todays: FolderDocument,
+    due: Due,
+    compute: CoroutineContext,
+): Boolean =
+    due.data.history.holdsSomething() &&
+        (due.begun == due.day || isNoBackup(todays.document, compute))
 
 private fun History.holdsSomething() = sharkWeeks.isNotEmpty() || logs.isNotEmpty()

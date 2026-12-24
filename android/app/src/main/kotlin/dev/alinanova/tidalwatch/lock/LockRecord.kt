@@ -12,7 +12,11 @@ internal data class LockRecord(
     val biometric: Boolean,
     val hide: Boolean,
     val tries: Tries,
-)
+) {
+  /** Whether a PIN or fingerprint or face is on. */
+  val on: Boolean
+    get() = pin != null || biometric
+}
 
 /** What reading the lock's file gives. */
 internal sealed interface StoredLock {

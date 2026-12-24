@@ -19,14 +19,22 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Home with the sentence that the logs were set aside, over the empty history that goes with it.
+ * Home with the sentence that the logs were set aside, over the empty history that goes with it,
+ * and with the one that the logs came back without the lock, over logs.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = SCREENSHOT_DEVICE)
 class SetAsideScreenshotTest(private val shot: Shot) {
-  class Shot(val name: String, val dark: Boolean = false, val largeFont: Boolean = false) {
-    override fun toString() = "home-set-aside-$name"
+  class Shot(
+      val name: String,
+      val dark: Boolean = false,
+      val largeFont: Boolean = false,
+      /** The logs came back without the lock, instead of being set aside. */
+      val restored: Boolean = false,
+  ) {
+    override fun toString() =
+        if (restored) "home-restored-without-lock-$name" else "home-set-aside-$name"
   }
 
   @get:Rule(order = 0) val fontSize = fontSizeRule { shot.largeFont }
@@ -45,11 +53,15 @@ class SetAsideScreenshotTest(private val shot: Shot) {
 
   @Test
   fun picture() {
-    val history = HomeHistories.none
+    val history = if (shot.restored) HomeHistories.hints else HomeHistories.none
     compose.setContent {
       val look = ShellLook(ThemeName.CLASSIC, tide = true, tideLevel(history, HOME_TODAY))
       AppShell(look, Tab.HOME, {}, 0) {
-        HomeScreen(homeStateOf(history).copy(logsSetAside = true), {})
+        val state = homeStateOf(history)
+        HomeScreen(
+            state.copy(logsSetAside = !shot.restored, lockNotRestored = shot.restored),
+            {},
+        )
       }
     }
 
@@ -60,6 +72,13 @@ class SetAsideScreenshotTest(private val shot: Shot) {
     @JvmStatic
     @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
     fun shots(): List<Shot> =
-        listOf(Shot("light"), Shot("dark", dark = true), Shot("large-font", largeFont = true))
+        listOf(
+            Shot("light"),
+            Shot("dark", dark = true),
+            Shot("large-font", largeFont = true),
+            Shot("light", restored = true),
+            Shot("dark", dark = true, restored = true),
+            Shot("large-font", largeFont = true, restored = true),
+        )
   }
 }

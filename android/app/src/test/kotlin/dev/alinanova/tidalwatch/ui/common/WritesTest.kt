@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.ui.common
 
 import java.io.IOException
+import java.time.LocalDate
 import java.util.Collections
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -18,12 +19,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+private val DAY = LocalDate.parse("2024-03-20")
 private const val SAVES = 200
 private const val LIMIT_MILLIS = 5_000L
 
 class WritesTest {
   private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-  private val writes = Writes(scope)
+  private val failures = Failures()
+  private val writes = Writes(scope, failures)
 
   @After fun cancel() = scope.cancel()
 
@@ -62,6 +65,77 @@ class WritesTest {
     } finally {
       Thread.setDefaultUncaughtExceptionHandler(before)
     }
+  }
+
+  @Test
+  fun `a save that fails is said`() = runBlocking {
+    withTimeout(LIMIT_MILLIS) { writes.write { throw IOException("made up") }.join() }
+
+    assertEquals(Failure.SAVE, failures.waiting.value)
+  }
+
+  @Test
+  fun `a read after a save that fails is told apart from the save`() = runBlocking {
+    val logs = FailingLogs().apply { failReads = true }
+
+    withTimeout(LIMIT_MILLIS) { writes.write { logs.afterTap(DAY, Splashes()) }.join() }
+
+    assertEquals(Failure.READ, failures.waiting.value)
+  }
+
+  @Test
+  fun `a save that works, and one that is stopped, say nothing`() = runBlocking {
+    withTimeout(LIMIT_MILLIS) {
+      writes.write {}.join()
+      val stopped = writes.write { delay(LIMIT_MILLIS) }
+      stopped.cancel()
+      stopped.join()
+    }
+
+    assertNull(failures.waiting.value)
+  }
+
+  @Test
+  fun `a save that met a damaged database is not told as one`() = runBlocking {
+    var setAsides = 0
+    val writes = Writes(scope, failures) { setAsides }
+
+    withTimeout(LIMIT_MILLIS) {
+      writes
+          .write {
+            setAsides++
+            throw IOException("made up")
+          }
+          .join()
+    }
+    assertNull(failures.waiting.value)
+
+    // A later one that fails for another reason is.
+    withTimeout(LIMIT_MILLIS) { writes.write { throw IOException("made up") }.join() }
+    assertEquals(Failure.SAVE, failures.waiting.value)
+  }
+
+  @Test
+  fun `nothing that fails while the app is away is kept to be said`() = runBlocking {
+    failures.say(Failure.SAVE)
+    failures.wentAway()
+    assertNull(failures.waiting.value)
+
+    withTimeout(LIMIT_MILLIS) { writes.write { throw IOException("made up") }.join() }
+    failures.cameBack()
+
+    assertNull(failures.waiting.value)
+  }
+
+  @Test
+  fun `only the newest failure waits, and only until it has been said`() {
+    failures.say(Failure.SAVE)
+    failures.say(Failure.READ)
+    failures.said(Failure.SAVE)
+    assertEquals(Failure.READ, failures.waiting.value)
+
+    failures.said(Failure.READ)
+    assertNull(failures.waiting.value)
   }
 
   @Test

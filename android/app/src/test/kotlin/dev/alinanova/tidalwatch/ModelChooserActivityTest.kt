@@ -95,12 +95,22 @@ class ModelChooserActivityTest {
     waitFor { models.asked.size == 1 }
   }
 
+  /**
+   * Answers the last request and waits until it has been dealt with. Until then no other one can
+   * start, and a chooser opened meanwhile counts for this one too.
+   */
+  private fun answer(answer: ModelsAnswer) {
+    val request = models.asked.last()
+    request.answer.complete(answer)
+    waitFor { request.job.isCompleted }
+  }
+
   private fun hasKey() = runBlocking { container.hasKey.first() }
 
   @Test
   fun `saving and opening ask once each, a refused key is said and stays, a good one fills`() {
     saveAKey()
-    models.asked.last().answer.complete(ModelsAnswer.WrongKey)
+    answer(ModelsAnswer.WrongKey)
 
     waitFor { exists(WRONG_KEY) }
     assertTrue(hasKey())
@@ -109,7 +119,7 @@ class ModelChooserActivityTest {
     tap("Model")
     waitFor { models.asked.size == 2 }
     val list = listOf(ModelChoice("claude-opus-5-6", "Claude Opus 5.6"))
-    models.asked.last().answer.complete(ModelsAnswer.Models(list))
+    answer(ModelsAnswer.Models(list))
 
     waitFor { exists("Claude Opus 5.6") && !exists(WRONG_KEY) }
     compose.onNodeWithText("Claude Opus 5.6").performClick()
@@ -123,17 +133,15 @@ class ModelChooserActivityTest {
     val watching = CoroutineScope(Dispatchers.Default)
     watching.launch { container.modelChoices.collect { it.sentence?.let(seen::add) } }
     saveAKey()
-    models.asked.last().answer.complete(ModelsAnswer.NotSent)
+    // Not opened before the first request is over: its failure would then be told.
+    answer(ModelsAnswer.NotSent)
 
-    // One request at a time: a second one starts only when the first has been dealt with.
-    waitFor {
-      container.openModelChooser()
-      models.asked.size == 2
-    }
+    container.openModelChooser()
+    waitFor { models.asked.size == 2 }
     assertEquals(emptyList<ModelsSentence>(), seen.toList())
     assertTrue(!exists(NOT_LOADED) && !exists(WRONG_KEY) && hasKey())
 
-    models.asked.last().answer.complete(ModelsAnswer.NotSent)
+    answer(ModelsAnswer.NotSent)
     waitFor { exists(NOT_LOADED) }
     watching.cancel()
   }

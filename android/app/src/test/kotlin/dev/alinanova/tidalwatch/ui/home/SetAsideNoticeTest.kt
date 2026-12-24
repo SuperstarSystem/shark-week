@@ -61,7 +61,7 @@ class SetAsideNoticeTest {
               Writes(CoroutineScope(UnconfinedTestDispatcher(testScheduler))),
               Splashes(),
               SavedStateHandle(),
-              SetAsideNotice(stands) { dismissed++ },
+              HomeNotice(stands) { dismissed++ },
           )
       backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
       assertFalse(model.state.value!!.logsSetAside)
@@ -98,5 +98,55 @@ class SetAsideNoticeTest {
         .assertExists()
     compose.onNodeWithText("OK").performClick()
     assertEquals(listOf<HomeEvent>(HomeEvent.SetAsideOkTapped), events)
+  }
+
+  @Test
+  fun `the sentence that the logs came back without the lock comes, and OK is passed on`() =
+      runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+          val stands = MutableStateFlow(false)
+          var dismissed = 0
+          val model =
+              HomeViewModel(
+                  FakeLogRepository(),
+                  FakeSettingsRepository(),
+                  flowOf(HOME_TODAY),
+                  Writes(CoroutineScope(UnconfinedTestDispatcher(testScheduler))),
+                  Splashes(),
+                  SavedStateHandle(),
+                  notRestored = HomeNotice(stands) { dismissed++ },
+              )
+          backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            model.state.collect {}
+          }
+          assertFalse(model.state.value!!.lockNotRestored)
+
+          stands.value = true
+          assertTrue(model.state.value!!.lockNotRestored)
+          assertFalse(model.state.value!!.logsSetAside)
+          model.onEvent(HomeEvent.NotRestoredOkTapped)
+
+          assertEquals(1, dismissed)
+        } finally {
+          Dispatchers.resetMain()
+        }
+      }
+
+  @Test
+  fun `that sentence stands above the others too, with its own OK`() {
+    val events = mutableListOf<HomeEvent>()
+    val words = "Your logs were restored without the app lock. You can set it again in Settings."
+    compose.setContent {
+      TidalTheme(ThemeName.CLASSIC) {
+        HomeScreen(homeStateOf(HomeHistories.none).copy(lockNotRestored = true), { events += it })
+      }
+    }
+
+    val sentence = compose.onNodeWithText(words).fetchSemanticsNode()
+    val status = compose.onNodeWithText("Not enough info yet.").fetchSemanticsNode()
+    assertTrue(sentence.boundsInRoot.bottom <= status.boundsInRoot.top)
+    compose.onNodeWithText("OK").performClick()
+    assertEquals(listOf<HomeEvent>(HomeEvent.NotRestoredOkTapped), events)
   }
 }

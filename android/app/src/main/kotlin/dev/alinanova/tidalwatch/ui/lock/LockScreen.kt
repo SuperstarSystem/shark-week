@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.ui.lock
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -65,19 +66,9 @@ private fun ColumnScope.Door(state: LockState, onEvent: (LockEvent) -> Unit) {
       if (state.biometric) Words(stringResource(R.string.lock_or_biometric))
     }
   }
-  if (state.biometric) {
-    Button(
-        { onEvent(LockEvent.BiometricTapped) },
-        Modifier.widthIn(max = PAD_WIDTH).fillMaxWidth().heightIn(min = KEY_HEIGHT),
-        enabled = !state.busy,
-    ) {
-      Text(
-          stringResource(R.string.button_use_biometric),
-          style = MaterialTheme.typography.titleMedium,
-          textAlign = TextAlign.Center,
-      )
-    }
-  }
+  if (state.biometric) PromptButton(R.string.button_use_biometric, state, onEvent)
+  if (state.restored) Words(stringResource(R.string.lock_restored))
+  if (state.restored) PromptButton(R.string.button_unlock, state, onEvent)
   val says = state.says
   val sentence = says?.let { lockWords(it) }.orEmpty()
   val counting = says is LockSentence.TooManyTries
@@ -99,6 +90,22 @@ private fun ColumnScope.Door(state: LockState, onEvent: (LockEvent) -> Unit) {
     StatusLine(sentence, busy = state.busy)
   }
   WayOut(state, onEvent)
+}
+
+/** Opens Android's own question. */
+@Composable
+private fun PromptButton(@StringRes words: Int, state: LockState, onEvent: (LockEvent) -> Unit) {
+  Button(
+      { onEvent(LockEvent.BiometricTapped) },
+      Modifier.widthIn(max = PAD_WIDTH).fillMaxWidth().heightIn(min = KEY_HEIGHT),
+      enabled = !state.busy,
+  ) {
+    Text(
+        stringResource(words),
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+    )
+  }
 }
 
 /**

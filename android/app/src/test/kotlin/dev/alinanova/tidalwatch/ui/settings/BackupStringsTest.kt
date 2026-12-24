@@ -122,6 +122,36 @@ class BackupStringsTest {
         "The flow of 2 days could not be read and was left out.",
     )
     check(
+        R.plurals.backup_double_starts,
+        "1 shark week was in the file more than once. Only the last entry was kept.",
+        "2 shark weeks were in the file more than once. Only the last entry for each was kept.",
+    )
+    check(
+        R.plurals.backup_double_days,
+        "1 day was in the file more than once. Only the last entry was kept.",
+        "2 days were in the file more than once. Only the last entry for each was kept.",
+    )
+    check(
+        R.plurals.backup_bad_symptoms,
+        "Some symptoms of 1 day could not be read and were left out.",
+        "Some symptoms of 2 days could not be read and were left out.",
+    )
+    check(
+        R.plurals.backup_bad_notes,
+        "The note of 1 day could not be read and was left out.",
+        "The notes of 2 days could not be read and were left out.",
+    )
+    check(
+        R.plurals.backup_bad_not_starts,
+        "1 answer that a day did not start a shark week could not be read and was left out.",
+        "2 answers that a day did not start a shark week could not be read and were left out.",
+    )
+    check(
+        R.plurals.backup_long_notes,
+        "1 note was longer than the app keeps and was shortened.",
+        "2 notes were longer than the app keeps and were shortened.",
+    )
+    check(
         R.plurals.backup_bad_settings,
         "1 setting could not be read and was set to its usual value.",
         "2 settings could not be read and were set to their usual values.",

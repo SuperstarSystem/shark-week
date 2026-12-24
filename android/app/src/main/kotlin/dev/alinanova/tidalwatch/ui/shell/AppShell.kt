@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -20,19 +19,26 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +49,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.model.ThemeName
+import dev.alinanova.tidalwatch.ui.common.Failure
 import dev.alinanova.tidalwatch.ui.common.FinSplash
 import dev.alinanova.tidalwatch.ui.common.TideBackground
 import dev.alinanova.tidalwatch.ui.theme.FlagStripe
@@ -61,6 +68,7 @@ fun AppShell(
     onTab: (Tab) -> Unit,
     splashes: Int,
     modifier: Modifier = Modifier,
+    notice: ShellNotice? = null,
     content: @Composable (Tab) -> Unit,
 ) {
   if (look == null) {
@@ -68,7 +76,12 @@ fun AppShell(
     val background =
         if (isSystemInDarkTheme()) android.R.color.system_background_dark
         else android.R.color.system_background_light
-    Spacer(modifier.fillMaxSize().background(colorResource(background)))
+    Box(modifier.fillMaxSize().background(colorResource(background))) {
+      // With nothing to show, a failed read is why, and still has to be said.
+      if (notice != null) {
+        Said(notice, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+      }
+    }
     return
   }
   // Back goes home from another tab. On Home the system has it, with its back preview.
@@ -98,10 +111,38 @@ fun AppShell(
         TideBackground(look.tideLevel, look.tide, Modifier.align(Alignment.BottomCenter))
         Box(Modifier.fillMaxSize().then(beside).imePadding()) { content(tab) }
         FinSplash(splashes, Modifier.align(AbsoluteAlignment.BottomLeft).padding(bottom = 8.dp))
+        // Here and not in the Scaffold's own place for it: this one stays above the keyboard.
+        Said(notice, Modifier.align(Alignment.BottomCenter).then(beside).imePadding())
       }
     }
   }
 }
+
+/**
+ * The failure that waits, in a snackbar. A sheet or a dialog is a window over this one, which would
+ * hide it: it is said once this window is the one in front again.
+ */
+@Composable
+private fun Said(notice: ShellNotice?, modifier: Modifier = Modifier) {
+  val host = remember { SnackbarHostState() }
+  val inFront = LocalWindowInfo.current.isWindowFocused
+  val failure = notice?.failure
+  val sentence = failure?.let { stringResource(it.sentence) }
+  LaunchedEffect(failure, inFront) {
+    if (failure != null && sentence != null && inFront) {
+      host.showSnackbar(sentence, duration = SnackbarDuration.Long)
+      notice.said(failure)
+    }
+  }
+  SnackbarHost(host, modifier)
+}
+
+private val Failure.sentence: Int
+  get() =
+      when (this) {
+        Failure.SAVE -> R.string.save_failed
+        Failure.READ -> R.string.read_failed
+      }
 
 @Composable
 private fun TopBar(theme: ThemeName) {

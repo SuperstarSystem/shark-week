@@ -13,6 +13,9 @@ interface BiometricGate {
   /** Whether the phone has a fingerprint or face that can be asked for. */
   fun canOffer(): Boolean
 
+  /** Whether the phone has a screen lock that can be asked for. */
+  fun hasScreenLock(): Boolean
+
   /** Asks now. With [orScreenLock], the phone's screen lock will do as well. */
   suspend fun ask(orScreenLock: Boolean): GateAnswer
 

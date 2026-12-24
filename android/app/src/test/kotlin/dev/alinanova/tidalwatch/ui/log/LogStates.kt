@@ -26,6 +26,8 @@ internal object LogStates {
           note = "Slept in and had some tea.",
       )
 
+  val unkept = typical.copy(noteUnkept = true)
+
   private val own =
       listOf(
           "sore knees",

@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.data
 
 import android.os.Looper
+import androidx.room3.immediateTransaction
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
@@ -15,6 +16,7 @@ import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -56,6 +58,18 @@ private val EVERYTHING =
 class RoomLogRepositoryTest {
   private fun test(block: suspend (AppDatabase, RoomLogRepository) -> Unit) = runBlocking {
     withDatabase { block(it, RoomLogRepository(it)) }
+  }
+
+  @Test
+  fun `no way of saving a day stores a note longer than the longest`() = test { _, repository ->
+    val long = "a".repeat(10_001)
+    val log = DayLog(LEAP_DAY, null, emptyList(), long)
+
+    repository.saveDay(log)
+    assertEquals(10_000, repository.read().logs.getValue(LEAP_DAY).note.length)
+
+    repository.replaceAll(History(logs = mapOf(LEAP_DAY to log)))
+    assertEquals(10_000, repository.read().logs.getValue(LEAP_DAY).note.length)
   }
 
   @Test
@@ -234,6 +248,32 @@ class RoomLogRepositoryTest {
           } finally {
             collector.cancelAndJoin()
           }
+        } finally {
+          database.close()
+        }
+      }
+
+  // Room commits transactions of its own, to see which tables changed, on its own threads and when
+  // it gets to them. One of those must not stand for the write that a test means to cancel.
+  @Test
+  fun `the test driver cancels at the commit of a change, not at one of Room's own`() =
+      runBlocking<Unit> {
+        val driver = CancelAfterCommitDriver(AndroidSQLiteDriver())
+        val database = appDatabase(RuntimeEnvironment.getApplication(), driver)
+        try {
+          RoomLogRepository(database).history.first()
+          val caller = Job()
+          driver.doomed = caller
+
+          database.useWriterConnection { connection ->
+            connection.immediateTransaction {
+              usePrepared("SELECT * FROM day_log") { it.step() }
+            }
+          }
+          assertFalse(caller.isCancelled)
+
+          RoomLogRepository(database).addStart(LEAP_DAY)
+          assertTrue(caller.isCancelled)
         } finally {
           database.close()
         }

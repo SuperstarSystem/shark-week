@@ -53,6 +53,8 @@ private class TroubledLogs(private val inner: LogRepository) : LogRepository by 
     emit(inner.history.first())
   }
 
+  override suspend fun read(): History = history.first()
+
   override suspend fun replaceAll(history: History) {
     gate?.await()
     if (failsBefore) throw IOException("made up")
@@ -90,8 +92,20 @@ class BackupsLoadTest {
             bench.day,
             bench.scope,
         )
+    /** How often the load has said that the logs were replaced. */
+    var replaced = 0
+
     val backups =
-        Backups(files, data, bench.tips, bench.writes, bench.day, automatic, Dispatchers.Unconfined)
+        Backups(
+            files,
+            data,
+            bench.tips,
+            bench.writes,
+            bench.day,
+            automatic,
+            Dispatchers.Unconfined,
+            logsReplaced = { replaced++ },
+        )
 
     suspend fun load() = backups.load(LOOKED)
 
@@ -158,6 +172,7 @@ class BackupsLoadTest {
     assertEquals(setOf(OLD_DAY.date), history().logs.keys)
     assertEquals(Settings().headsUpDays, headsUpDays())
     assertEquals("Rest a little.", bench.state().tips)
+    assertEquals(0, replaced)
   }
 
   @Test

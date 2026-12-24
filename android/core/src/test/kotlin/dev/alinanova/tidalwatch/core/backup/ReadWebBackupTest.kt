@@ -160,7 +160,11 @@ class ReadWebBackupTest {
         ),
         read.data.history.logs,
     )
-    assertEquals(listOf(note(BackupNote.Kind.UNKNOWN_FLOW, 3)), read.notes)
+    // The third day had nothing else, so all of it is gone.
+    assertEquals(
+        listOf(note(BackupNote.Kind.BAD_DAY), note(BackupNote.Kind.UNKNOWN_FLOW, 2)),
+        read.notes,
+    )
   }
 
   @Test
@@ -190,7 +194,10 @@ class ReadWebBackupTest {
         ),
         read.data.history.logs.values.toList(),
     )
-    assertEquals(emptyList<BackupNote>(), read.notes)
+    assertEquals(
+        listOf(note(BackupNote.Kind.BAD_SYMPTOMS, 2), note(BackupNote.Kind.BAD_NOTE, 2)),
+        read.notes,
+    )
   }
 
   @Test
@@ -200,7 +207,35 @@ class ReadWebBackupTest {
     val read = readOk(version1(settings = settings))
 
     assertEquals(setOf(day("2025-02-14")), read.data.history.notStart)
-    assertEquals(emptyList<BackupNote>(), read.notes)
+    assertEquals(listOf(note(BackupNote.Kind.BAD_NOT_START, 3)), read.notes)
+  }
+
+  @Test
+  fun aDayWithNothingButDamageIsSaidToBeLeftOut() {
+    val logs =
+        """{"2025-03-01": {"symptoms": "cramps"}, "2025-03-02": {"symptoms": [5]},
+            "2025-03-03": {"note": 5}, "2025-03-04": {"flow": "flood", "note": {}}}"""
+
+    val read = readOk(version1(logs = logs))
+
+    assertTrue(read.data.history.logs.isEmpty())
+    assertEquals(listOf(note(BackupNote.Kind.BAD_DAY, 4)), read.notes)
+  }
+
+  @Test
+  fun symptomsAndNotesThatAreBlankAreNoDamage() {
+    val logs =
+        """{"2025-03-01": {"flow": "light", "symptoms": null, "note": null},
+            "2025-03-02": {"flow": "light", "symptoms": "", "note": ""}}"""
+
+    assertNotes(version1(logs = logs))
+  }
+
+  @Test
+  fun aStartListedTwiceInAWebFileLosesNothing() {
+    val starts = """["2025-03-01", "2025-03-01"]"""
+
+    assertNotes(version1(starts = starts, ends = """{"2025-03-01": "2025-03-05"}"""))
   }
 
   @Test
@@ -212,6 +247,24 @@ class ReadWebBackupTest {
 
     assertEquals(1, read.data.history.logs.size)
     assertEquals(emptyList<BackupNote>(), read.notes)
+  }
+
+  @Test
+  fun aNoteOverTheLongestIsShortenedAndCounted() {
+    val longest = "a".repeat(10_000)
+    val logs =
+        """{"2025-03-01": {"note": "${longest}b"}, "2025-03-02": {"note": "$longest"},
+            "2025-03-03": {"note": "${longest.repeat(3)}"}}"""
+    val days =
+        """[{"date": "2025-03-01", "note": "${longest}b"}, {"date": "2025-03-02", "note": "$longest"},
+            {"date": "2025-03-03", "note": "${longest.repeat(3)}"}]"""
+
+    for (text in listOf(version1(logs = logs), version2(days = days))) {
+      val read = readOk(text)
+
+      assertEquals(List(3) { longest }, read.data.history.logs.values.map { it.note })
+      assertEquals(listOf(note(BackupNote.Kind.LONG_NOTE, 2)), read.notes)
+    }
   }
 
   @Test

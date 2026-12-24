@@ -12,6 +12,7 @@ import dev.alinanova.tidalwatch.core.lock.PadKey
 import dev.alinanova.tidalwatch.core.lock.Tries
 import dev.alinanova.tidalwatch.core.lock.WindowSettings
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.io.PrintStream
 import kotlinx.coroutines.CompletableDeferred
@@ -19,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -49,6 +51,10 @@ class LockCardTest {
   private val app = RuntimeEnvironment.getApplication()
   private val hasher = FakePinHasher()
   private val gate = FakeBiometricGate()
+  private val mark = File(app.filesDir, LOCK_MARK_FILE_NAME)
+
+  /** Whether the mark was there each time the lock's file was written. */
+  private val markAtWrite = mutableListOf<Boolean>()
   private var now = Moment(boot = 1, millis = 1_000_000)
 
   private inner class Process(private val test: TestScope) {
@@ -58,6 +64,7 @@ class LockCardTest {
     val store =
         LockStore(app, dispatcher) { from, to ->
           if (writeFails) throw IOException("made up")
+          markAtWrite += mark.exists()
           check(from.renameTo(to))
         }
     val lock = AppLock(LockParts(store, hasher, gate) { now }, scope) { true }
@@ -365,22 +372,91 @@ class LockCardTest {
       }
 
   @Test
-  fun `a short time away keeps the flow, and drops the digits`() =
+  fun `a short time away keeps the question for the PIN, and drops the digits`() =
       test(pin = true) { process ->
         process.send(LockCardEvent.ChangePin)
         process.digits("12")
         process.leaveFor(SECOND)
         assertEquals(LockSheet.CurrentPin(), process.card.sheet)
+      }
 
+  @Test
+  fun `leaving after the PIN was given closes the sheet, so no one else chooses the next`() =
+      test(pin = true) { process ->
+        val before = process.storedPin()
+        process.send(LockCardEvent.ChangePin)
         process.type(PIN)
         process.type(OTHER)
+
+        process.leaveFor(SECOND)
+
+        assertNull(process.card.sheet)
+        process.type(OTHER)
+        assertEquals(before, process.storedPin())
+        process.send(LockCardEvent.ChangePin)
+        assertEquals(LockSheet.CurrentPin(), process.card.sheet)
+      }
+
+  @Test
+  fun `leaving after fingerprint or face was given closes the sheet too`() =
+      test(biometric = true) { process ->
+        process.send(LockCardEvent.PinSet(true))
+        assertEquals(LockSheet.NewPin(), process.card.sheet)
+
+        process.leaveFor(SECOND)
+
+        assertNull(process.card.sheet)
+        assertNull(process.stored().pin)
+      }
+
+  @Test
+  fun `leaving while the PIN is checked opens no choice of a new one`() =
+      test(pin = true) { process ->
+        val held = CompletableDeferred<Unit>()
+        hasher.held = held
+        process.send(LockCardEvent.ChangePin)
+        process.type(PIN)
+
+        process.leaveFor(SECOND)
+        held.complete(Unit)
+        runCurrent()
+
+        assertNull(process.card.sheet)
+      }
+
+  @Test
+  fun `a first PIN keeps its sheet through a short time away, and starts from the first entry`() =
+      test { process ->
+        process.send(LockCardEvent.PinSet(true))
+        process.type(OTHER)
         process.digits("5")
+
         process.leaveFor(SECOND)
 
         assertEquals(LockSheet.NewPin(), process.card.sheet)
         process.type(OTHER)
         process.type(OTHER)
         assertNull(process.card.sheet)
+        assertTrue(process.card.pinOn)
+      }
+
+  @Test
+  fun `a new PIN that is being stored when the app is left is still stored`() =
+      test(pin = true) { process ->
+        val before = process.storedPin()
+        process.send(LockCardEvent.ChangePin)
+        process.type(PIN)
+        process.type(OTHER)
+        val held = CompletableDeferred<Unit>()
+        hasher.heldMake = held
+        process.type(OTHER)
+
+        process.leaveFor(SECOND)
+        held.complete(Unit)
+        runCurrent()
+
+        assertNull(process.card.sheet)
+        assertTrue(before != process.storedPin())
       }
 
   @Test
@@ -536,4 +612,78 @@ class LockCardTest {
     assertFalse(pin in lines)
     assertFalse(WRONG + WRONG in lines)
   }
+
+  private fun Process.setPin() {
+    send(LockCardEvent.PinSet(true))
+    type(PIN)
+    type(PIN)
+  }
+
+  private fun Process.removePin() {
+    send(LockCardEvent.PinSet(false))
+    type(PIN)
+  }
+
+  @Test
+  fun `setting a lock writes the file and then the mark, switching it off the other way round`() =
+      test { process ->
+        process.setPin()
+        assertEquals(listOf(false), markAtWrite)
+        assertTrue(mark.exists())
+        markAtWrite.clear()
+
+        process.removePin()
+
+        assertEquals(false, markAtWrite.last())
+        assertFalse(mark.exists())
+      }
+
+  @Test
+  fun `fingerprint or face sets the mark and takes it away too`() = test { process ->
+    process.send(LockCardEvent.BiometricSet(true))
+    assertTrue(mark.exists())
+
+    process.send(LockCardEvent.BiometricSet(false))
+
+    assertFalse(mark.exists())
+  }
+
+  @Test
+  fun `a lock that could not be switched off keeps its mark`() =
+      test(pin = true) { process ->
+        process.send(LockCardEvent.PinSet(false))
+        process.writeFails = true
+
+        process.type(PIN)
+
+        assertTrue(process.card.pinOn)
+        assertTrue(mark.exists())
+      }
+
+  @Test
+  fun `a mark that cannot be written does not stop a lock from being set`() = test { process ->
+    app.filesDir.mkdirs()
+    check(app.filesDir.setWritable(false))
+    try {
+      process.setPin()
+
+      assertFalse(mark.exists())
+      assertTrue(process.card.pinOn)
+      assertNull(process.card.says)
+    } finally {
+      app.filesDir.setWritable(true)
+    }
+  }
+
+  @Test
+  fun `setting a lock takes away the sentence that the last one did not come back`() =
+      test { process ->
+        File(app.noBackupFilesDir, LOCK_NOTE_FILE_NAME).createNewFile()
+        process.send(LockCardEvent.HideSet(true))
+        assertTrue(process.lock.notRestored.first())
+
+        process.setPin()
+
+        assertFalse(process.lock.notRestored.first())
+      }
 }

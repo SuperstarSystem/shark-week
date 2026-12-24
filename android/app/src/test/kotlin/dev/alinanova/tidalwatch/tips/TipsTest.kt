@@ -1,11 +1,14 @@
 package dev.alinanova.tidalwatch.tips
 
 import dev.alinanova.tidalwatch.core.model.DayLog
+import dev.alinanova.tidalwatch.core.repo.ApiKeyStore
 import dev.alinanova.tidalwatch.core.tips.TipsSentence
 import dev.alinanova.tidalwatch.core.tips.TipsState
 import dev.alinanova.tidalwatch.core.tips.buildSummary
 import dev.alinanova.tidalwatch.core.tips.tipsRequestText
+import dev.alinanova.tidalwatch.ui.common.Failure
 import java.io.File
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -212,6 +215,22 @@ class TipsTest {
     tips.saveKey("  $MARKER_KEY\n")
     settle()
     assertEquals(MARKER_KEY, keys.read())
+  }
+
+  @Test
+  fun `a key that cannot be saved is said, and nothing follows`() = bench {
+    val stuck =
+        object : ApiKeyStore by keys {
+          override suspend fun save(key: String) = throw IOException("stuck")
+        }
+    val failing = Tips(client, TipsStores(stuck, keys, store, logs, settings), day, writes, scope)
+    var saved = false
+
+    failing.saveKey(MARKER_KEY) { saved = true }
+    settle()
+
+    assertEquals(Failure.SAVE, failures.waiting.value)
+    assertFalse(saved)
   }
 
   @Test

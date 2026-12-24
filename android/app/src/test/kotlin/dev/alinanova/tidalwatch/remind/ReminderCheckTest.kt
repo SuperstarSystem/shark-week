@@ -91,6 +91,8 @@ private class FailingOnce(private val inner: SettingsRepository) : SettingsRepos
 
 private class UnreadableLogs(inner: LogRepository) : LogRepository by inner {
   override val history: Flow<History> = flow { throw IOException("Unreadable") }
+
+  override suspend fun read(): History = throw IOException("Unreadable")
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -56,9 +56,14 @@ fun HomeScreen(
         Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      // One item, so that the sentence takes no room while there is none.
+      // One item, so that the sentences take no room while there are none.
       Column {
-        SetAsideCard(state.logsSetAside) { onEvent(HomeEvent.SetAsideOkTapped) }
+        NoticeCard(state.logsSetAside, R.string.logs_set_aside) {
+          onEvent(HomeEvent.SetAsideOkTapped)
+        }
+        NoticeCard(state.lockNotRestored, R.string.home_restored_without_lock) {
+          onEvent(HomeEvent.NotRestoredOkTapped)
+        }
         StatusCard(state)
       }
       state.startCard?.let { StartCardView(it, onEvent) }

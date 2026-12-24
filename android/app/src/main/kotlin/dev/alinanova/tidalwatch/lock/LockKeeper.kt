@@ -17,6 +17,7 @@ private val NOTHING = LockRecord(pin = null, biometric = false, hide = false, tr
 internal class LockKeeper(
     private val store: LockStore,
     val clock: () -> Moment,
+    private val mark: LockMark,
     private val changed: () -> Unit,
 ) {
   private val mutex = Mutex()
@@ -35,9 +36,17 @@ internal class LockKeeper(
   var removals = 0
     private set
 
+  /**
+   * True when the phone's own backup brought the app back without its lock: there is no file but
+   * the mark, so the phone's screen lock is asked for.
+   */
+  @Volatile
+  var asksScreenLock = false
+    private set
+
   /** Whether the app has to be locked. */
   val lockOn: Boolean
-    get() = !readable || record.pin != null || record.biometric
+    get() = !readable || record.on || asksScreenLock
 
   suspend fun <R> alone(block: suspend () -> R): R = mutex.withLock { block() }
 
@@ -46,17 +55,30 @@ internal class LockKeeper(
     val stored = orElse(StoredLock.Unreadable) { store.read() }
     record = (stored as? StoredLock.Holds)?.record ?: NOTHING
     readable = stored != StoredLock.Unreadable
+    asksScreenLock = false
+    when (stored) {
+      // Also for a mark that could not be written, and a lock set before there was one.
+      is StoredLock.Holds -> if (record.on) mark.set() else mark.clear()
+      StoredLock.Absent -> asksScreenLock = mark.cameBackAlone()
+      StoredLock.Unreadable -> Unit
+    }
     changed()
   }
 
-  /** Inside [alone]. False when [next] could not be written, and then nothing has changed. */
+  /**
+   * Inside [alone]. False when [next] could not be written, and then nothing has changed. The mark
+   * goes before the file that switches the lock off and comes after the one that sets it, so that a
+   * process that ends between leaves no mark without a lock. A mark that fails changes nothing.
+   */
   suspend fun write(next: LockRecord): Boolean {
     // A file that cannot be read is not written over: it may hold a lock.
-    val written = readable && attempt { store.write(next) }
-    if (written) {
-      record = next
-      changed()
-    }
+    if (!readable) return false
+    if (!next.on) mark.clear()
+    val written = attempt { store.write(next) }
+    if (written) record = next
+    // Also when the file could not be written, and the lock that was there stands.
+    if (record.on) mark.set()
+    if (written) changed()
     return written
   }
 
@@ -81,6 +103,19 @@ internal class LockKeeper(
   /** For a phone with no screen lock. */
   suspend fun switchBiometricOff() = alone { keep(record.copy(biometric = false)) }
 
+  /**
+   * Ends the asking after a restore: the screen lock was [given], or there is none any more, which
+   * the user is told. The app stays open also when the mark cannot be removed, and then asks again
+   * at its next start.
+   */
+  suspend fun stopAsking(given: Boolean) = alone {
+    if (asksScreenLock) {
+      asksScreenLock = false
+      if (given) mark.clear() else mark.tell()
+      changed()
+    }
+  }
+
   /** Inside [alone]. What has happened counts even when it cannot be written. */
   private suspend fun keep(next: LockRecord) {
     if (next != record && !write(next)) {
@@ -98,6 +133,7 @@ internal class LockKeeper(
     keys()
     record = NOTHING
     readable = true
+    asksScreenLock = false
     removals++
     changed()
   }

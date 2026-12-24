@@ -77,7 +77,9 @@ internal class LockPad(
   }
 
   private fun prompt() {
-    if (prompting || deleting || !keeper.record.biometric) return
+    val restored = keeper.asksScreenLock
+    val asks = keeper.record.biometric || restored
+    if (prompting || deleting || !asks) return
     prompting = true
     val lock = locks
     scope.launch {
@@ -93,7 +95,9 @@ internal class LockPad(
       when (answer) {
         GateAnswer.PROVEN -> open(byBiometric = true)
         GateAnswer.NOT_PROVEN -> pin.says = LockSentence.PromptFailed
-        GateAnswer.NO_SCREEN_LOCK -> pin.says = LockSentence.NoScreenLock
+        // After a restore there is nothing to ask for then, and Home says so.
+        GateAnswer.NO_SCREEN_LOCK ->
+            if (restored) open(byBiometric = false) else pin.says = LockSentence.NoScreenLock
       }
       publish()
     }
@@ -141,5 +145,6 @@ internal class LockPad(
           says = if (keeper.readable) pin.says else LockSentence.Unreadable,
           forgot = forgot,
           readable = keeper.readable,
+          restored = keeper.asksScreenLock,
       )
 }

@@ -18,6 +18,11 @@ data class LockState(
     val forgot: ForgotQuestion?,
     /** False when the lock's file cannot be read. */
     val readable: Boolean = true,
+    /**
+     * The logs came back from a backup of the phone and the lock did not, so the phone's screen
+     * lock opens the app.
+     */
+    val restored: Boolean = false,
 )
 
 /**

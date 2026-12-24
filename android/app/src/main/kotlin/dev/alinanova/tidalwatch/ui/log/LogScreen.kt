@@ -11,9 +11,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.ui.common.AddYourOwn
@@ -27,12 +33,20 @@ import dev.alinanova.tidalwatch.ui.common.StartedSheet
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.words.symptomLabel
+import java.time.LocalDate
 
 /** The web app's `renderLog`. It draws no background, so that the tide shows behind it. */
 @Composable
-fun LogScreen(state: LogState, onEvent: (LogEvent) -> Unit, modifier: Modifier = Modifier) {
+fun LogScreen(
+    state: LogState,
+    onEvent: (LogEvent) -> Unit,
+    noteOnScreen: (LocalDate?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+  val report by rememberUpdatedState(noteOnScreen)
+  val noteLine = remember { NoteLine { report(it) } }
   Column(
-      modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+      modifier.fillMaxSize().then(noteLine.areaModifier).verticalScroll(rememberScrollState()),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     TidalCard(
@@ -54,12 +68,8 @@ fun LogScreen(state: LogState, onEvent: (LogEvent) -> Unit, modifier: Modifier =
             ),
             { onEvent(LogEvent.SymptomAdded(state.day, it)) },
         )
-        NoteField(state, onEvent)
-        Text(
-            stringResource(R.string.log_saved),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        NoteField(state, onEvent, noteLine)
+        Saved(state.noteUnkept, noteLine.lineModifier)
       }
     }
   }
@@ -71,6 +81,18 @@ fun LogScreen(state: LogState, onEvent: (LogEvent) -> Unit, modifier: Modifier =
         { onEvent(LogEvent.SheetClosed(question)) },
     )
   }
+}
+
+/** That nothing needs a save button, or in its place that the note above could not be saved. */
+@Composable
+private fun Saved(noteUnkept: Boolean, modifier: Modifier = Modifier) {
+  val colors = MaterialTheme.colorScheme
+  Text(
+      stringResource(if (noteUnkept) R.string.save_failed else R.string.log_saved),
+      modifier.semantics { if (noteUnkept) liveRegion = LiveRegionMode.Polite },
+      color = if (noteUnkept) colors.error else colors.onSurfaceVariant,
+      style = MaterialTheme.typography.bodyMedium,
+  )
 }
 
 @Composable

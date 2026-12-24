@@ -6,21 +6,22 @@ import androidx.lifecycle.viewModelScope
 import dev.alinanova.tidalwatch.core.predict.uncoveredFlowDay
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
+import dev.alinanova.tidalwatch.ui.common.EarlierAdds
 import dev.alinanova.tidalwatch.ui.common.KEEP_MILLIS
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
-import dev.alinanova.tidalwatch.ui.common.addEarlier
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
+import dev.alinanova.tidalwatch.ui.common.readOrNull
 import dev.alinanova.tidalwatch.ui.common.startedQuestion
 import dev.alinanova.tidalwatch.ui.common.toggleFlow
 import dev.alinanova.tidalwatch.ui.common.toggleSymptom
 import java.time.LocalDate
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -34,14 +35,19 @@ class HomeViewModel(
     private val writes: Writes,
     private val splashes: Splashes,
     private val saved: SavedStateHandle,
-    private val setAside: SetAsideNotice = SetAsideNotice(),
+    private val setAside: HomeNotice = HomeNotice(),
+    private val notRestored: HomeNotice = HomeNotice(),
+    time: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
+  private val earlier = EarlierAdds(time)
+
   private val sheetKey: StateFlow<String?> = saved.getStateFlow(SHEET, null)
 
   /** Null until both repositories have answered. */
   val state: StateFlow<HomeState?> =
       combine(logs.history, settings.settings, today, sheetKey, ::homeState)
           .combine(setAside.stands) { home, stands -> home.copy(logsSetAside = stands) }
+          .combine(notRestored.stands) { home, stands -> home.copy(lockNotRestored = stands) }
           .onEach { if (it.sheet == null) closeStaleQuestion() }
           .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
 
@@ -51,6 +57,7 @@ class HomeViewModel(
       is HomeEvent.EndTapped -> open(HomeSheet.End(event.start).key)
       HomeEvent.AddEarlierTapped -> open(HomeSheet.AddEarlier(0).key)
       HomeEvent.SetAsideOkTapped -> setAside.dismiss()
+      HomeEvent.NotRestoredOkTapped -> notRestored.dismiss()
       is HomeEvent.CheckTapped -> open(startedKey(event.day))
       is HomeEvent.FlowTapped -> tapFlow(event)
       is HomeEvent.SymptomTapped -> tapSymptom(event)
@@ -69,7 +76,7 @@ class HomeViewModel(
     when (event) {
       is HomeEvent.DateSaved -> saveDate(event.sheet, event.date)
       is HomeEvent.RangeSaved ->
-          writes.addEarlier(logs, event.sheet.round, event.answer) {
+          earlier.add(writes, logs, event.sheet.round, event.answer) {
             open(HomeSheet.AddEarlier(it).key)
           }
       is HomeEvent.StartedAnswered -> {
@@ -114,7 +121,8 @@ class HomeViewModel(
   private suspend fun closeStaleQuestion() {
     val key = sheetKey.value ?: return
     val day = askedDay(key) ?: return
-    val gone = startedQuestion(logs.history.first(), day) == null
+    val history = logs.readOrNull()
+    val gone = history != null && startedQuestion(history, day) == null
     if (gone && sheetKey.value == key) open(null)
   }
 }

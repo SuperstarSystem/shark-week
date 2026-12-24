@@ -41,6 +41,10 @@ private val POLITE =
     SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 private val SILENT = SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion)
 
+private const val RESTORED =
+    "Your logs were restored. Unlock with your phone's screen lock, then set the app lock " +
+        "again in Settings."
+
 /** A narrow and short phone. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en-rUS-w360dp-h640dp")
@@ -119,6 +123,22 @@ class LockScreenTest {
     absent("Enter your PIN")
     absent("1")
     compose.onNodeWithText("Can't unlock?").assertExists()
+  }
+
+  @Test
+  fun `after a restore there is the sentence, Unlock and a way to start over, and no pad`() {
+    show(lockState(pin = false, restored = true))
+
+    compose.onNodeWithText(RESTORED).assertExists()
+    absent("Enter your PIN")
+    absent("1")
+    absent("Use fingerprint or face")
+    tap("Unlock")
+    tap("Can't unlock?")
+    assertEquals(listOf(LockEvent.BiometricTapped, LockEvent.ForgotTapped), events)
+
+    change(lockState(pin = false, restored = true, busy = true))
+    compose.onNodeWithText("Unlock").assertIsNotEnabled()
   }
 
   @Test

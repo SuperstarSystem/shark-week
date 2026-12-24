@@ -1,10 +1,8 @@
 package dev.alinanova.tidalwatch.core.backup
 
 import dev.alinanova.tidalwatch.core.model.DayLog
-import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.SharkWeek
-import dev.alinanova.tidalwatch.core.model.asKept
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -30,18 +28,37 @@ internal fun readHistory1(
   )
 }
 
-/** This app's shape: a list of shark weeks and a list of days. A date listed twice counts once. */
+/**
+ * This app's shape: a list of shark weeks and a list of days. A date listed twice counts once, the
+ * last entry; the date is noted if the entries differ, as then something is left out.
+ */
 internal fun readHistory2(
     weeks: JsonArray,
     days: JsonArray,
     notStart: JsonElement?,
     notes: Notes,
-): History =
-    History(
-        sharkWeeks = weeks.mapNotNull { readSharkWeek(it, notes) },
-        logs = days.mapNotNull { readListedDay(it, notes) }.associateBy { it.date },
-        notStart = readNotStart(notStart, notes),
-    )
+): History {
+  val sharkWeeks = weeks.mapNotNull { readSharkWeek(it, notes) }
+  noteDoubles(sharkWeeks, SharkWeek::start, BackupNote.Kind.DOUBLE_START, notes)
+  val logs = days.mapNotNull { readListedDay(it, notes) }
+  noteDoubles(logs, DayLog::date, BackupNote.Kind.DOUBLE_DAY, notes)
+  return History(
+      sharkWeeks = sharkWeeks,
+      logs = logs.associateBy { it.date },
+      notStart = readNotStart(notStart, notes),
+  )
+}
+
+/** Notes, once each, the dates under which [entries] that are not the same are listed. */
+private fun <T> noteDoubles(
+    entries: List<T>,
+    dateOf: (T) -> LocalDate,
+    kind: BackupNote.Kind,
+    notes: Notes,
+) {
+  val doubled = entries.groupBy(dateOf).values.count { it.distinct().size > 1 }
+  repeat(doubled) { notes.add(kind) }
+}
 
 private fun readEnds(
     ends: JsonObject,
@@ -90,24 +107,17 @@ private fun readListedDay(item: JsonElement, notes: Notes): DayLog? {
   return readDay(date, day, notes)
 }
 
-/** The log of one day, or null if nothing is left of it: such a day is not kept. */
-private fun readDay(date: LocalDate, day: JsonObject, notes: Notes): DayLog? {
-  val flow = readFlow(day[Keys.FLOW], notes)
-  val symptoms = (day[Keys.SYMPTOMS] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }
-  val note = day[Keys.NOTE].textOrNull().orEmpty()
-  return DayLog(date, flow, symptoms, note).asKept()
-}
-
-private fun readFlow(value: JsonElement?, notes: Notes): FlowLevel? {
-  val flow = value.textOrNull()?.let(FlowLevel::fromKey)
-  if (flow == null && !value.isBlankValue()) notes.add(BackupNote.Kind.UNKNOWN_FLOW)
-  return flow
-}
-
-/** Bad dates in the list are dropped. Something other than a list is a bad setting. */
+/** Bad dates in the list are dropped and noted. Something other than a list is a bad setting. */
 private fun readNotStart(value: JsonElement?, notes: Notes): Set<LocalDate> {
   if (value != null && value !is JsonNull && value !is JsonArray) {
     notes.add(BackupNote.Kind.BAD_SETTING)
   }
-  return (value as? JsonArray).orEmpty().mapNotNull { dateOrNull(it.textOrNull()) }.toSet()
+  return (value as? JsonArray)
+      .orEmpty()
+      .mapNotNull { item ->
+        dateOrNull(item.textOrNull()).also {
+          if (it == null) notes.add(BackupNote.Kind.BAD_NOT_START)
+        }
+      }
+      .toSet()
 }

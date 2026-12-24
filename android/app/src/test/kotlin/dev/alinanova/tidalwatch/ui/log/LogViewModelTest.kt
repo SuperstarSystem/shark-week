@@ -16,6 +16,9 @@ import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.data.RoomLogRepository
 import dev.alinanova.tidalwatch.data.withDatabase
+import dev.alinanova.tidalwatch.ui.common.FailingLogs
+import dev.alinanova.tidalwatch.ui.common.Failure
+import dev.alinanova.tidalwatch.ui.common.Failures
 import dev.alinanova.tidalwatch.ui.common.SlowLogs
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.StartedQuestion
@@ -28,7 +31,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
@@ -45,6 +50,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -81,6 +87,7 @@ private class CountingLogs(private val inner: LogRepository) : LogRepository by 
 class LogViewModelTest {
   private val time = TestTimeSource()
   private val splashes = Splashes(time)
+  private val failures = Failures()
   private val today = MutableStateFlow(TODAY)
   private val settings = FakeSettingsRepository()
   private val store = ViewModelStore()
@@ -96,10 +103,13 @@ class LogViewModelTest {
       logs: LogRepository,
       saved: SavedStateHandle = SavedStateHandle(),
       days: Flow<LocalDate> = today,
+      replaced: Flow<Unit> = emptyFlow(),
+      setAsides: () -> Int = { 0 },
   ): LogViewModel {
-    val writes = Writes(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+    val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+    val writes = Writes(scope, failures, setAsides)
     val factory = viewModelFactory {
-      initializer { LogViewModel(logs, words(), days, writes, splashes, saved) }
+      initializer { LogViewModel(logs, words(), days, writes, splashes, saved, replaced) }
     }
     return ViewModelProvider.create(store, factory)[LogViewModel::class]
   }
@@ -108,8 +118,9 @@ class LogViewModelTest {
   private fun TestScope.model(
       logs: LogRepository = FakeLogRepository(),
       saved: SavedStateHandle = SavedStateHandle(),
+      replaced: Flow<Unit> = emptyFlow(),
   ): LogViewModel {
-    val model = unwatched(logs, saved)
+    val model = unwatched(logs, saved, replaced = replaced)
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
     return model
   }
@@ -278,10 +289,60 @@ class LogViewModelTest {
 
       names.forEach { model.symptom(it) }
 
-      withContext(Dispatchers.Default) {
-        withTimeout(10.seconds) { logs.history.first { it.logs[TODAY]?.symptoms == names } }
-      }
+      // A save reads the database again after it has written, so the history can show the twenty
+      // while the last one is still at it. All of them are over when one queued after them is, and
+      // only then may the database be closed.
+      withContext(Dispatchers.Default) { withTimeout(10.seconds) { writes.write {}.join() } }
+      assertEquals(names, logs.log()!!.symptoms)
     }
+  }
+
+  // What fails
+
+  @Test
+  fun `a tap that cannot be saved is said, and is not shown as saved`() = runTest {
+    val logs = FailingLogs()
+    val model = model(logs)
+    logs.failSaves = true
+
+    model.flow(FlowLevel.LIGHT)
+
+    assertEquals(Failure.SAVE, failures.waiting.value)
+    assertNull(model.now.flow)
+    assertEquals(0, splashes.count.value)
+  }
+
+  @Test
+  fun `a note that was saved but cannot be read back is told as a read`() = runTest {
+    val logs = FailingLogs()
+    val model = model(logs)
+    logs.failReads = true
+
+    model.type("heliotrope")
+    model.onEvent(LogEvent.NoteLeft)
+
+    assertEquals(Failure.READ, failures.waiting.value)
+    assertFalse(model.now.noteUnkept)
+  }
+
+  @Test
+  fun `after everything is deleted no typed note is left`() = runTest {
+    val logs = FailingLogs()
+    val replaced = MutableSharedFlow<Unit>()
+    val model = model(logs, replaced = replaced)
+    logs.failSaves = true
+    model.type("heliotrope")
+    model.onEvent(LogEvent.NoteLeft)
+    model.type("heliotrope again")
+
+    replaced.emit(Unit)
+    advanceUntilIdle()
+
+    assertEquals("", model.now.note)
+    assertFalse(model.now.noteUnkept)
+    logs.failSaves = false
+    model.onEvent(LogEvent.NoteLeft)
+    assertNull(logs.log())
   }
 
   // Add your own

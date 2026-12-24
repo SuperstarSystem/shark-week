@@ -56,7 +56,7 @@ class OtherLanguageScreensTest {
   fun `Log shows the words and a tap sends the key`() {
     val own = "Back pain"
     val state = LogStates.typical.copy(symptoms = LogStates.typical.symptoms + own)
-    show { LogScreen(state, { events += it }) }
+    show { LogScreen(state, { events += it }, {}) }
 
     node("żcramps").assertIsSelected()
     node("żmedium").assertIsSelected()

@@ -1,9 +1,11 @@
 package dev.alinanova.tidalwatch.backup
 
 import dev.alinanova.tidalwatch.core.backup.BackupCardState
+import dev.alinanova.tidalwatch.core.backup.BackupData
 import dev.alinanova.tidalwatch.core.backup.BackupRead
 import dev.alinanova.tidalwatch.core.backup.MAX_BACKUP_BYTES
 import dev.alinanova.tidalwatch.core.backup.readBackup
+import dev.alinanova.tidalwatch.core.backup.writeBackup
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.tips.await
 import kotlin.time.Duration.Companion.seconds
@@ -225,6 +227,79 @@ class AutomaticBackupsTest {
 
     assertEquals(listOf(auto(0)), documents())
     assertEquals(logs.history.value(), newest().data.history)
+  }
+
+  /** The process died in the write of day 1: a half file, and the day marked as begun. */
+  private suspend fun AutomaticBench.cutShort(contents: String = CUT_SHORT) {
+    choose()
+    leave()
+    prefs.begin(provider.tree.toString(), FIRST_DAY.plusDays(1))
+    provider.put(auto(1), contents)
+  }
+
+  @Test
+  fun `Delete everything takes a half file along, and no other file`() = test {
+    provider.put("notes.json", CUT_SHORT)
+    cutShort()
+
+    automatic.forget()
+
+    assertEquals(listOf("notes.json", auto(0)).sorted(), documents())
+    assertEquals(emptyList<Any>(), holdsPermission())
+    assertEquals(BackupCardState.Off, card())
+  }
+
+  @Test
+  fun `Turn off takes a half file along`() = test {
+    cutShort()
+
+    automatic.turnOff()
+
+    assertEquals(listOf(auto(0)), documents())
+    assertEquals(BackupCardState.Off, card())
+  }
+
+  @Test
+  fun `another folder takes the half file of the one before along`() = test {
+    cutShort()
+
+    assertTrue(automatic.choose(provider.otherTree))
+
+    assertEquals(listOf(auto(0)), documents())
+  }
+
+  @Test
+  fun `a whole backup of the day that was begun is never taken along`() = test {
+    cutShort(writeBackup(BackupData(logs.history.value(), Settings()), FIRST_DAY))
+
+    automatic.forget()
+
+    assertEquals(listOf(auto(0), auto(1)), documents())
+  }
+
+  @Test
+  fun `a half file that cannot be removed stops nothing`() = test {
+    cutShort()
+    provider.refusesDeletes = true
+
+    automatic.forget()
+
+    assertEquals(listOf(auto(0), auto(1)), documents())
+    assertEquals(emptyList<Any>(), holdsPermission())
+    assertEquals(BackupCardState.Off, card())
+  }
+
+  @Test
+  fun `looking for a half file does not wait for ever for a hanging provider`() = test {
+    cutShort()
+    val latch = Latch()
+    provider.onList = latch::hold
+
+    withTimeout(5.seconds) { automatic.forget() }
+
+    assertEquals(emptyList<Any>(), holdsPermission())
+    assertEquals(BackupCardState.Off, card())
+    latch.release()
   }
 
   /** What an install before this one left: five older days and today's, each a whole backup. */

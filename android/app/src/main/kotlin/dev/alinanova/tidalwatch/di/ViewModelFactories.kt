@@ -10,8 +10,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.alinanova.tidalwatch.remind.Part
 import dev.alinanova.tidalwatch.ui.history.HistoryViewModel
+import dev.alinanova.tidalwatch.ui.home.HomeNotice
 import dev.alinanova.tidalwatch.ui.home.HomeViewModel
-import dev.alinanova.tidalwatch.ui.home.SetAsideNotice
 import dev.alinanova.tidalwatch.ui.home.TipsCardViewModel
 import dev.alinanova.tidalwatch.ui.log.LogSettings
 import dev.alinanova.tidalwatch.ui.log.LogViewModel
@@ -31,15 +31,17 @@ import java.time.LocalDate
 fun AppContainer.shellFactory(showLogDay: (LocalDate) -> Unit): ViewModelProvider.Factory =
     viewModelFactory {
       initializer {
-        ShellViewModel(logs, settings, today, createSavedStateHandle(), showLogDay)
+        ShellViewModel(screenLogs, settings, today, createSavedStateHandle(), showLogDay)
       }
     }
 
 /** Makes Home's view model. */
 fun AppContainer.homeFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
-    val setAside = SetAsideNotice(logsSetAside, ::dismissLogsSetAside)
-    HomeViewModel(logs, settings, today, writes, splashes, createSavedStateHandle(), setAside)
+    val setAside = HomeNotice(logsSetAside, ::dismissLogsSetAside)
+    val notRestored = HomeNotice(lockNotRestored, dismissLockNotRestored)
+    val saved = createSavedStateHandle()
+    HomeViewModel(screenLogs, settings, today, writes, splashes, saved, setAside, notRestored)
   }
 }
 
@@ -47,13 +49,14 @@ fun AppContainer.homeFactory(): ViewModelProvider.Factory = viewModelFactory {
 fun AppContainer.logFactory(): ViewModelProvider.Factory = viewModelFactory {
   initializer {
     val words = LogSettings(settings) { builtInSymptom(app, it) }
-    LogViewModel(logs, words, today, writes, splashes, createSavedStateHandle())
+    val saved = createSavedStateHandle()
+    LogViewModel(screenLogs, words, today, writes, splashes, saved, replaced)
   }
 }
 
 /** Makes History's view model. */
 fun AppContainer.historyFactory(): ViewModelProvider.Factory = viewModelFactory {
-  initializer { HistoryViewModel(logs, today, writes, createSavedStateHandle()) }
+  initializer { HistoryViewModel(screenLogs, today, writes, createSavedStateHandle()) }
 }
 
 /** Makes Settings' view model. */

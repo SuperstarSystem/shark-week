@@ -21,6 +21,10 @@ The purpose and the rules do not change. They come from `CLAUDE.md` and are the 
 - Data stays on the phone. Only two requests ever leave it, each on the user's own action: the tips
   request (on a tap, or, if the user switches on an optional setting, at most once a day when the app
   is opened) and the list of models for the user's key, which sends the key only. See section 8.
+  Backups also take the logs off the phone: a file or folder of the user's choosing, which may be
+  with a cloud service, and the phone's own backup. So the "Your data" card says "Your logs stay on
+  this phone, apart from backups and what is sent for tips.", not the web app's "Everything stays on
+  this phone. Nothing is uploaded." (24 Dec 2026).
 - The same four screens and the same wording as today. The styling follows Material Design.
 
 ## 2. What gets better
@@ -76,6 +80,15 @@ and gear suggestions stay as fixed lists in `core`, same as today.
 A change to one part of a day reads and writes the day in one step (`updateDay`), so two quick
 taps cannot lose one.
 
+**The longest note is 10,000 characters** (the maintainer's decision, 23 Dec 2026): Android cannot
+read back a row of about 2 MB. The web app has no limit. A character here is a UTF-16 unit, as
+`String.length` counts, so an emoji is two or more; a cut never goes through one, also not a joined
+one or a flag. `core` applies it to every day that is saved or loaded, and to what a backup file is
+written with. The note field stops there: typing stops, and of a paste only what fits goes in. A
+note stored longer, from before the limit, is shown whole and stays so until that day is changed;
+any change to the day, also a tap on a chip, shortens it, and the first change in the field does so
+in sight.
+
 "Delete everything" also clears what the deleted rows left in the file: deleted rows are
 overwritten, and the write-ahead log is emptied. Restoring a backup, which replaces everything,
 does the same for what was there before.
@@ -92,15 +105,52 @@ app opens it with a handler of its own.
   never finds an old log beside it.
 - **Files that cannot be moved** stay where they are and no fresh database takes their place. The
   screens wait, with nothing on them, and the app tries again every half minute. The same when the
-  note or the mark of the move cannot even be made, as on a full disk.
+  note or the mark of the move cannot even be made, as on a full disk. Only the screens wait: what
+  is read inside the queue of saves (a tap, a check, a backup, tips) is read once and fails, so
+  that "Delete everything", which clears this state, never waits behind it.
 - **While the app runs** it goes on with the fresh database. A save that met the damage is lost and
-  not made again; a failed save never stops the app. Loading a backup and "Delete everything" are
+  not made again; a failed save never stops the app. It gets no message of its own: the sentence
+  below says what happened, and "out of space" would not be true. A note under way stays in its
+  field with the line under it. Loading a backup and "Delete everything" are
   repeated on the fresh database, as they replace everything anyway.
 - **The sentence on Home,** above the other cards: "Your logs could not be opened. They have been set
   aside, and you can load a backup in Settings." It stays, also over restarts, until "OK" or until a
   backup has been loaded. Until then no automatic backup is written or removed, so that a history
   that started over does not push out the good ones.
 - There is no way in the app to open a set-aside file. "Delete everything" removes it.
+
+### When a save or a read fails
+
+Decided on 23 and 24 Dec 2026 under the maintainer's "go with your recommendations" (open to review
+later). The web app has no words for this. The app stays open and says so; nothing is tried in a
+loop, and the error is never written anywhere.
+
+- **A save the user asked for:** "That could not be saved. Your phone may be out of space." In a
+  snackbar, above the bottom bar and above the keyboard. The screens show what is stored.
+- **The note in Log:** the typed text stays in its field, and the same sentence stands under it,
+  where "Saved on this phone as you go." was. It goes when a later save of that day's note works.
+  It belongs to the day: another day does not show it. Typing on another day lets the unkept text
+  go, and so does the process ending; the day then shows what is stored. "Delete everything" and a
+  backup that has replaced the logs let it go too, kept or not: it was of the logs that are gone.
+  When the save fails and that line is not in sight, because the keyboard or the edge of the screen
+  covers it, Log has been left, the field shows another day or the screen is gone, the sentence is
+  said in the snackbar instead, never both, by the rules below. The snackbar says it once while the
+  saves go on failing, not again at each try; after a save that works, another day, or the app
+  having been away, it is new again. The page does not scroll by itself. The text still waits in its
+  field, with the line, for coming back to that day, unless the screen is gone for good: the text
+  has then gone with it.
+- **A read of the logs:** "Your logs could not be read just now." A tap that was saved and then
+  could not be read back says this, not the one above. The screens go on showing what they had, and
+  read again after the next save and when they are next opened. Before there is anything to show,
+  the sentence is over the empty background.
+- **A damaged database that cannot be moved** is as before: the screens wait and try again, with no
+  sentence.
+- **One sentence at a time,** the newest. While a sheet or a dialog is in front, the snackbar would
+  be hidden behind it, so it waits until that has gone. Nothing that fails while the app is away is
+  kept, and nothing is said on the lock screen.
+- **Nothing is said** for work nobody asked for (the daily check, the automatic backup). Saving and
+  loading a backup, "Delete everything", the tips and the lock keep the words they have. Saving or
+  removing the key is a save like any other, and says the sentence for a save.
 
 ### Settings (DataStore)
 
@@ -132,6 +182,14 @@ first. No file means no lock. A file that cannot be read keeps the app locked: t
 so, nothing is written over the file, it is read again each time the app comes back, and the way out
 is to start over.
 
+Beside it are two empty files. `app-lock-was-on`, the mark, is among the files a backup of the phone
+takes, and says only that a PIN or fingerprint or face was on: nothing of the PIN. It is written after
+the file that sets a lock and removed before the file that switches the lock off, so that a process
+that ends between leaves no mark without a lock. A start that finds a lock on and no mark writes it,
+and one that finds the mark beside a lock that is off removes it. A mark that cannot be written stops
+nothing. `app-lock-not-restored`, in the no-backup folder, is there while Home still has to say that
+the logs came back without the lock (section 6).
+
 ### The API key
 
 Stored encrypted (AES-GCM) with a key held in the Android Keystore (the phone's protected key store),
@@ -144,16 +202,16 @@ asks for it again.
 
 It clears the logs, the settings, the API key with its Keystore key, today's tips and a set-aside
 database. It forgets the
-backup folder and gives the permission for it back; an automatic backup under way is stopped first and
-given a few seconds to remove its half file. The backup files themselves stay: they are the user's,
-outside the app. A marker file in
+backup folder and gives the permission for it back; an automatic backup under way is stopped first,
+and the half file of one that was cut short is removed (section 9), with a few seconds for both. The
+backup files themselves stay: they are the user's, outside the app. A marker file in
 the no-backup folder is there while it runs. If the app is stopped part way, the marker is found the
 next time the app comes to the front, and the delete is run again before any screen is shown. A delete
 in which a step failed leaves no marker: the question comes back, and the user may decide to keep
 their logs.
 
-The app lock goes last, its file and then its two Keystore keys, and only when every other step
-worked, also when a delete that was cut short is finished at the next start. If a step failed the lock
+The app lock goes last, the two empty files beside it, its file and then its two Keystore keys, and
+only when every other step worked, also when a delete that was cut short is finished at the next start. If a step failed the lock
 stays. From the lock screen the app then stays locked and "Are you sure?" comes again, as it does at
 the next start after a cut-short delete that could not be finished.
 
@@ -179,7 +237,11 @@ Improvements to the maths (for example, trusting recent gaps more) are a later, 
 ## 6. Screens
 
 Same four tabs along the bottom: **Home, Log, History, Settings**. Questions appear as a
-sheet sliding up from the bottom, as now.
+sheet sliding up from the bottom, as now. A date field names the year when it is not this year, so
+that a day picked in the wrong year does not look right (23 Dec 2026); the status line and the list
+on History do not. "Add an earlier one" asks for the next one with "Add" in the same place, so for a
+second the next sheet's "Add" does nothing: a double tap would save days nobody gave. Nothing looks
+different, and the first sheet's "Add" counts at once (24 Dec 2026).
 
 - **Home:** status line, heads-up banner, "Shark week started / ended", "Log today",
   "Add an earlier one", and the Tips card if a key is saved.
@@ -237,21 +299,40 @@ New, small additions:
   - Any other failure: the app stays locked.
   - The PIN's own key is gone: the PIN cannot be checked. The way in is fingerprint or face, if on
     (Settings then takes it for setting a new PIN), or starting over.
+- **After a restore** (decided 24 Dec 2026): when the mark of a lock is there and `app-lock` is not at
+  all, the app starts locked, with "Your logs were restored. Unlock with your phone's screen lock,
+  then set the app lock again in Settings.", a button "Unlock" and "Can't unlock?", and no number
+  pad. The prompt is the one a lock of fingerprint or face alone shows: strong biometrics or the screen
+  lock, proven by a new key of the Keystore. The prompt has worked with a `Mac` and the screen lock on
+  Android 16 and 17 (`android/CONSTRAINTS.md`, "The app lock"), and in the platform's source a key that
+  accepts both needs no enrolled fingerprint to be made, so the proof is kept rather than taking the
+  prompt's word. It opens by itself; a prompt that fails or
+  is closed leaves the app locked. The unlock removes the mark; if that fails, the app is open and
+  asks again at its next start. A phone with no screen lock has nothing to ask for: the app opens, and
+  Home says "Your logs were restored without the app lock. You can set it again in Settings." until
+  "OK" or until a lock is set. So too when the screen lock is removed while it is being asked for.
 - **When it locks:** on opening, also after the process was ended, and after more than 1 minute away
   (or when the phone has restarted in between). Time in a screen the app opened itself counts.
 - **While locked** only the lock screen is there. Tips on opening, a tapped check-in and the answer of
   a file screen wait for the unlock: tips are not asked for if the app is left first, and the picked
-  file is kept in memory and dropped by "start over". The daily reminder check and automatic backups
+  file is kept in memory and dropped by "start over". A place to save to or a folder for automatic
+  backups is also dropped if the app has locked since its file screen was opened, as it would be used
+  without a question, whoever picked it; the empty file the phone made to save into stays. A backup
+  to load is kept, as loading asks first. The daily reminder check and automatic backups
   do not wait.
 - **The lock screen** has the default colour theme: the chosen one is in the settings, which are not
   read while the app is locked.
 - **Changing** the PIN, or switching it or fingerprint or face off or on, asks for the current PIN or a
   fingerprint or face first, when a lock is on. Switching fingerprint or face on also shows the prompt,
-  so that the key is known to work. "Hide in recent apps" asks for nothing.
+  so that the key is known to work. "Hide in recent apps" asks for nothing. Once that was given for a
+  new PIN, leaving the app, however briefly, closes the sheet, also while the PIN is still being
+  checked: whoever comes back to it must not choose one. A sheet that nothing was given for stays,
+  and starts from its first entry again.
 - **What it does not cover:**
-  - The app removed and installed again, with the phone's own backup on: Android brings the logs back
-    and not the lock, so the app opens without one (from Android's documentation and the code; not
-    tried with a lock on). Open: section 14.
+  - The app removed and installed again, or moved to a new phone, with the phone's own backup on:
+    Android brings the logs back and not the lock. The app then asks for the phone's screen lock (see
+    "After a restore"), which is not the app's PIN: whoever knows it gets in. A phone with no screen
+    lock opens. The restore itself was not tried with a lock on.
   - Files the user saved, and automatic backups in the chosen folder: plain JSON that any file
     manager can open.
 
@@ -310,6 +391,12 @@ built-in lists, the strings written into the code, the manifest labels and every
 screenshot test draws, and fails the build if any word from the never-show list appears. The tips
 instructions name words from that list in order to forbid them; a test checks the two against each
 other. Each language has a list of its own: see "Languages".
+
+The list (decided 23 Dec 2026) holds more than the words `HANDOFF.md` section 2 spells out, since
+that section names topics too: the other words for the usual word, "PMS" among them; the words of
+fertility, conceiving and conception among them; gendered words such as "girl" and "lady"; the words
+of anatomy, "anatomy" itself among them; and the words of guilt, such as "streak" and "you forgot".
+"Cycle" on its own is not on it: it is an ordinary word. Every form is in the list itself.
 
 ### Languages (decided 23 Dec 2026)
 
@@ -456,7 +543,19 @@ the words, its never-show list and a run of the checks, with no change to the co
   else is not a backup: loading replaces everything, so a stray file must not read as an empty one.
 - **Reading is forgiving, and says so:** what cannot be read (a date that is not on the calendar, an
   unknown flow word, a setting of the wrong kind) is dropped or set to its default, the rest is
-  loaded, and the app is told what and how many. A date is never guessed.
+  loaded, and the app is told what and how many. A date is never guessed. A note over the longest
+  one (section 4) is shortened and counted.
+  - **Counted** (decided 24 Dec 2026 under the maintainer's "go with your recommendations", open to
+    review later), since loading replaces everything: a day without its flow word, without some or
+    all of its symptoms, or without its note because it is no text; a date in `notStart` that is no
+    date; and a day or a shark week listed more than once with entries that differ, of which the
+    last is kept. A day of which nothing is left because of such damage counts as a day that was
+    left out.
+  - **Not counted,** as nothing the app keeps is lost: null or empty text where a value is not
+    there; a day with nothing logged; a symptom, a date in `notStart` or an entry listed twice the
+    same way; fields and settings the app does not know (the web app's key and lock among them); and
+    a `savedOn` that is no date. A name written twice inside one JSON object cannot be seen: the
+    parser keeps the last.
 - **`model`** is a model id as text. Any id of a sane shape (lower-case letters, digits, dots and
   dashes, 1 to 100 characters) is taken as it is, whether or not this build has heard of it; anything
   else gives the default and is noted. The settings file is read the same way.
@@ -480,6 +579,11 @@ the words, its never-show list and a run of the checks, with no change to the co
     no new permission. Today's file is used again if it is there. A write that fails or is cut short
     records nothing and is tried the next time; a half file left by the end of the process is removed
     before it can count among the 5.
+  - **Before the folder is forgotten** ("Delete everything", "Turn off", another folder) that half
+    file is looked for too, as its day is forgotten with the folder. Only the file of the day whose
+    write did not finish is removed, and only if it is clearly not a whole backup. The app waits a
+    few seconds at most; a folder that does not answer or cannot remove the file keeps it, and the
+    rest goes on.
   - **What counts as a change:** anything in the logs or settings except the days of the last
     heads-up and check-in, which reminders move by themselves. Otherwise a quiet week would push out
     older backups with copies of the same logs.
@@ -507,7 +611,8 @@ the words, its never-show list and a run of the checks, with no change to the co
 - **Phone backup (decided: on):** the app's data is included in the phone's own Google
   backup, so it survives a lost or replaced phone with no effort. The stored API key, the saved
   tips and the mark of a delete under way are in the no-backup folder, which Android never takes:
-  the key cannot be unlocked on a different phone, and the app simply asks for it again. Set in the
+  the key cannot be unlocked on a different phone, and the app simply asks for it again. The app lock
+  stays behind too, and only an empty mark that one was on goes along (section 6). Set in the
   app:
   - **To the cloud only when encrypted:** `disableIfNoEncryptionCapabilities` on the cloud backup in
     the data extraction rules. Android can encrypt it with the screen lock, so a phone with no screen
@@ -588,9 +693,6 @@ Most checking needs no phone, so work can be verified wherever it happens.
 ## 14. Open decisions, in one place
 
 1. Anything the user wants added or dropped while everything is being rebuilt anyway.
-2. Whether the app should ask for the phone's screen lock when its logs come back from the phone's own
-   backup after a lock had been on (section 6, "What it does not cover"). Proposed: yes, with a mark
-   in the backed-up files that says only that there was a lock.
 
 Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project;
 minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, controlled through Android's own notification settings;

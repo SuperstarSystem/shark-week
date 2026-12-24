@@ -3,20 +3,42 @@ package dev.alinanova.tidalwatch.ui.common
 import dev.alinanova.tidalwatch.core.predict.validEnd
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
- * The answer of an "Add an earlier one" sheet, the same on Home and History: the web app's
- * `addEarlier`, which asks for the next one until it is cancelled. [ask] opens the sheet of that
- * next `round`; it goes first, so that a second tap finds nothing to answer.
+ * How long after an "Add" the next sheet's "Add" does nothing. Long enough for the second of a
+ * double tap, also a slow one, and too short to fill in that sheet's days.
  */
-fun Writes.addEarlier(
-    logs: LogRepository,
-    round: Int,
-    answer: RangeAnswer,
-    ask: (round: Int) -> Unit,
-) {
-  ask(round + 1)
-  write { logs.saveRange(null, answer) }
+private val SETTLING = 1.seconds
+
+/**
+ * The answers of the "Add an earlier one" sheets, the same on Home and History: the web app's
+ * `addEarlier`, which asks for the next one until it is cancelled.
+ */
+class EarlierAdds(private val time: TimeSource = TimeSource.Monotonic) {
+  private var last: TimeMark? = null
+
+  /**
+   * Saves the answer of the sheet of `round`. [ask] opens the sheet of the next one; it goes first,
+   * so that a second tap before the redraw finds nothing to answer. A second tap after it finds the
+   * next sheet's "Add" in the same place, and would save days nobody gave, so that sheet's answer
+   * counts only once it has stood for [SETTLING]. The first sheet's counts at once.
+   */
+  fun add(
+      writes: Writes,
+      logs: LogRepository,
+      round: Int,
+      answer: RangeAnswer,
+      ask: (round: Int) -> Unit,
+  ) {
+    val before = last
+    if (round > 0 && before != null && before.elapsedNow() < SETTLING) return
+    last = time.markNow()
+    ask(round + 1)
+    writes.write { logs.saveRange(null, answer) }
+  }
 }
 
 /**

@@ -13,4 +13,5 @@ internal fun lockState(
     says: LockSentence? = null,
     forgot: ForgotQuestion? = null,
     readable: Boolean = true,
-) = LockState(pin, biometric, typed, busy, says, forgot, readable)
+    restored: Boolean = false,
+) = LockState(pin, biometric, typed, busy, says, forgot, readable, restored)

@@ -67,6 +67,6 @@ private suspend fun TipsStores.question(
     alreadyGiven: String,
 ): Question {
   val chosen = settings.settings.first()
-  val summary = buildSummary(logs.history.first(), chosen, today)
+  val summary = buildSummary(logs.read(), chosen, today)
   return Question(key, chosen.tipsModel, tipsRequestText(summary, alreadyGiven, answerIn()))
 }

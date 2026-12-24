@@ -6,14 +6,18 @@ import android.view.View
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -27,10 +31,12 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.ThemeName
@@ -40,7 +46,9 @@ import dev.alinanova.tidalwatch.ui.shell.ShellLook
 import dev.alinanova.tidalwatch.ui.shell.Tab
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -68,6 +76,7 @@ class NoCharacterWithCtrl : ShadowInputEvent() {
 
 private const val ADD_FIELD = "Add your own"
 private const val NOTE_FIELD = "Note"
+private const val SAVED_LINE = "Saved on this phone as you go."
 
 /** What Log says to a screen reader, what it sends, and what its fields keep. */
 @RunWith(RobolectricTestRunner::class)
@@ -80,7 +89,7 @@ class LogScreenTest {
 
   private fun show(initial: LogState = LogStates.empty) {
     state = initial
-    compose.setContent { TidalTheme(ThemeName.CLASSIC) { LogScreen(state, { events += it }) } }
+    compose.setContent { TidalTheme(ThemeName.CLASSIC) { LogScreen(state, { events += it }, {}) } }
   }
 
   private fun node(text: String) = compose.onNodeWithText(text)
@@ -98,6 +107,15 @@ class LogScreenTest {
     field(NOTE_FIELD).assertTextContains("Anything you want to remember")
     compose.onNode(hasText("Day") and hasText("Wed, Mar 20")).assertExists()
     node("Saved on this phone as you go.").assertExists()
+  }
+
+  @Test
+  fun `a note that was not kept is announced, and nothing says that it was saved`() {
+    show(LogStates.unkept)
+
+    node("That could not be saved. Your phone may be out of space.")
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    node("Saved on this phone as you go.").assertDoesNotExist()
   }
 
   @Test
@@ -180,7 +198,7 @@ class LogScreenTest {
   fun `what is typed under Add your own comes back after a restore`() {
     val restoration = StateRestorationTester(compose)
     restoration.setContent {
-      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, {}) }
+      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, {}, {}) }
     }
     field(ADD_FIELD).performTextInput("sore kn")
 
@@ -290,6 +308,73 @@ class LogScreenTest {
   }
 
   @Test
+  fun `the note field stops at the longest note`() {
+    show()
+    field(NOTE_FIELD).performTextReplacement("a".repeat(9_999))
+
+    field(NOTE_FIELD).performTextInput("bc")
+    compose.waitForIdle()
+    val full = "a".repeat(9_999) + "b"
+    assertEquals(full, textOf(NOTE_FIELD))
+    val sent = typed().size
+
+    field(NOTE_FIELD).performTextInput("d")
+    compose.waitForIdle()
+    assertEquals(full, textOf(NOTE_FIELD))
+    assertEquals(sent, typed().size)
+    assertEquals(
+        10_000,
+        field(NOTE_FIELD).fetchSemanticsNode().config[SemanticsProperties.MaxTextLength],
+    )
+  }
+
+  @Test
+  fun `of a paste only what fits goes in, where it was put, with the cursor after it`() {
+    show()
+    field(NOTE_FIELD).performTextReplacement("a".repeat(9_997))
+    field(NOTE_FIELD).performTextInputSelection(TextRange(1))
+
+    // The wave is two units, and only one of them would still fit.
+    field(NOTE_FIELD).performTextInput("12🌊34")
+    compose.waitForIdle()
+
+    assertEquals("a12" + "a".repeat(9_996), textOf(NOTE_FIELD))
+    val cursor =
+        field(NOTE_FIELD).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+    assertEquals(TextRange(3), cursor)
+  }
+
+  @Test
+  fun `a longer stored note is all there, and looking at it sends nothing`() {
+    val long = "a".repeat(10_005)
+    show(LogStates.empty.copy(note = long))
+
+    field(NOTE_FIELD).performClick()
+    field(ADD_FIELD).performClick()
+    compose.waitForIdle()
+
+    assertEquals(long, textOf(NOTE_FIELD))
+    assertEquals(emptyList<LogEvent.NoteTyped>(), typed())
+  }
+
+  @Test
+  fun `changing a longer stored note cuts it, and undo does not bring the rest back`() {
+    show(LogStates.empty.copy(note = "a".repeat(10_005)))
+    field(NOTE_FIELD).performTextInputSelection(TextRange(0))
+
+    field(NOTE_FIELD).performTextInput("b")
+    compose.waitForIdle()
+    val cut = "b" + "a".repeat(9_999)
+    assertEquals(cut, textOf(NOTE_FIELD))
+    assertEquals(LogEvent.NoteTyped(LOG_TODAY, cut), typed().last())
+
+    undo()
+
+    assertTrue(textOf(NOTE_FIELD).length <= 10_000)
+    assertEquals(LogEvent.NoteTyped(LOG_TODAY, textOf(NOTE_FIELD)), typed().last())
+  }
+
+  @Test
   fun `leaving the note field saves it`() {
     show()
 
@@ -303,7 +388,7 @@ class LogScreenTest {
   fun `leaving the screen saves the note`() {
     var there by mutableStateOf(true)
     compose.setContent {
-      TidalTheme(ThemeName.CLASSIC) { if (there) LogScreen(LogStates.empty, { events += it }) }
+      TidalTheme(ThemeName.CLASSIC) { if (there) LogScreen(LogStates.empty, { events += it }, {}) }
     }
 
     there = false
@@ -313,11 +398,92 @@ class LogScreenTest {
   }
 
   @Test
+  fun `the note field says which day it shows, and when it goes`() {
+    var there by mutableStateOf(true)
+    val days = mutableListOf<LocalDate?>()
+    state = LogStates.empty
+    compose.setContent {
+      TidalTheme(ThemeName.CLASSIC) { if (there) LogScreen(state, {}, { days += it }) }
+    }
+    compose.waitForIdle()
+
+    state = LogStates.empty.copy(day = LOG_TODAY.minusDays(1))
+    compose.waitForIdle()
+    there = false
+    compose.waitForIdle()
+
+    assertEquals(listOf(LOG_TODAY, null, LOG_TODAY.minusDays(1), null), days)
+  }
+
+  @Test
+  fun `the note's day is on screen only while the line under the note can be seen`() {
+    var height by mutableStateOf(300.dp)
+    val days = mutableListOf<LocalDate?>()
+    compose.setContent {
+      TidalTheme(ThemeName.CLASSIC) {
+        LogScreen(LogStates.empty, {}, { days += it }, Modifier.height(height))
+      }
+    }
+    compose.waitForIdle()
+    assertNull(days.lastOrNull())
+
+    node(SAVED_LINE).performScrollTo()
+    compose.waitForIdle()
+    assertEquals(LOG_TODAY, days.lastOrNull())
+
+    // All of the screen fits, from its top.
+    height = 2000.dp
+    compose.waitForIdle()
+    assertEquals(LOG_TODAY, days.lastOrNull())
+
+    // Less room, with no scrolling: the line is where it was, and cut off.
+    height = 300.dp
+    compose.waitForIdle()
+    assertNull(days.lastOrNull())
+  }
+
+  /** The keyboard, faked here, takes room from under the screen without scrolling it. */
+  @Test
+  @Config(qualifiers = SCREENSHOT_DEVICE)
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `a keyboard that covers the line under the note takes the day off the screen`() {
+    lateinit var view: View
+    val days = mutableListOf<LocalDate?>()
+    compose.setContent {
+      view = LocalView.current
+      AppShell(ShellLook(ThemeName.CLASSIC, tide = false, tideLevel = 0.0), Tab.LOG, {}, 0) {
+        LogScreen(LogStates.typical, {}, { days += it })
+      }
+    }
+    node(SAVED_LINE).performScrollTo()
+    compose.waitForIdle()
+    assertEquals(LOG_TODAY, days.lastOrNull())
+
+    keyboard(view, view.height * 2 / 5)
+    assertNull(days.lastOrNull())
+
+    keyboard(view, 0)
+    assertEquals(LOG_TODAY, days.lastOrNull())
+  }
+
+  private fun keyboard(view: View, height: Int) {
+    compose.runOnUiThread {
+      view.dispatchApplyWindowInsets(
+          WindowInsets.Builder()
+              .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, height))
+              .setVisible(WindowInsets.Type.ime(), height > 0)
+              .build()
+      )
+    }
+    compose.waitForIdle()
+  }
+
+  @Test
   fun `the app pausing saves the note`() {
     // An activity of the test's own, which it can pause.
     val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     activity.get().setContent {
-      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, { events += it }) }
+      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, { events += it }, {}) }
     }
     compose.waitForIdle()
 
@@ -353,7 +519,7 @@ class LogScreenTest {
     var tab by mutableStateOf(Tab.LOG)
     compose.setContent {
       AppShell(ShellLook(ThemeName.CLASSIC, tide = false, tideLevel = 0.0), tab, {}, 0) {
-        if (it == Tab.LOG) LogScreen(LogStates.busy, {})
+        if (it == Tab.LOG) LogScreen(LogStates.busy, {}, {})
       }
     }
     node("Saved on this phone as you go.").performScrollTo()
@@ -376,21 +542,13 @@ class LogScreenTest {
     compose.setContent {
       view = LocalView.current
       AppShell(ShellLook(ThemeName.CLASSIC, tide = false, tideLevel = 0.0), Tab.LOG, {}, 0) {
-        LogScreen(LogStates.typical, {})
+        LogScreen(LogStates.typical, {}, {})
       }
     }
     val bar = node("Home").fetchSemanticsNode().boundsInRoot
     field(NOTE_FIELD).performScrollTo().performClick()
     val keyboard = view.height * 2 / 5
-    compose.runOnUiThread {
-      view.dispatchApplyWindowInsets(
-          WindowInsets.Builder()
-              .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, keyboard))
-              .setVisible(WindowInsets.Type.ime(), true)
-              .build()
-      )
-    }
-    compose.waitForIdle()
+    keyboard(view, keyboard)
 
     repeat(6) { field(NOTE_FIELD).performTextInput("\nanother line") }
     compose.waitForIdle()

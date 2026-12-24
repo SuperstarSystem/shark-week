@@ -14,7 +14,8 @@ All paths are under `android/`.
    fills its places and how long it may be. Delete the entries marked `translatable="false"`.
 4. Add the language's never-show words to `NEVER_SHOW` in
    `core/src/testFixtures/kotlin/dev/alinanova/tidalwatch/core/wording/NeverShow.kt`, under `"de"`.
-   Write out every form. Where the language joins words or writes no spaces, set
+   Write out every form, for every topic of the English list (other words for the usual word,
+   fertility, pregnancy, gendered words, anatomy, guilt). Where the language joins words or writes no spaces, set
    `wholeWords = false`, so that a word is also found inside another. The English list is applied as
    well. Nothing is scanned without a list: the build fails.
 5. Some tests use a real language as one the app does not ship: `fr`, `ja`, `ar`, `fa` and `pl`, and

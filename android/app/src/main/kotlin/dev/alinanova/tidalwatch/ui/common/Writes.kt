@@ -5,6 +5,10 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,12 +18,27 @@ import kotlinx.coroutines.sync.withLock
  * they were made. They run in [scope], which outlives the screens, so that leaving one does not
  * lose a save.
  *
- * A save that fails, as one does that meets a damaged database, is dropped: the screens show what
- * is stored, so the change is seen not to have been made. It does not stop the app, and it is not
- * tried again.
+ * A save that fails is dropped: the screens show what is stored, so the change is seen not to have
+ * been made, and [failures] has it to say. It does not stop the app, and it is not tried again. One
+ * that fails as it finds the database damaged, which [setAsides] counts, is not said: Home tells of
+ * that, in words of its own. Work that nobody asked for, or that has its own words for a failure,
+ * catches what it fails with before the queue does.
  */
-class Writes(private val scope: CoroutineScope) {
+class Writes(
+    private val scope: CoroutineScope,
+    private val failures: Failures = Failures(),
+    private val setAsides: () -> Int = { 0 },
+) {
   private val mutex = Mutex()
+
+  private val turns = MutableStateFlow(0)
+
+  /** Goes up each time a block has had its turn. */
+  val done: StateFlow<Int> = turns.asStateFlow()
+
+  /** As [Failures.returns]. */
+  val returns: Int
+    get() = failures.returns
 
   /**
    * Puts [block] at the end of the queue. The job ends when the block has, and also if the queue is
@@ -31,12 +50,42 @@ class Writes(private val scope: CoroutineScope) {
       // its queue first come, first served.
       scope.launch(start = CoroutineStart.UNDISPATCHED) {
         mutex.withLock {
+          val before = setAsides()
           try {
             block()
           } catch (expected: Exception) {
             // Not caught when it is the queue itself that is being stopped.
             currentCoroutineContext().ensureActive()
+            say(expected, before)
+          } finally {
+            turns.update { it + 1 }
           }
         }
       }
+
+  /**
+   * For a block of this queue that has a place of its own to say that [save] failed, and may find
+   * that place gone. Runs [save]: null when it worked, or else what says the failure after all, by
+   * the queue's rule.
+   */
+  // As in [write].
+  suspend fun attempt(save: suspend () -> Unit): (() -> Unit)? {
+    val before = setAsides()
+    return try {
+      save()
+      null
+    } catch (expected: Exception) {
+      currentCoroutineContext().ensureActive()
+      // Looked at now: the database may be set aside again by the time this is said.
+      val after = setAsides()
+      ({ say(expected, before, after) })
+    }
+  }
+
+  private fun say(failure: Exception, setAsidesBefore: Int, setAsidesAfter: Int = setAsides()) {
+    when {
+      failure is ReadFailed -> failures.say(Failure.READ)
+      setAsidesAfter == setAsidesBefore -> failures.say(Failure.SAVE)
+    }
+  }
 }

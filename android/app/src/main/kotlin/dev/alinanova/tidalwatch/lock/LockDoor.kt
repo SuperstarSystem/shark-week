@@ -28,13 +28,22 @@ internal class LockDoor(
   /** Null when the PIN is right, else what to say. */
   suspend fun pin(entry: PinEntry): LockSentence? = keeper.alone { check(entry) }
 
-  /** Asks for fingerprint or face, and keeps what the answer means for the lock. */
+  /**
+   * Asks for fingerprint or face, or the screen lock when there is no PIN, and keeps what the
+   * answer means for the lock.
+   */
   suspend fun biometric(): GateAnswer {
     val orScreenLock = keeper.record.pin == null
     val answer = orElse(GateAnswer.NOT_PROVEN) { gate.ask(orScreenLock) }
     when (answer) {
-      GateAnswer.PROVEN -> keeper.clearTries()
-      GateAnswer.NO_SCREEN_LOCK -> keeper.switchBiometricOff()
+      GateAnswer.PROVEN -> {
+        keeper.clearTries()
+        keeper.stopAsking(given = true)
+      }
+      GateAnswer.NO_SCREEN_LOCK -> {
+        keeper.stopAsking(given = false)
+        keeper.switchBiometricOff()
+      }
       GateAnswer.NOT_PROVEN -> Unit
     }
     return answer

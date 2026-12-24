@@ -16,6 +16,8 @@ class FakeLogRepository(initial: History = History()) : LogRepository {
 
   override val history: Flow<History> = state.asStateFlow()
 
+  override suspend fun read(): History = state.value
+
   override suspend fun saveDay(log: DayLog) = updateDay(log.date) { log }
 
   override suspend fun updateDay(date: LocalDate, change: (DayLog?) -> DayLog?) =

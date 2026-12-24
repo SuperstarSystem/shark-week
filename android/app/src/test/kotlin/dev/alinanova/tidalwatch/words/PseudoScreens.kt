@@ -99,7 +99,7 @@ internal class PseudoScreen(
 }
 
 /** Every card of Settings on a narrow phone with the largest font. */
-private const val LONG_SETTINGS = 12_000
+private const val LONG_SETTINGS = 14_000
 
 private const val TIPS = "Keep a heat pack close and drink something warm."
 private const val FOLDER = "Backups"
@@ -191,11 +191,11 @@ private fun PostedNotification() {
 internal val PICTURED =
     listOf(
         PseudoScreen("home", 1500, 4000) { Home() },
-        PseudoScreen("log", 1400, 2600) { Shell(Tab.LOG) { LogScreen(LogStates.typical, {}) } },
+        PseudoScreen("log", 1400, 2600) { Shell(Tab.LOG) { LogScreen(LogStates.typical, {}, {}) } },
         PseudoScreen("history", 1300, 3200) {
           Shell(Tab.HISTORY) { HistoryScreen(historyStateOf(HistoryMonths.typical), {}) }
         },
-        PseudoScreen("settings", 4700, LONG_SETTINGS, small = true) { Settings() },
+        PseudoScreen("settings", 5400, LONG_SETTINGS, small = true) { Settings() },
         PseudoScreen("sheet", 923, 1600) {
           val question = editRangeQuestion(WEEK, TODAY)
           Sheet { RangeSheetContent(question, question.days, {}, {}, {}) }
@@ -204,7 +204,7 @@ internal val PICTURED =
     )
 
 private fun screen(name: String, content: @Composable () -> Unit) =
-    PseudoScreen(name, 4700, LONG_SETTINGS, content = content)
+    PseudoScreen(name, 5400, LONG_SETTINGS, content = content)
 
 private fun home(name: String, content: @Composable () -> Unit) =
     screen("home-$name") { Shell(Tab.HOME) { content() } }
@@ -226,7 +226,7 @@ private val OTHER =
         screen("tips-failed") { Home(ASKED.copy(sentence = TipsSentence.NOT_REACHED)) },
         screen("tips-no-model") { Home(ASKED.copy(sentence = TipsSentence.NO_SUCH_MODEL)) },
         screen("tips-waiting") { Home(ASKED.copy(sentence = TipsSentence.WAITING_FOR_CONNECTION)) },
-        screen("log-busy") { Shell(Tab.LOG) { LogScreen(LogStates.busy, {}) } },
+        screen("log-busy") { Shell(Tab.LOG) { LogScreen(LogStates.busy, {}, {}) } },
         screen("history-empty") {
           Shell(Tab.HISTORY) { HistoryScreen(historyStateOf(HistoryMonths.none), {}) }
         },

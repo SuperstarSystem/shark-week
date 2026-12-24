@@ -18,8 +18,8 @@ import kotlinx.coroutines.launch
 /** While the note is being typed it is saved this often. */
 private const val NOTE_MILLIS = 300L
 
-/** A note as typed, for the day it was typed on. */
-internal data class Note(val day: LocalDate, val text: String)
+/** A note as typed, for the day it was typed on; [unkept] once saving it has failed. */
+internal data class Note(val day: LocalDate, val text: String, val unkept: Boolean = false)
 
 /**
  * The note as it is being typed: saved every so often, and shown over what is stored until the two
@@ -48,9 +48,23 @@ internal class NoteDraft(
 
   private var stored = History()
 
+  /**
+   * The day whose line under the note can be seen; null when none can. A save that fails with no
+   * line in sight to stand under is said as any other.
+   */
+  var onScreen: LocalDate? = null
+
+  /**
+   * The day whose failure has been said away from its line, with [Writes.returns] as it was then:
+   * once is enough, as a save is tried again every [NOTE_MILLIS] of typing. Until a save of it
+   * works, another day is shown or the app has been away, which may have wiped it unseen.
+   */
+  private var told: Pair<LocalDate, Int>? = null
+
   fun type(note: Note) {
     if (unsaved?.let { it.day != note.day } == true) saveNow()
-    draft.value = note
+    // The mark stays while the same day is typed on, until a save works.
+    draft.value = note.copy(unkept = draft.value?.let { it.day == note.day && it.unkept } == true)
     unsaved = note
     // Not restarted by the next key, so that a long stretch of typing is saved along the way.
     if (wait == null) {
@@ -70,18 +84,46 @@ internal class NoteDraft(
     unsaved = null
     saving++
     writes.write {
-      try {
-        logs.saveNote(note.day, note.text)
-        logs.afterTap(note.day, splashes)
-      } finally {
-        // Also for a save that failed: the text stays on the screen, as it is not what is stored.
-        // Not run once the scope has ended, when there is no draft left to drop.
-        scope.launch {
-          saving--
-          drop()
-        }
-      }
+      // Said under the note where that is in sight, and else by the queue, once: never both.
+      val say = writes.attempt { logs.saveNote(note.day, note.text) }
+      // Not run once the scope has ended, when there is no draft left and no line to read.
+      scope
+          .launch {
+            saving--
+            mark(note.day, unkept = say != null)
+            val lineShows = onScreen == note.day && draft.value?.day == note.day
+            drop()
+            if (say == null) {
+              if (told?.first == note.day) told = null
+            } else if (!lineShows && told != note.day to writes.returns) {
+              told = note.day to writes.returns
+              say()
+            }
+          }
+          .invokeOnCompletion { cancelled -> if (cancelled != null) say?.invoke() }
+      if (say == null) logs.afterTap(note.day, splashes)
     }
+  }
+
+  /**
+   * The logs have been deleted, or a backup has taken their place: what was typed goes, kept or
+   * not.
+   */
+  fun forget() {
+    wait?.cancel()
+    wait = null
+    unsaved = null
+    draft.value = null
+    told = null
+  }
+
+  /** Another day is shown: what fails from here on is news again. */
+  fun dayChanged() {
+    told = null
+  }
+
+  private fun mark(day: LocalDate, unkept: Boolean) {
+    draft.value = draft.value?.let { if (it.day == day) it.copy(unkept = unkept) else it }
   }
 
   /** What the repository now holds. */

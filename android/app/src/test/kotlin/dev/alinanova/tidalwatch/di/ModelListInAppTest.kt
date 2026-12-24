@@ -101,6 +101,8 @@ class ModelListInAppTest {
         .answer
         .complete(ModelsAnswer.Models(listOf(ModelChoice("claude-a-1", "A"))))
     until { container.modelChoices.first().choices.size == 2 }
+    // Only then can the chooser's request below start.
+    until { models.asked.single().job.isCompleted }
 
     container.followTheFront(flowOf(Unit))
     until { container.opened.value }

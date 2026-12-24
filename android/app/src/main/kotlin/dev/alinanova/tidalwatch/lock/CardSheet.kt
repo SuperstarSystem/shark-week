@@ -61,10 +61,22 @@ internal class CardSheet(
     new.clear()
   }
 
-  /** The app has left the screen. A new PIN starts from its first entry again, unless [busy]. */
+  /**
+   * The app has left the screen. The sheet goes when the current PIN, or a fingerprint or face, was
+   * given for a new PIN and none is being stored (that is when [busy]): whoever comes back to it
+   * must not choose one. So too while that PIN is still being checked. A sheet that nothing was
+   * given for stays, and starts from the first entry again.
+   */
   fun dropDigits(busy: Boolean) {
     pin.dropDigits()
-    if (busy) new.dropTyped() else new.clear()
+    val open = step
+    val given = open is Step.New && open.proof != null
+    val beingGiven = asking == LockChange.NewPin && pin.checking
+    when {
+      busy -> new.dropTyped()
+      given || beingGiven -> close()
+      else -> new.clear()
+    }
   }
 
   fun press(key: PadKey, busy: Boolean) {

@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.backup
 
 import android.net.Uri
+import androidx.core.net.toUri
 import dev.alinanova.tidalwatch.core.backup.AUTO_BACKUP_KEEP
 import dev.alinanova.tidalwatch.core.backup.BackupRead
 import dev.alinanova.tidalwatch.core.backup.autoBackupDate
@@ -29,6 +30,16 @@ internal suspend fun BackupFiles.withoutHalfFile(
   }
   half.forEach { delete(it.document) }
   return listed - half.toSet()
+}
+
+/**
+ * Removes the half file of the write that [kept] still marks as begun, as the next backup would.
+ */
+internal suspend fun BackupFiles.removeHalfFile(kept: KeptFolder, compute: CoroutineContext) {
+  val folder = kept.folder ?: return
+  val begun = kept.begun ?: return
+  val tree = folder.toUri()
+  list(tree)?.let { withoutHalfFile(it, begun, compute) }
 }
 
 /**
