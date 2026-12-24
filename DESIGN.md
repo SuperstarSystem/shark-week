@@ -590,6 +590,13 @@ the words, its never-show list and a run of the checks, with no change to the co
     no new permission. Today's file is used again if it is there. A write that fails or is cut short
     records nothing and is tried the next time; a half file left by the end of the process is removed
     before it can count among the 5.
+  - **A folder that never answers:** a call to a folder's provider cannot be stopped, so a run that
+    has not ended after 2 minutes is given up, and the next time the app leaves the screen starts
+    a new one instead of waiting for the process to end. The old call may still return later; its
+    work is then cancelled, and it records nothing, removes nothing and puts nothing back, as the
+    new run may be using the same files. If the provider then still completes the old write, that
+    file may briefly hold the older copy of the same day; the next change writes it again. Saving
+    by hand never waited on this.
   - **Before the folder is forgotten** ("Delete everything", "Turn off", another folder) that half
     file is looked for too, as its day is forgotten with the folder. Only the file of the day whose
     write did not finish is removed, and only if it is clearly not a whole backup. The app waits a

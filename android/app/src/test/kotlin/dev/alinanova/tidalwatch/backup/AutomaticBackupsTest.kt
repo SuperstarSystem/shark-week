@@ -9,6 +9,7 @@ import dev.alinanova.tidalwatch.core.backup.writeBackup
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.tips.await
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -532,6 +534,29 @@ class AutomaticBackupsTest {
     job.join()
     assertEquals(listOf(auto(0)), documents())
   }
+
+  @Test
+  fun `a write that never ends is given up, and the next one runs and is left alone later`() =
+      test {
+        choose()
+        val latch = Latch()
+        provider.onWrite = latch::hold
+        val stuck = automatic.run()
+        latch.awaitReached()
+
+        withTimeout(10.seconds) { stuck.join() }
+        val next = automatic.run()
+        assertNotSame(stuck, next)
+        withTimeout(10.seconds) { next.join() }
+        assertEquals(listOf(auto(0)), documents())
+        assertEquals(FIRST_DAY, kept().lastOn)
+
+        // The provider answers at last: the old write, now cancelled, takes nothing away.
+        latch.release()
+        delay(500)
+        assertEquals(listOf(auto(0)), documents())
+        assertEquals(FIRST_DAY, kept().lastOn)
+      }
 
   @Test
   fun `a write cancelled in its middle leaves nothing and records nothing`() = test {

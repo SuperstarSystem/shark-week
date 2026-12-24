@@ -69,7 +69,9 @@ internal suspend fun BackupFiles.writeNamed(
     written = target?.name == name && write(target.document, text)
     return target.takeIf { written }
   } finally {
-    if (!written) made?.let { withContext(NonCancellable) { delete(it.document) } }
+    if (!written && !givenUp()) {
+      made?.let { withContext(NonCancellable) { delete(it.document) } }
+    }
   }
 }
 

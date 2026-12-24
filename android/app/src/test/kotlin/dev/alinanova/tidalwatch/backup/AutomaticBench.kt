@@ -11,6 +11,7 @@ import dev.alinanova.tidalwatch.ui.common.Writes
 import java.io.File
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +55,7 @@ internal class AutomaticBench {
           scope,
           mayRun = { allowed && asked++ != holdsAfter },
           cleanUpWait = 200.milliseconds,
+          runLimit = 1.seconds,
       )
 
   /** Something new to back up: a logged day of its own for [note]. */

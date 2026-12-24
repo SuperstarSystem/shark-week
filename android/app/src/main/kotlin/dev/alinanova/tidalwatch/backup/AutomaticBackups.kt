@@ -14,12 +14,17 @@ import dev.alinanova.tidalwatch.tips.failureOf
 import dev.alinanova.tidalwatch.ui.common.Writes
 import java.time.LocalDate
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -37,6 +42,15 @@ private val READ_AGAIN = 1.seconds
 private val CLEAN_UP_WAIT = 5.seconds
 
 /**
+ * The longest that one run is waited for before it is given up. A backup is a few hundred kilobytes
+ * at most, so even a cloud provider on a poor connection answers within a minute; two give a slow
+ * one room, and still let the next time the app leaves the screen, which is usually minutes apart,
+ * try again instead of waiting for the process to end. Longer than the half-file wait, as that is
+ * one small removal and this is a whole write.
+ */
+private val RUN_LIMIT = 2.minutes
+
+/**
  * The backups the app writes by itself into a folder the user chose: at most one a day, the newest
  * [AUTO_BACKUP_KEEP] kept. A write works in [scope] and outside the queue of saves, so that a slow
  * or hanging provider holds up nothing. [mayRun] is asked before the data is read, again after it,
@@ -52,8 +66,12 @@ internal class AutomaticBackups(
     private val compute: CoroutineContext = Dispatchers.Default,
     private val mayRun: suspend () -> Boolean = { true },
     private val cleanUpWait: Duration = CLEAN_UP_WAIT,
+    private val runLimit: Duration = RUN_LIMIT,
 ) {
   private var running: Job? = null
+
+  /** What [running] waits for: it is stopped at once, and [running] ends when it has cleaned up. */
+  private var working: Job? = null
 
   /** The folder that could not be reached when it was last looked at. */
   private val gone = MutableStateFlow<String?>(null)
@@ -79,25 +97,54 @@ internal class AutomaticBackups(
 
   /**
    * Writes today's backup if one is due. Only one runs at a time: while one has not ended, its job
-   * is given back and no other starts.
+   * is given back and no other starts. A run that has not ended within [runLimit], or that was
+   * stopped and has not cleaned up within [cleanUpWait], is given up: its job ends and the next run
+   * may start. A call to a provider cannot be stopped, so the old work may go on until the provider
+   * answers; it is cancelled, writes nothing more, records nothing, and takes nothing away.
    */
   @Synchronized
-  fun run(): Job =
-      running?.takeUnless { it.isCompleted }
-          ?: scope
-              .launch {
-                var chosen: String? = null
-                failureOf { chosen = prefs.kept.first().folder }
-                val folder = chosen ?: return@launch
-                // A write that fails records nothing, so the next one tries again.
-                failureOf { write(folder) }
-                lookAtFolder()
-              }
-              .also { running = it }
+  fun run(): Job {
+    running
+        ?.takeUnless { it.isCompleted }
+        ?.let {
+          return it
+        }
+    val given = GivenUp()
+    val work = scope.launch(given) { runOnce() }
+    return scope
+        .launch {
+          try {
+            if (withTimeoutOrNull(runLimit) { work.join() } == null) {
+              given.yes = true
+              work.cancel()
+            }
+          } catch (stopped: CancellationException) {
+            withContext(NonCancellable) {
+              work.cancel()
+              if (withTimeoutOrNull(cleanUpWait) { work.join() } == null) given.yes = true
+            }
+            throw stopped
+          }
+        }
+        .also {
+          running = it
+          working = work
+        }
+  }
+
+  private suspend fun runOnce() {
+    var chosen: String? = null
+    failureOf { chosen = prefs.kept.first().folder }
+    val folder = chosen ?: return
+    // A write that fails records nothing, so the next one tries again.
+    failureOf { write(folder) }
+    lookAtFolder()
+  }
 
   /** Stops a write under way, which then records nothing. It does not wait. */
   @Synchronized
   fun cancel() {
+    working?.cancel()
     running?.cancel()
   }
 
@@ -165,7 +212,7 @@ internal class AutomaticBackups(
    */
   private suspend fun stopAndRemoveHalfFile() {
     val job = synchronized(this) { running }
-    job?.cancel()
+    cancel()
     val tidied = scope.launch {
       job?.join()
       failureOf { files.removeHalfFile(prefs.kept.first(), compute) }
@@ -200,6 +247,7 @@ internal class AutomaticBackups(
         return
     val text = withContext(compute) { writeBackup(due.data, due.day) }
     val written = files.writeNamed(tree, others, name, text) ?: return
+    currentCoroutineContext().ensureActive()
     // An empty history must not push out the backups that hold something.
     val recorded = prefs.record(folder, due.day, due.mark)
     if (recorded && due.data.history.holdsSomething() && mayRun()) {
