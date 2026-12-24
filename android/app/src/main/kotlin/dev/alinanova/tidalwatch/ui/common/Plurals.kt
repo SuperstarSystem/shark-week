@@ -7,8 +7,7 @@ import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import dev.alinanova.tidalwatch.R
-import java.util.Locale
+import dev.alinanova.tidalwatch.words.wordsLocale
 
 /** The counts tried for one with a wanted form. Every form but those of huge numbers has one. */
 private val PROBES = 0..200
@@ -21,7 +20,7 @@ private val PROBES = 0..200
  */
 fun Context.plural(@PluralsRes id: Int, count: Int, vararg args: Any): String {
   val phone = resources.configuration.locales[0]
-  val wordsLocale = Locale.forLanguageTag(getString(R.string.words_language))
+  val wordsLocale = wordsLocale()
   val wanted = PluralRules.forLocale(wordsLocale).select(count.toDouble())
   val phoneRules = PluralRules.forLocale(phone)
   // Resources give a form for a count, by the phone's rules: ask with a count that has the form.
