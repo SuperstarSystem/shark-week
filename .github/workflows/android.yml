@@ -8,12 +8,9 @@ on:
       - mise.toml
       - .github/workflows/android.yml
       - .github/workflows/android-release.yml
+  # No "paths" filter: the required check "check" must report on every pull request, or it stays
+  # pending and blocks the merge.
   pull_request:
-    paths:
-      - android/**
-      - mise.toml
-      - .github/workflows/android.yml
-      - .github/workflows/android-release.yml
   workflow_dispatch:
 
 permissions:
@@ -44,6 +41,13 @@ jobs:
       # Lets the Android Gradle Plugin fetch a package the runner does not have.
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+
+      # A pull request into "release" is a release: a version that was not raised is red here,
+      # before the pull request can be merged.
+      - name: Check the release version
+        if: github.base_ref == 'release'
+        working-directory: android
+        run: mise exec -- ./gradlew :app:checkReleaseVersion
 
       # Keeps Gradle's downloads between runs, as a refused download from Maven Central fails a run.
       # "basic" is the action's open-source (MIT) cache; the default one is not. Only main saves.

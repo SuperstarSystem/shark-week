@@ -93,6 +93,88 @@ class WorkflowsTest {
     assertTrue(build.any { "jdx/mise-action@" in it })
   }
 
+  @Test
+  fun theReleaseStartsOnlyByAPushToTheReleaseBranch() {
+    val on =
+        release.dropWhile { it != "on:" }.drop(1).takeWhile { it.isEmpty() || it.startsWith(" ") }
+
+    assertEquals(listOf("  push:", "    branches: [release]", ""), on)
+  }
+
+  @Test
+  fun aReleaseThatHasStartedIsNeverCancelled() {
+    val concurrency =
+        release.dropWhile { it != "concurrency:" }.drop(1).takeWhile { it.startsWith(" ") }
+
+    assertEquals(listOf("  group: android-release", "  cancel-in-progress: false"), concurrency)
+  }
+
+  @Test
+  fun theSigningJobChecksTheCertificateOfTheReleaseKey() {
+    val sign = jobsOf(release).getValue("sign")
+    val constants = release.filter { it.trim().startsWith("CERTIFICATE_SHA256:") }
+
+    assertEquals(listOf("      CERTIFICATE_SHA256: $CERTIFICATE"), constants)
+    assertTrue(constants.single() in sign)
+    assertTrue(sign.any { "\"\$digest\" != \"\$CERTIFICATE_SHA256\"" in it })
+  }
+
+  @Test
+  fun theNotesReachGhAsAFileAndNoScriptTakesAnExpression() {
+    assertTrue(release.any { "--notes-file " in it })
+    assertEquals(emptyList<String>(), release.filter { "--notes " in it })
+    val scripts = scriptLines(release)
+
+    assertTrue(scripts.isNotEmpty())
+    assertEquals(emptyList<String>(), scripts.filter { "\${{" in it })
+  }
+
+  @Test
+  fun onlyTheSigningJobMayReadPullRequests() {
+    val jobs = jobsOf(release)
+
+    for ((name, lines) in jobs - "sign") {
+      assertEquals(name, emptyList<String>(), lines.filter { "pull-requests" in it })
+    }
+    assertTrue("      pull-requests: read" in jobs.getValue("sign"))
+    assertEquals(emptyList<String>(), release.filter { "pull-requests: write" in it })
+  }
+
+  @Test
+  fun theChecksReportOnEveryPullRequestAndCheckTheVersionOfARelease() {
+    val android = workflows.getValue("android.yml")
+    val on =
+        android.dropWhile { it != "on:" }.drop(1).takeWhile { it.isEmpty() || it.startsWith(" ") }
+    val pullRequest =
+        on.dropWhile { it != "  pull_request:" }.drop(1).takeWhile { it.startsWith("    ") }
+    val step =
+        jobsOf(android).getValue("check").dropWhile { "name: Check the release version" !in it }
+
+    assertTrue("  pull_request:" in on)
+    assertEquals(emptyList<String>(), pullRequest)
+    assertEquals("        if: github.base_ref == 'release'", step[1])
+    assertTrue("checkReleaseVersion" in step[3])
+  }
+
+  /** The lines of every script: a "run: |" block by its indentation, and a one-line "run:". */
+  private fun scriptLines(lines: List<String>): List<String> {
+    val scripts = mutableListOf<String>()
+    var indent = -1
+    for (line in lines) {
+      val depth = line.length - line.trimStart().length
+      val run = RUN.matchEntire(line)
+      if (indent >= 0 && (line.isEmpty() || depth > indent)) {
+        scripts += line
+      } else if (run != null && run.groupValues[2] == "|") {
+        indent = run.groupValues[1].length
+      } else {
+        indent = -1
+        run?.let { scripts += it.groupValues[2] }
+      }
+    }
+    return scripts
+  }
+
   // By position: a line of the signing job may be written elsewhere too, word for word.
   private fun outsideTheSigningJob(): List<String> {
     val start = release.indexOf("  sign:")
@@ -119,6 +201,10 @@ class WorkflowsTest {
     // The one line that may print a secret: the keystore, decoded straight into its file.
     const val KEYSTORE = "| base64 --decode > \"\$keystore\""
 
+    // The release key's certificate, which is not secret.
+    const val CERTIFICATE = "38e07c579db4e8aaba6224a24a2c64803dda3bbabab27ad3afc98847d5e5f244"
+
+    val RUN = Regex("""^(\s*(?:- )?)run: (.*)$""")
     val COMMENT = Regex("""(^\s*|\s+)#.*$""")
     val USES = Regex("""^\s*(- )?uses:""")
     val PINNED = Regex("""uses: [\w./-]+@[0-9a-f]{40} # v\d+(\.\d+)*$""")
