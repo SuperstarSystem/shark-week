@@ -1,6 +1,7 @@
 # Adding a language
 
-No Kotlin has to change, apart from the list of words in step 4. The examples are for German (`de`).
+No Kotlin has to change, apart from the list of words in step 4 and, for a few languages, the tests in
+step 5. The examples are for German (`de`).
 All paths are under `android/`.
 
 ## Steps
@@ -16,10 +17,21 @@ All paths are under `android/`.
    Write out every form. Where the language joins words or writes no spaces, set
    `wholeWords = false`, so that a word is also found inside another. The English list is applied as
    well. Nothing is scanned without a list: the build fails.
-5. Run `mise run check`.
-6. Look at every screen on an emulator or a phone, with the app set to the language in Android's
+5. Some tests use a real language as one the app does not ship: `fr`, `ja`, `ar`, `fa` and `pl`, and
+   `de` in one. If yours is among them, first point those tests to another language that is not
+   shipped, one that still shows what the test is about (its plural forms or its digits). All are
+   under `app/src/test/`, in `kotlin/dev/alinanova/tidalwatch/` unless said:
+   - `fr`, `ja`, `ar`, `pl`: `ui/common/PluralsTest.kt`.
+   - `ja`: `ui/history/HistoryStringsTest.kt`, `ui/home/HomeStringsTest.kt`, `di/AppContainerTest.kt`.
+   - `ar`: `ui/common/LocaleDigitsTest.kt`. `fa`: `ui/home/HomeScreenTest.kt`.
+   - `pl`: `words/OtherLanguage.kt`, `words/OtherLanguageTest.kt`, `di/AppContainerTest.kt` ("Polish")
+     and `resources/other-language/strings.xml`. `uk` picks the same plural forms for the counts
+     tested.
+   - `de`: `ui/history/HistoryScreenTest.kt`.
+6. Run `mise run check`.
+7. Look at every screen on an emulator or a phone, with the app set to the language in Android's
    settings for the app. Turn on a reminder.
-7. **Have a person who speaks the language read it all**, in the app. The checks cannot tell whether
+8. **Have a person who speaks the language read it all**, in the app. The checks cannot tell whether
    the words are kind, right or natural.
 
 The build writes the language into Android's per-app language list by itself.
