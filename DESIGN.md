@@ -186,7 +186,9 @@ sheet sliding up from the bottom, as now.
 - **Log:** pick a day, flow chips, symptom chips, add your own, a note. Saves as you go.
 - **History:** month calendar shaded by flow, with the dashed guess day, and the list of past
   shark weeks. Tap to edit. A day after today is shown but cannot be tapped, because Log cannot
-  hold one; the web app lets the tap through.
+  hold one; the web app lets the tap through. Weeks start on the day the region has, or the one
+  chosen in Android's regional preferences, and the date picker agrees; the web app's always start
+  on Monday.
 - **Settings:** heads-up, a link to Android's notification settings, things I wear or use, Claude tips,
   app lock, backups, delete everything, version. There is no "App updates" card: the app makes no
   network call to look for one (section 10).
