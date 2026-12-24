@@ -64,18 +64,23 @@ internal suspend fun BackupFiles.writeNamed(
 
 /**
  * Removes all but the newest automatic backups in [listed] that are dated [since] or later;
- * [written] is one that stays.
+ * [written], of [day], is one that stays. A file dated after [day] was written while the clock ran
+ * ahead: it counts as older than all others, so that it takes no newer one's place.
  */
 internal suspend fun BackupFiles.removeOld(
     listed: List<FolderDocument>,
     written: FolderDocument,
+    day: LocalDate,
     since: LocalDate,
 ) {
   listed
       .filter { it.name != written.name }
       .mapNotNull { file -> autoBackupDate(file.name)?.let { it to file } }
       .filter { it.first >= since }
-      .sortedByDescending { it.first }
+      .sortedWith(
+          compareBy<Pair<LocalDate, FolderDocument>> { it.first > day }
+              .thenByDescending { it.first }
+      )
       // The one just written is among those kept.
       .drop(AUTO_BACKUP_KEEP - 1)
       .forEach { delete(it.second.document) }

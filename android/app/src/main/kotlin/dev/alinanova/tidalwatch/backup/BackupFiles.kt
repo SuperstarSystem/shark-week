@@ -48,15 +48,16 @@ internal class BackupFiles(context: Context, private val io: CoroutineContext) {
   /**
    * Makes [text] all that [document] holds; true when that was saved. The document may be a file
    * the user chose to replace, so when the save fails or is cancelled it is left as it was, as far
-   * as the provider allows. One too large to keep a copy of is not touched.
+   * as the provider allows. One whose contents cannot be kept, as it is too large or cannot be
+   * read, is not touched.
    */
   suspend fun write(document: Uri, text: String): Boolean {
     var before: Bytes? = null
     return try {
       withContext(io) {
         val bytes = text.encodeToByteArray()
-        val old = resolver.bytesOf(document).also { before = it }
-        if (old == Bytes.TooBig) return@withContext false
+        val old = resolver.contentsBefore(document).also { before = it }
+        if (old !is Bytes.Whole) return@withContext false
         resolver.writeWhole(document, bytes).also { saved ->
           if (!saved) resolver.putBack(document, old)
         }

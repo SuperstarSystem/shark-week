@@ -308,6 +308,52 @@ class SetAsideTest {
   }
 
   @Test
+  fun `a note or a mark that cannot be made waits between tries`() = test {
+    val damaged = writeDatabaseWithADamagedPage()
+    // A file where the no-backup folder should be: nothing can be created in it.
+    val folder = File(context.cacheDir, "no-backup").apply { writeText("in the way") }
+    var looks = 0
+    val blocked = SetAside({ databaseFile() }, { folder.also { looks++ } })
+    val own = LogDatabase(context, blocked, scope)
+    val ownLogs = RoomLogRepository(own)
+    var built = 1
+    var last = own.current.value
+    val counting = scope.launch {
+      own.current.collect {
+        if (it !== last) built++
+        last = it
+      }
+    }
+
+    assertNull(withTimeoutOrNull(3.seconds) { ownLogs.history.first() })
+
+    assertTrue("$built databases, $looks looks", built <= 2 && looks <= 8)
+    assertHoldsTheDamage(databaseFile(), damaged)
+    // Room for them again.
+    folder.delete()
+    folder.mkdirs()
+    assertEquals(History(), ownLogs.history.first())
+    assertTrue(blocked.standsNow())
+    assertHoldsTheDamage(File(folder, "$SET_ASIDE_FOLDER/$DATABASE_NAME"), damaged)
+    counting.cancel()
+    own.close()
+  }
+
+  @Test
+  fun `removing everything takes a database whose move could not begin`() {
+    writeRubbishDatabase()
+    val folder = File(context.cacheDir, "no-backup").apply { writeText("in the way") }
+    val blocked = SetAside({ databaseFile() }, { folder })
+    assertTrue(runCatching { blocked.now() }.exceptionOrNull() is SetAsideFailed)
+    folder.delete()
+    folder.mkdirs()
+
+    blocked.removeAll()
+
+    assertFalse(databaseFile().exists())
+  }
+
+  @Test
   fun `removing everything takes the set, the note and what was still to be moved`() = test {
     writeRubbishDatabase()
     history()

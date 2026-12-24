@@ -90,7 +90,8 @@ app opens it with a handler of its own.
 - **A move cut short** is finished before the database is opened again, so that a fresh database
   never finds an old log beside it.
 - **Files that cannot be moved** stay where they are and no fresh database takes their place. The
-  screens wait, with nothing on them, and the app tries again every half minute.
+  screens wait, with nothing on them, and the app tries again every half minute. The same when the
+  note or the mark of the move cannot even be made, as on a full disk.
 - **While the app runs** it goes on with the fresh database. A save that met the damage is lost and
   not made again; a failed save never stops the app. Loading a backup and "Delete everything" are
   repeated on the fresh database, as they replace everything anyway.
@@ -323,7 +324,8 @@ other.
     removed. The newest 5 are kept, counting only those dated from the first day written since the
     folder was chosen: an older file may be all that is left of an earlier install or another phone,
     and is never removed. Choosing the folder already chosen keeps that day; "Turn off", "Delete
-    everything" and another folder forget it. Nothing is removed when the history just written has no
+    everything" and another folder forget it. A file dated after the day just written (the clock ran
+    ahead) counts as the oldest. Nothing is removed when the history just written has no
     shark week and no logged day. Such an empty history is also never written over a file that is
     there: after "Delete everything" or "Turn off", choosing the same folder again the same day
     leaves that day's backup as it was, and nothing is recorded.
@@ -345,7 +347,8 @@ other.
     notification and no dialog.
   - **Folder refused:** when the permission for a picked folder cannot be kept, or the provider
     gives it no name, the choice before stays and the card says so.
-- **Manual:** "Save a backup" and "Load a backup" as today.
+- **Manual:** "Save a backup" and "Load a backup" as today. A file chosen to be replaced whose
+  contents cannot be read is not written to, unless the provider says it is empty.
 - **What loading does:** it replaces the logs, then the settings, as one step in the queue of
   saves. The key stays. A tips request under way is given up and the saved tips are removed, as
   both are about other data. If the logs cannot be replaced nothing is changed; if only the

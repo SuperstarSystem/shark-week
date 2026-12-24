@@ -8,11 +8,14 @@ import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.tips.await
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -349,6 +352,21 @@ class AutomaticBackupsTest {
   }
 
   @Test
+  fun `files dated in the future go first`() = test {
+    choose()
+    leave()
+    // The clock ran ahead, and was then put right.
+    day.value = FIRST_DAY.plusDays(100)
+    repeat(4) { nextDay() }
+    day.value = FIRST_DAY
+
+    repeat(4) { nextDay() }
+
+    assertEquals((0L..4L).map(::auto), documents().filter { it <= auto(4) })
+    assertEquals(5, documents().size)
+  }
+
+  @Test
   fun `a store without the first day reads well`() = test {
     prefsFile.parentFile!!.mkdirs()
     prefsFile.writeText(
@@ -359,6 +377,24 @@ class AutomaticBackupsTest {
         KeptFolder("content://made.up/tree", "Old", FIRST_DAY.minusDays(1), "m"),
         kept(),
     )
+  }
+
+  @Test
+  fun `a store that cannot be read stops nothing, and is looked at again`() = test {
+    prefsFile.mkdirs()
+
+    val job = automatic.run()
+    job.join()
+    assertFalse(job.isCancelled)
+    val seen = MutableStateFlow<BackupCardState?>(null)
+    val watching = scope.launch { automatic.card.collect { seen.value = it } }
+    withTimeout(5.seconds) { seen.first { it == BackupCardState.Off } }
+
+    prefsFile.delete()
+    prefsFile.writeText("""{"folder": "content://made.up/tree", "name": "Old"}""")
+
+    withTimeout(10.seconds) { seen.first { it == BackupCardState.On("Old", null) } }
+    watching.cancel()
   }
 
   @Test

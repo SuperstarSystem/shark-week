@@ -168,13 +168,38 @@ class BackupFilesReadWriteTest {
   }
 
   @Test
-  fun aFileThatCouldNotBeReadIsNotDeletedWhenTheWriteFails() {
-    val document = provider.put("a.json", "the old backup")
-    provider.refusesReads = true
-    provider.failWrites(document, afterBytes = 3)
+  fun aFileThatCouldNotBeReadIsNotTouched() {
+    for (reportsSize in listOf(true, false)) {
+      provider.reportsSize = reportsSize
+      val document = provider.put("a.json", "the old backup")
+      provider.refusesReads = true
+      provider.failWrites(document, afterBytes = 3)
 
-    assertFalse(write(document, "the new backup"))
-    assertTrue(provider.exists(document))
+      assertFalse(write(document, "the new backup"))
+      assertEquals("the old backup", provider.textOf(document))
+    }
+  }
+
+  @Test
+  fun aFileThatCannotBeReadButIsSaidToBeEmptyIsWritten() {
+    val document = provider.put("new.json")
+    val failing = provider.put("failing.json")
+    provider.refusesReads = true
+    provider.failWrites(failing, afterBytes = 3)
+
+    assertTrue(write(document, "the new backup"))
+    assertEquals("the new backup", provider.textOf(document))
+    assertFalse(write(failing, "the new backup"))
+    assertFalse(provider.exists(failing))
+  }
+
+  @Test
+  fun aNewFileWithNoReportedSizeThatReadsAsEmptyIsWritten() {
+    provider.reportsSize = false
+    val document = provider.put("new.json")
+
+    assertTrue(write(document, "the new backup"))
+    assertEquals("the new backup", provider.textOf(document))
   }
 
   @Test

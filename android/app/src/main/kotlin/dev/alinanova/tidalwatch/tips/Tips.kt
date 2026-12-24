@@ -138,15 +138,6 @@ internal class Tips(
     writes.await { if (claim.isCurrent) settle(claim, question.mark, answer) }
   }
 
-  // The client says what went wrong in its answer. Anything it throws is dropped unread.
-  private suspend fun answerTo(question: Question): TipsAnswer =
-      try {
-        client.ask(question.key, question.model, question.text)
-      } catch (expected: Exception) {
-        currentCoroutineContext().ensureActive()
-        TipsAnswer.Failed(connection = false)
-      }
-
   private suspend fun settle(claim: RequestSlot.Claim, mark: OpeningMark?, answer: TipsAnswer) {
     if (answer is TipsAnswer.Tips) {
       stores.addTips(today.first(), answer.text)

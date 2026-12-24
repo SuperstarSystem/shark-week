@@ -55,6 +55,12 @@ internal class SetAside(private val database: () -> File, private val noBackup: 
 
   private val changes = MutableStateFlow(0)
 
+  /**
+   * A database was found damaged and its move could not even be marked, so only this remembers it.
+   * Without that the fresh database's open would meet the damage again at once, over and over.
+   */
+  private var owed = false
+
   /** Whether the user is still to be told that the logs were set aside. */
   val stands: Flow<Boolean> =
       changes.map { standsNow() }.distinctUntilChanged().flowOn(Dispatchers.IO)
@@ -74,16 +80,22 @@ internal class SetAside(private val database: () -> File, private val noBackup: 
    */
   @Synchronized
   fun now() = moving {
+    owed = true
     file(SET_ASIDE_NOTE).createNewFile()
     changes.update { it + 1 }
     // Without the mark, what is there is not part of any move.
     if (!file(SET_ASIDE_UNDER_WAY).exists()) remove(file(SET_ASIDE_COMING))
     file(SET_ASIDE_UNDER_WAY).createNewFile()
+    // From here the mark remembers it.
+    owed = false
     move()
   }
 
-  /** Finishes a move that was cut short, if there is one. */
-  @Synchronized fun finishCutShort() = moving { if (file(SET_ASIDE_UNDER_WAY).exists()) move() }
+  /** Finishes a move that was cut short or could not begin, if there is one. */
+  @Synchronized
+  fun finishCutShort() {
+    if (owed) now() else moving { if (file(SET_ASIDE_UNDER_WAY).exists()) move() }
+  }
 
   /**
    * For "Delete everything": removes what was set aside and the note. A database that was still to
@@ -91,12 +103,13 @@ internal class SetAside(private val database: () -> File, private val noBackup: 
    */
   @Synchronized
   fun removeAll() {
-    if (file(SET_ASIDE_UNDER_WAY).exists()) {
+    if (owed || file(SET_ASIDE_UNDER_WAY).exists()) {
       (PARTS + "-shm").forEach { Files.deleteIfExists(beside(it).toPath()) }
     }
     remove(file(SET_ASIDE_COMING))
     remove(file(SET_ASIDE_FOLDER))
     Files.deleteIfExists(file(SET_ASIDE_UNDER_WAY).toPath())
+    owed = false
     dismiss()
   }
 

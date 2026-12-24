@@ -19,15 +19,19 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+private val READ_AGAIN = 1.seconds
 
 /** The longest that "Delete everything" waits for a cancelled write to clean up. */
 private val CLEAN_UP_WAIT = 5.seconds
@@ -56,7 +60,15 @@ internal class AutomaticBackups(
 
   /** What the card shows. */
   val card: Flow<BackupCardState> =
-      combine(prefs.kept, gone) { kept, gone ->
+      combine(
+              // A file that cannot be read shows as off, and is looked at again.
+              prefs.kept.retryWhen { _, _ ->
+                emit(KeptFolder())
+                delay(READ_AGAIN)
+                true
+              },
+              gone,
+          ) { kept, gone ->
             when (kept.folder) {
               null -> BackupCardState.Off
               gone -> BackupCardState.FolderGone
@@ -74,7 +86,9 @@ internal class AutomaticBackups(
       running?.takeUnless { it.isCompleted }
           ?: scope
               .launch {
-                val folder = prefs.kept.first().folder ?: return@launch
+                var chosen: String? = null
+                failureOf { chosen = prefs.kept.first().folder }
+                val folder = chosen ?: return@launch
                 // A write that fails records nothing, so the next one tries again.
                 failureOf { write(folder) }
                 lookAtFolder()
@@ -171,7 +185,7 @@ internal class AutomaticBackups(
     // An empty history must not push out the backups that hold something.
     val recorded = prefs.record(folder, due.day, due.mark)
     if (recorded && due.data.history.holdsSomething() && mayRun()) {
-      files.removeOld(others, written, due.since)
+      files.removeOld(others, written, due.day, due.since)
     }
   }
 

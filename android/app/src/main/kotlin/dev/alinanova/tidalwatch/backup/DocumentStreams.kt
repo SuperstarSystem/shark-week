@@ -51,6 +51,18 @@ internal suspend fun ContentResolver.bytesOf(document: Uri): Bytes =
       }
     }
 
+/**
+ * What [document] holds before it is written over. One that cannot be read is known to hold nothing
+ * only when the provider says its size is 0: emptying any other could lose what is in it.
+ */
+internal suspend fun ContentResolver.contentsBefore(document: Uri): Bytes {
+  val held = bytesOf(document)
+  val empty =
+      held == Bytes.Unreadable &&
+          asked(null) { valueOf(document, DocumentsContract.Document.COLUMN_SIZE) } == "0"
+  return if (empty) Bytes.Whole(ByteArray(0)) else held
+}
+
 private suspend fun InputStream.upToLimit(): Bytes {
   val held = ByteArrayOutputStream()
   val chunk = ByteArray(CHUNK_BYTES)
