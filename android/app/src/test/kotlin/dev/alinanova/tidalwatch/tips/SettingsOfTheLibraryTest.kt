@@ -21,11 +21,11 @@ private const val SUMMARY = "made-up summary 7c1e"
 /** A row of the table: the header, and its value if the table gives it in code type alone. */
 private val ROW = Regex("""\| `([A-Za-z-]+)` \| (`([^`]*)`)?([^|]*)\|.*""")
 
-/** The header table of "The tips request" in android/CONSTRAINTS.md, names in lower case. */
-private fun documented(): Map<String, String?> =
+/** The header table under [heading] in android/CONSTRAINTS.md, names in lower case. */
+private fun documented(heading: String = "The tips request"): Map<String, String?> =
     File("../CONSTRAINTS.md")
         .readText()
-        .substringAfter("## The tips request")
+        .substringAfter("## $heading\n")
         .substringBefore("\n## ")
         .lines()
         .mapNotNull(ROW::matchEntire)
@@ -63,14 +63,31 @@ class SettingsOfTheLibraryTest {
     assertEquals("Bearer $MARKER_KEY", headers["authorization"])
   }
 
+  private fun sentForTheList(): Received =
+      FakeServer().use { server ->
+        runBlocking { AnthropicModelsClient.forTest(server.url, LIMITS).list(MARKER_KEY) }
+        server.requests.single()
+      }
+
+  @Test
+  fun `exactly the documented headers leave for the list, none for a body`() {
+    val table = documented("The list of models")
+    val sent = sentForTheList()
+    val headers = sent.headers.toMap()
+
+    assertEquals("${sent.headers}", table.keys.sorted(), sent.headers.map { it.first }.sorted())
+    for ((name, value) in table) if (value != null) assertEquals(name, value, headers[name])
+    assertEquals("Bearer $MARKER_KEY", headers["authorization"])
+    assertFalse(headers.keys.any { it.startsWith("content-") })
+  }
+
   @Test
   fun `no header describes the phone`() {
-    val sent = sent()
     val described =
         listOf("os.name", "os.version", "os.arch", "java.version", "user.language")
             .mapNotNull(System::getProperty)
 
-    for ((name, value) in sent.headers) {
+    for ((name, value) in sent().headers + sentForTheList().headers) {
       assertFalse(name, name.startsWith("x-stainless-os") || "runtime" in name || "arch" in name)
       assertFalse("$name: $value", value in described)
     }

@@ -62,7 +62,7 @@ class AddressesTest {
             },
             dns = dns,
         )
-    return runBlocking { calls.call(MARKER_KEY, request) }
+    return runBlocking { calls.call(MARKER_KEY, ask = request) }
   }
 
   @Test

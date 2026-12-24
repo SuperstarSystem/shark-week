@@ -1,10 +1,27 @@
 package dev.alinanova.tidalwatch.tips
 
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
 
 /** One request the [HandClient] was given, and the answer it waits for. */
 internal class Asked(val key: String, val model: String, val text: String) {
   val answer = CompletableDeferred<TipsAnswer>()
+}
+
+/** One request for the list that the [HandModelsClient] was given. */
+internal class AskedList(val key: String) {
+  val answer = CompletableDeferred<ModelsAnswer>()
+}
+
+/** The list of models by hand. Its list of requests can be read from any thread. */
+internal class HandModelsClient : ModelsClient {
+  val asked = CopyOnWriteArrayList<AskedList>()
+
+  override suspend fun list(key: String): ModelsAnswer {
+    val request = AskedList(key)
+    asked += request
+    return request.answer.await()
+  }
 }
 
 /** A client whose answers the test gives by hand. */

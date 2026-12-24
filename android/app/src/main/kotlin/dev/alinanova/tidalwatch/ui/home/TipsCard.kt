@@ -116,6 +116,7 @@ internal fun words(sentence: TipsSentence) =
       TipsSentence.BUSY -> R.string.tips_busy
       TipsSentence.WENT_WRONG -> R.string.tips_went_wrong
       TipsSentence.NO_TIPS -> R.string.tips_none
+      TipsSentence.NO_SUCH_MODEL -> R.string.tips_no_such_model
       TipsSentence.NOT_REACHED -> R.string.tips_not_reached
       TipsSentence.OPENING_FAILED -> R.string.tips_opening_failed
       TipsSentence.WAITING_FOR_CONNECTION -> R.string.tips_waiting

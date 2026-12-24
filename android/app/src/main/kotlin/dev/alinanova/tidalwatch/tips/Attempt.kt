@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.tips
 
+import com.anthropic.models.ErrorType
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -15,8 +16,11 @@ private enum class Stage {
 internal sealed interface Outcome<out T> {
   data class Answered<T>(val value: T) : Outcome<T>
 
-  /** The server answered with a [status] that is not one of success. */
-  data class Refused(val status: Int) : Outcome<Nothing>
+  /**
+   * The server answered with a [status] that is not one of success; [type] is what the answer calls
+   * the error, if it says.
+   */
+  data class Refused(val status: Int, val type: ErrorType? = null) : Outcome<Nothing>
 
   /** The connection broke, or no readable answer came after something was sent. */
   data object Broken : Outcome<Nothing>
@@ -75,7 +79,8 @@ internal class Attempt(private val beforeSending: () -> Unit) {
   fun failure(): Outcome<Nothing> = refusal() ?: if (sent) Outcome.Broken else Outcome.NotSent
 
   /** The answer's status, if it says that the request did not succeed. */
-  fun refusal(): Outcome.Refused? = status?.takeIf { it !in SUCCESS }?.let { Outcome.Refused(it) }
+  fun refusal(type: ErrorType? = null): Outcome.Refused? =
+      status?.takeIf { it !in SUCCESS }?.let { Outcome.Refused(it, type) }
 
   private companion object {
     val SUCCESS = 200..299

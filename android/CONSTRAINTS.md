@@ -186,7 +186,7 @@ Schema version 1 may be on a phone once a build is handed out. From then on:
 allow-list. Each entry has a comment saying which plan added it and why. An entry that neither
 manifest asks for fails too.
 
-`INTERNET` is there for the tips request alone. `usesCleartextTraffic` is off, and the client refuses
+`INTERNET` is there for the tips request and the list of models alone. `usesCleartextTraffic` is off, and the client refuses
 any address but `https://api.anthropic.com`.
 
 WorkManager's own manifest asks for four permissions. `RECEIVE_BOOT_COMPLETED` stays: WorkManager does
@@ -304,6 +304,30 @@ development machine received them in the unit tests. A value in code type is exa
   `ANTHROPIC_LOG`) and its OpenTelemetry to none. The unit tests run with `ANTHROPIC_LOG=debug`.
 - **Limits**: 15 seconds to connect and 90 for the whole answer, around the call; an answer over a
   megabyte is not read.
+
+## The list of models
+
+A GET to `/v1/models`, asked after "Save key" and when the model chooser is opened with a key saved, and
+at no other time. It goes through the same library and the same HTTP layer as the tips request, so what
+"The tips request" says of one action and one request, of limits, logs and what is taken out holds for it
+too. There is one request for each page: the pages are of 1000, the largest the API allows, and a further
+one is asked for only when the answer says there is more. The time limit of 90 seconds is for the whole
+list. It has no body, so no `Content-Type` and no `Content-Length`, and it sends the key and nothing about
+the user. `SettingsOfTheLibraryTest` holds this table too.
+
+| Header | Value | Set by |
+|---|---|---|
+| `Authorization` | `Bearer` and the user's key | the library, from its `authToken` |
+| `anthropic-version` | `2026-10-21` | the app, in place of the library's |
+| `User-Agent` | `TidalWatch` | the app |
+| `Accept` | `application/json` | the app |
+| `Connection` | `close` | the app |
+| `Accept-Encoding` | `gzip` | OkHttp |
+| `Host` | the server's name | OkHttp |
+| `X-Stainless-Lang` | `java` | the library |
+| `X-Stainless-Package-Version` | the library's version, or `unknown` | the library |
+| `X-Stainless-Kotlin-Version` | the Kotlin version the app is built with | the library |
+| `X-Stainless-Retry-Count` | `0` | the library |
 
 ## Dependencies
 

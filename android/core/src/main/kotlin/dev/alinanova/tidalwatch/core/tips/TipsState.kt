@@ -27,6 +27,8 @@ enum class TipsSentence {
   WENT_WRONG,
   /** Claude declined, or answered with no text. */
   NO_TIPS,
+  /** The chosen model is not there to be asked. */
+  NO_SUCH_MODEL,
   /** No answer came. */
   NOT_REACHED,
   /** The request made on opening the app did not bring tips. */

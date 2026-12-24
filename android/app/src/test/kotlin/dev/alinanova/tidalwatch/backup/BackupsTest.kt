@@ -21,6 +21,7 @@ import dev.alinanova.tidalwatch.di.saveBackup
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
+import dev.alinanova.tidalwatch.tips.HandModelsClient
 import dev.alinanova.tidalwatch.tips.MARKER_KEY
 import dev.alinanova.tidalwatch.tips.TIPS_FILE_NAME
 import dev.alinanova.tidalwatch.tips.TipsAnswer
@@ -101,7 +102,8 @@ class BackupsTest {
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
   private val context: Context = app
   private val client = HandClient()
-  private val container = AppContainer(app, SoftwareSecretKeys(), client)
+  private val container =
+      AppContainer(app, SoftwareSecretKeys(), client, modelsClient = HandModelsClient())
   private val tipsFile = File(context.noBackupFilesDir, TIPS_FILE_NAME)
   private lateinit var provider: FakeDocumentsProvider
 

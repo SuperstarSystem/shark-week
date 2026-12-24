@@ -237,6 +237,8 @@
     <string name="tips_none">Couldn\'t get tips this time.</string>
     <string name="tips_not_reached">Could not reach Claude. Check your connection and try again.</string>
     <string name="tips_opening_failed">Today\'s tips could not be fetched. You can tap Get tips to try again.</string>
+    <!-- On the Tips card: the model picked in Settings is no longer offered for the key. -->
+    <string name="tips_no_such_model">That model is no longer available. Pick another in Settings.</string>
     <string name="tips_waiting">Today\'s tips will wait until you are online.</string>
     <string name="settings_tips_title">Tips from Claude (optional)</string>
     <string name="settings_tips_about">Off unless you enter a key. Each time you tap Get tips, a short summary of your recent logs is sent to Anthropic. It costs roughly 1–3 US cents per ask on the best model, about 1 cent on the middle one, and much less on the cheapest. Nothing is sent automatically unless you turn on \"Get tips when I open the app\" below. Your key is stored only on this phone.</string>

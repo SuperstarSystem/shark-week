@@ -19,6 +19,7 @@ import dev.alinanova.tidalwatch.di.saveBackup
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
+import dev.alinanova.tidalwatch.tips.HandModelsClient
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.time.LocalDate
@@ -114,7 +115,8 @@ class WebBackupLoadTest {
   @get:Rule val work = TestWorkManager()
 
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
-  private val container = AppContainer(app, SoftwareSecretKeys(), HandClient())
+  private val container =
+      AppContainer(app, SoftwareSecretKeys(), HandClient(), modelsClient = HandModelsClient())
   private lateinit var provider: FakeDocumentsProvider
 
   @Before

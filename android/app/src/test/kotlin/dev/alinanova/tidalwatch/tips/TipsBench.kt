@@ -52,7 +52,10 @@ internal class TipsBench(private val test: TestScope) {
   val day = MutableStateFlow(TODAY)
   val client = HandClient()
   val writes = Writes(scope)
-  val tips = Tips(client, TipsStores(keys, keys, store, logs, settings), day, writes, scope)
+  private val stores = TipsStores(keys, keys, store, logs, settings)
+  val tips = Tips(client, stores, day, writes, scope)
+  val modelsClient = HandModelsClient()
+  val list = ModelList(modelsClient, stores, writes, scope)
 
   /** Runs everything that can run until only answers are waited for. */
   fun settle() = test.advanceUntilIdle()

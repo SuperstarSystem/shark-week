@@ -15,6 +15,7 @@ import dev.alinanova.tidalwatch.keys.KEY_FILE_NAME
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
+import dev.alinanova.tidalwatch.tips.HandModelsClient
 import dev.alinanova.tidalwatch.tips.MARKER_KEY
 import dev.alinanova.tidalwatch.tips.TIPS_FILE_NAME
 import dev.alinanova.tidalwatch.tips.TipsAnswer
@@ -47,7 +48,8 @@ class PhoneBoundFilesTest {
 
   private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
   private val client = HandClient()
-  private val container = AppContainer(app, SoftwareSecretKeys(), client)
+  private val container =
+      AppContainer(app, SoftwareSecretKeys(), client, modelsClient = HandModelsClient())
 
   @Before
   fun start() {

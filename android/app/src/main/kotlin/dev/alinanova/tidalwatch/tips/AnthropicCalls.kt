@@ -6,7 +6,10 @@ import com.anthropic.client.AnthropicClientImpl
 import com.anthropic.core.ClientOptions
 import com.anthropic.core.LogLevel
 import com.anthropic.core.http.HttpClient
+import com.anthropic.errors.AnthropicServiceException
+import com.anthropic.models.ErrorType
 import java.net.URL
+import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,6 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dns
 
 private const val HOST = "api.anthropic.com"
+internal const val ANTHROPIC_URL = "https://$HOST"
 private const val HTTPS_PORT = 443
 private const val UNAUTHORIZED = 401
 private const val API_VERSION = "2026-10-21"
@@ -67,7 +71,7 @@ internal fun clientOptions(backend: AnthropicBackend, transport: HttpClient): Cl
  */
 internal class AnthropicCalls(
     val base: URL,
-    private val limits: TimeLimits,
+    val limits: TimeLimits,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val beforeSending: () -> Unit = {},
     dns: Dns = Dns.SYSTEM,
@@ -79,16 +83,20 @@ internal class AnthropicCalls(
   /**
    * Makes the one request that [ask] makes of the client it is given. Nothing is thrown of what
    * goes wrong: the library's exceptions can quote the request and the answer. Cancelling gives the
-   * request up.
+   * request up. [within] is less than the whole limit when an earlier request used part of it.
    */
-  suspend fun <T> call(key: String, ask: (AnthropicClient) -> T): Outcome<T> {
+  suspend fun <T> call(
+      key: String,
+      within: Duration = limits.whole,
+      ask: (AnthropicClient) -> T,
+  ): Outcome<T> {
     // A header cannot hold such a key, and the complaint about it could quote it. With a blank one
     // the library would look for a key of its own.
     if (key.isBlank() || key.any { it !in HEADER_SAFE }) return Outcome.Refused(UNAUTHORIZED)
     val attempt = Attempt(beforeSending)
     val answer = requests.async { run(key, attempt, ask) }
     return try {
-      withTimeoutOrNull(limits.whole) {
+      withTimeoutOrNull(within) {
         val reached = withTimeoutOrNull(limits.connect) { attempt.connected.await() }
         if (reached == null && attempt.giveUpBeforeSending()) Outcome.NotSent else answer.await()
       } ?: attempt.giveUp()
@@ -106,9 +114,19 @@ internal class AnthropicCalls(
         val client = AnthropicClientImpl(clientOptions(backend, transport))
         val value = ask(client)
         attempt.refusal() ?: Outcome.Answered(value)
+      } catch (refused: AnthropicServiceException) {
+        // The type is all that is read of it: the message can quote the request.
+        attempt.refusal(typeOf(refused)) ?: attempt.failure()
       } catch (expected: Exception) {
         attempt.failure()
       } finally {
         attempt.connectingOver()
+      }
+
+  private fun typeOf(refused: AnthropicServiceException): ErrorType? =
+      try {
+        refused.type().getOrNull()
+      } catch (expected: Exception) {
+        null
       }
 }

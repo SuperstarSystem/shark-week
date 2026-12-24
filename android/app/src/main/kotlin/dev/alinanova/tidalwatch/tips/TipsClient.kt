@@ -11,6 +11,9 @@ internal sealed interface TipsAnswer {
   /** Claude has too much to do right now. */
   data object Busy : TipsAnswer
 
+  /** There is no such model for this key: it has been retired, or was never open to it. */
+  data object NoSuchModel : TipsAnswer
+
   /**
    * It failed. [connection] is true when the connection broke, or no readable answer came after
    * something was sent: the web app says it could not reach Claude. It is false for any other error

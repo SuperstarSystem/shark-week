@@ -28,6 +28,8 @@ private fun TipsAnswer.webText(): String =
       TipsAnswer.WrongKey -> "That key is not working. Check it in Settings."
       TipsAnswer.Busy -> "Claude is busy right now. Try again in a little while."
       TipsAnswer.Declined -> "Couldn't get tips this time."
+      // The app's own: see the test of the answers.
+      TipsAnswer.NoSuchModel -> "That model is no longer available. Pick another in Settings."
       TipsAnswer.NotSent -> "Could not reach Claude. Check your connection and try again."
       is TipsAnswer.Failed ->
           if (connection) "Could not reach Claude. Check your connection and try again."
@@ -102,7 +104,11 @@ class AnthropicTipsClientTest {
           if (case.optBoolean("throws")) askNobody()
           else answerTo(response(case.getInt("status"), case.getString("body")))
 
-      assertEquals(case.getString("name"), case.getString("text"), answer.webText())
+      // The one difference: of a model that is gone the web app only says that something went
+      // wrong, and it has no chooser to send anybody to.
+      val gone = answer == TipsAnswer.NoSuchModel
+      assertEquals(case.getString("name"), case.getString("name") == "404", gone)
+      if (!gone) assertEquals(case.getString("name"), case.getString("text"), answer.webText())
       assertEquals(case.getString("name"), case.getBoolean("ok"), answer is TipsAnswer.Tips)
     }
   }
@@ -140,6 +146,24 @@ class AnthropicTipsClientTest {
         assertEquals(TipsAnswer.Failed(connection = false), answer)
         assertEquals("$status", 0, other.connections.size)
       }
+    }
+  }
+
+  @Test
+  fun `only a 404 that says the thing was not found is a model that is gone`() {
+    fun error(type: String) = """{"type":"error","error":{"type":"$type","message":"made up"}}"""
+
+    assertEquals(TipsAnswer.NoSuchModel, answerTo(response(404, error("not_found_error"))))
+    for (answer in
+        listOf(
+            response(404, ""),
+            response(404, "<html>Not found</html>"),
+            response(404, error("api_error")),
+            response(400, error("invalid_request_error")),
+            response(403, error("permission_error")),
+            response(500, error("not_found_error")),
+        )) {
+      assertEquals(TipsAnswer.Failed(connection = false), answerTo(answer))
     }
   }
 

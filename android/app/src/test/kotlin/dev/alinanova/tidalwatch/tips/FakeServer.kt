@@ -112,6 +112,9 @@ internal class FakeServer(
 
   fun sawClose(): Boolean = closed.await(WAIT_SECONDS, TimeUnit.SECONDS)
 
+  /** Refuses every connection from now on; those open stay. */
+  fun stopListening() = socket.close()
+
   override fun close() {
     socket.close()
     open.forEach { it.close() }

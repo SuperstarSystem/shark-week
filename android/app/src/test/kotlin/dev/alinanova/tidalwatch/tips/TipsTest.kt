@@ -61,6 +61,7 @@ class TipsTest {
             TipsAnswer.WrongKey to TipsSentence.WRONG_KEY,
             TipsAnswer.Busy to TipsSentence.BUSY,
             TipsAnswer.Failed(connection = false) to TipsSentence.WENT_WRONG,
+            TipsAnswer.NoSuchModel to TipsSentence.NO_SUCH_MODEL,
             TipsAnswer.Failed(connection = true) to TipsSentence.NOT_REACHED,
             TipsAnswer.Declined to TipsSentence.NO_TIPS,
             TipsAnswer.NotSent to TipsSentence.NOT_REACHED,

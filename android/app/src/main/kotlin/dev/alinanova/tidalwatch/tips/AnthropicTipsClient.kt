@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.tips
 
+import com.anthropic.models.ErrorType
 import com.anthropic.models.messages.Message
 import com.anthropic.models.messages.MessageCreateParams
 import com.anthropic.models.messages.OutputConfig
@@ -10,10 +11,10 @@ import kotlin.jvm.optionals.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
-private const val BASE_URL = "https://api.anthropic.com"
 private const val MESSAGES_PATH = "/v1/messages"
 private const val MAX_TOKENS = 2000L
 private const val UNAUTHORIZED = 401
+private const val NOT_FOUND = 404
 private const val TOO_MANY_REQUESTS = 429
 
 /**
@@ -25,7 +26,7 @@ private const val TOO_MANY_REQUESTS = 429
  */
 internal class AnthropicTipsClient private constructor(private val calls: AnthropicCalls) :
     TipsClient {
-  constructor() : this(AnthropicCalls(anthropicOnly(BASE_URL), TimeLimits()))
+  constructor() : this(AnthropicCalls(anthropicOnly(ANTHROPIC_URL), TimeLimits()))
 
   /** Where the requests go. */
   val address: URL
@@ -38,16 +39,22 @@ internal class AnthropicTipsClient private constructor(private val calls: Anthro
     val outcome = calls.call(key) { read(requireNotNull(it.messages().create(params))) }
     return when (outcome) {
       is Outcome.Answered -> outcome.value
-      is Outcome.Refused ->
-          when (outcome.status) {
-            UNAUTHORIZED -> TipsAnswer.WrongKey
-            TOO_MANY_REQUESTS -> TipsAnswer.Busy
-            else -> TipsAnswer.Failed(connection = false)
-          }
+      is Outcome.Refused -> refused(outcome)
       Outcome.Broken -> TipsAnswer.Failed(connection = true)
       Outcome.NotSent -> TipsAnswer.NotSent
     }
   }
+
+  private fun refused(outcome: Outcome.Refused): TipsAnswer =
+      when {
+        outcome.status == UNAUTHORIZED -> TipsAnswer.WrongKey
+        outcome.status == TOO_MANY_REQUESTS -> TipsAnswer.Busy
+        // The path is fixed, so what was not found is the model. A 404 that does not say so in the
+        // API's own words, from something between, is just an error.
+        outcome.status == NOT_FOUND && outcome.type == ErrorType.NOT_FOUND_ERROR ->
+            TipsAnswer.NoSuchModel
+        else -> TipsAnswer.Failed(connection = false)
+      }
 
   companion object {
     /** For tests only: another [address], shorter [limits] and a step before anything is sent. */

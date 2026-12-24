@@ -46,6 +46,9 @@ class TipsStringsTest {
               R.string.tips_opening_failed to
                   "Today's tips could not be fetched. You can tap Get tips to try again.",
               R.string.tips_waiting to "Today's tips will wait until you are online.",
+              // Not in the web app, which names its three models and never lists them.
+              R.string.tips_no_such_model to
+                  "That model is no longer available. Pick another in Settings.",
           )
       )
 
