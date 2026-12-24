@@ -97,8 +97,8 @@ fun AppShell(
       // The padding is read when the content is laid out, not copied into plain values while it
       // is composed: the bars' heights follow the window's insets, which arrive after the first
       // composition, and a copy would lag one frame behind them, with the content under the bar.
-      val between = Modifier.padding(Between(padding))
-      val beside = Modifier.padding(Beside(padding))
+      val between = Modifier.padding(remember(padding) { Between(padding) })
+      val beside = Modifier.padding(remember(padding) { Beside(padding) })
       Box(Modifier.fillMaxSize().then(between).consumeWindowInsets(padding)) {
         // The tide and the fin take the whole width; only the content stays clear of the sides.
         TideBackground(look.tideLevel, look.tide, Modifier.align(Alignment.BottomCenter))
