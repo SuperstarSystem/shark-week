@@ -46,6 +46,7 @@ import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
 import dev.alinanova.tidalwatch.ui.common.localNumber
 import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
+import dev.alinanova.tidalwatch.ui.theme.SharkWeekColors
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.ui.theme.sharkWeekColors
 import dev.alinanova.tidalwatch.words.flowLabel
@@ -139,12 +140,22 @@ private fun MonthGrid(state: HistoryState, onEvent: (HistoryEvent) -> Unit) {
         )
       }
     }
+    val colors = MaterialTheme.colorScheme
+    val flow = LocalFlowColors.current
+    // A wallpaper's primary colour can be a red close to a flow shade: see sharkWeekColors.
+    val shark = remember(colors, flow) { sharkWeekColors(colors, flow) }
     val cells: List<MonthDay?> = List(state.blankDays) { null } + state.days
     for (week in cells.chunked(WEEK_DAYS)) {
       Row {
         for (day in week) {
           if (day == null) Spacer(Modifier.weight(1f))
-          else DayCell(day, { onEvent(HistoryEvent.DayTapped(day.date)) }, Modifier.weight(1f))
+          else
+              DayCell(
+                  day,
+                  shark,
+                  { onEvent(HistoryEvent.DayTapped(day.date)) },
+                  Modifier.weight(1f),
+              )
         }
         repeat(WEEK_DAYS - week.size) { Spacer(Modifier.weight(1f)) }
       }
@@ -154,11 +165,14 @@ private fun MonthGrid(state: HistoryState, onEvent: (HistoryEvent) -> Unit) {
 
 /** One day, one thing to a screen reader. */
 @Composable
-private fun DayCell(day: MonthDay, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DayCell(
+    day: MonthDay,
+    shark: SharkWeekColors,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
   val colors = MaterialTheme.colorScheme
   val shade = day.flow?.let { LocalFlowColors.current[it] }
-  // A wallpaper's primary colour can be a red close to a flow shade: see sharkWeekColors.
-  val shark = remember(colors) { sharkWeekColors(colors) }
   val fill = shade?.container ?: if (day.sharkWeek) shark.fill else colors.surface
   val content = shade?.content ?: if (day.sharkWeek) shark.onFill else colors.onSurface
   val edge =
