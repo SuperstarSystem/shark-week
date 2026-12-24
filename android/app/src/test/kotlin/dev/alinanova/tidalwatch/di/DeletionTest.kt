@@ -123,6 +123,70 @@ class DeletionTest {
   }
 
   @Test
+  fun `the last step runs after every other one, while the mark is still there`() = runTest {
+    var marked = false
+    val deletion =
+        Deletion(writes(), listOf(step("logs")), { marker }, EmptyCoroutineContext) {
+          marked = marker.exists()
+          ran += "lock"
+        }
+    deletion.add(step("key"))
+
+    assertTrue(deletion.run())
+
+    assertEquals(listOf("logs", "key", "lock"), ran)
+    assertTrue(marked)
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun `the last step does not run when any other step failed`() = runTest {
+    val first = failing("logs", IOException("disk"))
+    val deletion =
+        Deletion(writes(), listOf(first, step("settings")), { marker }, EmptyCoroutineContext) {
+          ran += "lock"
+        }
+
+    assertFalse(deletion.run())
+
+    assertEquals(listOf("logs", "settings"), ran)
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun `a last step that fails makes the answer false`() = runTest {
+    val last = failing("lock", IOException("disk"))
+    val deletion = Deletion(writes(), listOf(step("logs")), { marker }, EmptyCoroutineContext, last)
+
+    assertFalse(deletion.run())
+
+    assertEquals(listOf("logs", "lock"), ran)
+    assertFalse(marker.exists())
+  }
+
+  @Test
+  fun `finishing a delete that was cut short runs the last step the same way`() = runTest {
+    var broken = true
+    val deletion =
+        Deletion(
+            writes(),
+            listOf({ if (broken) throw IOException("disk") }),
+            { marker },
+            EmptyCoroutineContext,
+            step("lock"),
+        )
+
+    marker.createNewFile()
+    assertFalse(deletion.finishCutShort())
+    assertEquals(emptyList<String>(), ran)
+
+    broken = false
+    marker.createNewFile()
+    assertTrue(deletion.finishCutShort())
+    assertEquals(listOf("lock"), ran)
+  }
+
+  @Test
   fun `a caller that is cancelled does not cut the delete short`() = runTest {
     val deletion = deletion(writes(), listOf({ delay(1.seconds) }, step("settings")))
     val caller = launch { deletion.run() }

@@ -189,6 +189,9 @@ manifest asks for fails too.
 `INTERNET` is there for the tips request and the list of models alone. `usesCleartextTraffic` is off, and the client refuses
 any address but `https://api.anthropic.com`.
 
+`USE_BIOMETRIC` is there for the app lock's fingerprint or face, through Android's own prompt. It is a
+normal permission: the user is never asked for it.
+
 WorkManager's own manifest asks for four permissions. `RECEIVE_BOOT_COMPLETED` stays: WorkManager does
 not have Android keep its jobs over a restart of the phone, but schedules them again when told of one.
 The other three are removed in the app's manifest, because the one job here does not use them:

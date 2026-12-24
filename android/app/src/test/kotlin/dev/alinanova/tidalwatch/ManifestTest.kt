@@ -163,6 +163,9 @@ class ManifestTest {
           // Reminders plan (ALI-6787): WorkManager, so that the daily job is set up again after a
           // restart of the phone.
           "android.permission.RECEIVE_BOOT_COMPLETED",
+          // App lock plan (ALI-6838): Android's own fingerprint or face prompt. A normal
+          // permission, which the user is never asked for.
+          "android.permission.USE_BIOMETRIC",
       )
 
   private companion object {

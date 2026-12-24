@@ -23,12 +23,16 @@ import kotlinx.coroutines.withContext
  * worked or not, so only the process dying leaves it, and then [finishCutShort] runs the delete
  * again. A step that merely failed must leave none: the question is shown again, and the user may
  * choose to keep what they have. The file is reached on [io].
+ *
+ * [last] runs only when every step worked, while the marker is still there. It takes away the lock,
+ * which must not go while anything it guards is left.
  */
 internal class Deletion(
     private val writes: Writes,
     first: List<suspend () -> Unit>,
     private val marker: () -> File,
     private val io: CoroutineContext = Dispatchers.IO,
+    private val last: suspend () -> Unit = {},
 ) {
   private val steps = CopyOnWriteArrayList(first)
 
@@ -36,7 +40,7 @@ internal class Deletion(
     steps += step
   }
 
-  /** True when every step worked, and the marker is gone. */
+  /** True when every step and [last] worked, and the marker is gone. */
   suspend fun run(): Boolean = queued { runSteps() }
 
   /** Runs the delete again if the process died during one. False when that failed. */
@@ -56,6 +60,7 @@ internal class Deletion(
     var all = true
     // The step first, so that it runs whatever came before.
     for (step in steps) all = attempt(step) && all
+    all = all && attempt(last)
     // One left behind would delete what is logged from here on, so that counts as a failure.
     // Not in a "finally": a run that is cut short has to leave it.
     return attempt { withContext(io) { Files.deleteIfExists(marker().toPath()) } } && all

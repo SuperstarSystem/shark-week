@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch
 
 import dev.alinanova.tidalwatch.backup.BACKUP_PREFS_FILE_NAME
 import dev.alinanova.tidalwatch.backup.FakeDocumentsProvider
+import dev.alinanova.tidalwatch.core.lock.Tries
 import dev.alinanova.tidalwatch.data.DATABASE_NAME
 import dev.alinanova.tidalwatch.data.RUBBISH
 import dev.alinanova.tidalwatch.data.SET_ASIDE_FOLDER
@@ -13,6 +14,9 @@ import dev.alinanova.tidalwatch.di.DELETION_MARKER_NAME
 import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
 import dev.alinanova.tidalwatch.keys.KEY_FILE_NAME
 import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
+import dev.alinanova.tidalwatch.lock.LOCK_FILE_NAME
+import dev.alinanova.tidalwatch.lock.LockRecord
+import dev.alinanova.tidalwatch.lock.LockStore
 import dev.alinanova.tidalwatch.remind.TestWorkManager
 import dev.alinanova.tidalwatch.tips.HandClient
 import dev.alinanova.tidalwatch.tips.HandModelsClient
@@ -23,6 +27,7 @@ import java.io.File
 import java.security.Security
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -99,6 +104,16 @@ class PhoneBoundFilesTest {
 
     assertTrue("${phoneBound()}", BACKUP_PREFS_FILE_NAME in phoneBound())
     assertTrue(BACKUP_PREFS_FILE_NAME !in backedUp())
+  }
+
+  @Test
+  fun `the lock is kept out of backups`() = runBlocking {
+    val store = LockStore(app, Dispatchers.IO)
+
+    store.write(LockRecord(pin = null, biometric = false, hide = true, tries = Tries()))
+
+    assertTrue("${phoneBound()}", LOCK_FILE_NAME in phoneBound())
+    assertTrue(LOCK_FILE_NAME !in backedUp())
   }
 
   @Test
