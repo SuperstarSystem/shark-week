@@ -9,6 +9,11 @@ internal class FakeBiometricGate : BiometricGate {
   var offered = true
   var answer = GateAnswer.PROVEN
 
+  /** Whether the phone has a screen lock. */
+  var screenLock = true
+
+  var screenLockFailure: Exception? = null
+
   /** The `orScreenLock` of every time it was asked. */
   val asked = mutableListOf<Boolean>()
 
@@ -28,6 +33,11 @@ internal class FakeBiometricGate : BiometricGate {
   override fun canOffer(): Boolean {
     offerFailure?.let { throw it }
     return offered
+  }
+
+  override fun hasScreenLock(): Boolean {
+    screenLockFailure?.let { throw it }
+    return screenLock
   }
 
   override suspend fun ask(orScreenLock: Boolean): GateAnswer {

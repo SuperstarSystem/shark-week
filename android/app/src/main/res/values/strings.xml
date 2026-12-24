@@ -410,12 +410,18 @@
     </plurals>
     <!-- On the lock screen: the phone failed while checking the PIN, which counts as no try. -->
     <string name="lock_not_checked">The PIN could not be checked just now. Try again.</string>
-    <!-- On the lock screen: fingerprint or face failed or was cancelled. "The button" is "Use fingerprint or face". -->
+    <!-- On the lock screen: fingerprint or face, or the screen lock, failed or was cancelled. "The button" is "Use fingerprint or face", or "Unlock" (button_unlock). -->
     <string name="lock_prompt_failed">That did not work. Tap the button to try again.</string>
     <!-- On the lock screen: the phone's own screen lock was removed. -->
     <string name="lock_no_screen_lock">Your phone has no screen lock now, so fingerprint or face unlock was switched off.</string>
     <!-- On the lock screen: the stored lock is damaged. -->
     <string name="lock_unreadable">The lock could not be read, so the app stays locked.</string>
+    <!-- On the lock screen, after the phone's own backup brought the logs back and not the app lock. "Settings" is tab_settings. -->
+    <string name="lock_restored">Your logs were restored. Unlock with your phone\'s screen lock, then set the app lock again in Settings.</string>
+    <!-- Button on the lock screen under lock_restored: opens Android's own question for the phone's screen lock (or a fingerprint or face). Short. -->
+    <string name="button_unlock">Unlock</string>
+    <!-- Home, above everything else, after the phone's own backup brought the logs back to a phone with no screen lock. Shown until "OK". "Settings" is tab_settings. -->
+    <string name="home_restored_without_lock">Your logs were restored without the app lock. You can set it again in Settings.</string>
     <!-- Button on the lock screen: opens the explanation of what to do without the PIN. -->
     <string name="button_forgot_pin">Forgot PIN?</string>
     <!-- Button on the lock screen when there is no PIN, only fingerprint or face. -->

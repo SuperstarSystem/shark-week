@@ -178,6 +178,12 @@ internal constructor(
           ::deleteEverything,
       )
 
+  /** True while Home says that the logs came back from a backup without the lock. */
+  val lockNotRestored: Flow<Boolean> = appLock.notRestored
+
+  /** "OK" under that sentence. */
+  val dismissLockNotRestored: () -> Unit = { writes.write { appLock.dismissNotRestored() } }
+
   private val deletion: Deletion =
       Deletion(
           writes,

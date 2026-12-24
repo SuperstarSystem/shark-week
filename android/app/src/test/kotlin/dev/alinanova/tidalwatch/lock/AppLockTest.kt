@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -42,6 +43,8 @@ private const val SECOND = 1000L
 class AppLockTest {
   private val app = RuntimeEnvironment.getApplication()
   private val lockFile = File(app.noBackupFilesDir, LOCK_FILE_NAME)
+  private val mark = File(app.filesDir, LOCK_MARK_FILE_NAME)
+  private val note = File(app.noBackupFilesDir, LOCK_NOTE_FILE_NAME)
   private val hasher = FakePinHasher()
   private val gate = FakeBiometricGate()
   private var now = Moment(boot = 1, millis = 1_000_000)
@@ -560,5 +563,192 @@ class AppLockTest {
     assertEquals(listOf(false, false), results)
     assertFalse(lockFile.exists())
     assertFalse(first.lock.card.state.value.pinOn)
+  }
+
+  /** As after the phone's own backup: the mark is back, and the lock's file is not. */
+  private fun restored() {
+    app.filesDir.mkdirs()
+    mark.createNewFile()
+  }
+
+  /** While [block] runs, nothing can be made or removed where the mark is. */
+  private fun <R> withMarkStuck(block: () -> R): R {
+    app.filesDir.mkdirs()
+    check(app.filesDir.setWritable(false))
+    return try {
+      block()
+    } finally {
+      app.filesDir.setWritable(true)
+    }
+  }
+
+  private suspend fun Process.told() = lock.notRestored.first()
+
+  @Test
+  fun `a lock that is on with no mark gets it at the start`() = test { process ->
+    val first = process()
+    first.keep()
+    assertFalse(mark.exists())
+
+    first.start()
+
+    assertTrue(mark.exists())
+    assertEquals(0L, mark.length())
+  }
+
+  @Test
+  fun `a mark beside a lock that is switched off goes at the start`() = test { process ->
+    val first = process()
+    first.keep(pin = false, hide = true)
+    restored()
+
+    first.start()
+
+    assertEquals(Phase.OPEN, first.phase)
+    assertFalse(mark.exists())
+  }
+
+  @Test
+  fun `a lock file that cannot be read leaves the mark, and is treated as before`() =
+      test { process ->
+        lockFile.writeText("{")
+        restored()
+
+        val first = process().start()
+
+        assertEquals(LockSentence.Unreadable, first.state.says)
+        assertFalse(first.state.restored)
+        assertTrue(mark.exists())
+      }
+
+  @Test
+  fun `after a restore the app starts locked, and the screen lock opens it for good`() =
+      test { process ->
+        restored()
+        gate.held = CompletableDeferred()
+        val first = process().start()
+        assertEquals(Phase.LOCKED, first.phase)
+        assertTrue(first.state.restored)
+        assertFalse(first.state.pin)
+        assertFalse(first.state.biometric)
+        assertEquals(WindowSettings(secure = true, recentsPicture = false), first.lock.window.value)
+        assertEquals(listOf(true), gate.asked)
+
+        gate.held?.complete(Unit)
+        runCurrent()
+
+        assertEquals(Phase.OPEN, first.phase)
+        assertEquals(WindowSettings(secure = false, recentsPicture = true), first.lock.window.value)
+        assertFalse(mark.exists())
+        assertFalse(lockFile.exists())
+        assertFalse(first.leaveFor(61 * SECOND))
+        assertEquals(Phase.OPEN, process().start().phase)
+      }
+
+  @Test
+  fun `after a restore a prompt that fails leaves the app locked, and it can be asked again`() =
+      test { process ->
+        restored()
+        gate.answer = GateAnswer.NOT_PROVEN
+        val first = process().start()
+        assertEquals(Phase.LOCKED, first.phase)
+        assertEquals(LockSentence.PromptFailed, first.state.says)
+        assertTrue(mark.exists())
+
+        gate.answer = GateAnswer.PROVEN
+        first.send(LockEvent.BiometricTapped)
+
+        assertEquals(Phase.OPEN, first.phase)
+      }
+
+  @Test
+  fun `after a restore, a screen lock that cannot be asked about keeps the app locked`() =
+      test { process ->
+        restored()
+        gate.screenLockFailure = IllegalStateException("made up")
+        gate.answer = GateAnswer.NOT_PROVEN
+
+        val first = process().start()
+
+        assertEquals(Phase.LOCKED, first.phase)
+        assertTrue(mark.exists())
+      }
+
+  @Test
+  fun `a mark that cannot be removed does not keep the app shut, and asks again next time`() =
+      test { process ->
+        restored()
+        gate.held = CompletableDeferred()
+        val first = process().start()
+
+        withMarkStuck {
+          gate.held?.complete(Unit)
+          runCurrent()
+        }
+
+        assertEquals(Phase.OPEN, first.phase)
+        assertFalse(first.leaveFor(61 * SECOND))
+        gate.held = null
+        gate.answer = GateAnswer.NOT_PROVEN
+        assertEquals(Phase.LOCKED, process().start().phase)
+      }
+
+  @Test
+  fun `after a restore with no screen lock the app opens, and says so until OK`() =
+      test { process ->
+        restored()
+        gate.screenLock = false
+
+        val first = process().start()
+
+        assertEquals(Phase.OPEN, first.phase)
+        assertTrue(gate.asked.isEmpty())
+        assertTrue(first.told())
+        assertFalse(mark.exists())
+        // It is remembered when the process ends before OK, also with a screen lock set since.
+        gate.screenLock = true
+        val second = process().start()
+        assertEquals(Phase.OPEN, second.phase)
+        assertTrue(second.told())
+
+        second.lock.dismissNotRestored()
+
+        assertFalse(second.told())
+        assertFalse(process().start().told())
+      }
+
+  @Test
+  fun `a screen lock taken away while it is asked for opens the app, with the sentence`() =
+      test { process ->
+        restored()
+        gate.answer = GateAnswer.NO_SCREEN_LOCK
+
+        val first = process().start()
+
+        assertEquals(Phase.OPEN, first.phase)
+        assertTrue(first.told())
+        assertFalse(mark.exists())
+      }
+
+  @Test
+  fun `starting over after a restore removes the mark and the sentence`() = test { process ->
+    restored()
+    note.createNewFile()
+    gate.answer = GateAnswer.NOT_PROVEN
+    val first = process()
+    first.delete = {
+      first.lock.remove()
+      true
+    }
+    first.start()
+
+    first.send(LockEvent.ForgotTapped)
+    first.send(LockEvent.DeleteTapped)
+    first.send(LockEvent.DeleteConfirmed)
+
+    assertEquals(Phase.OPEN, first.phase)
+    assertFalse(mark.exists())
+    assertFalse(note.exists())
+    assertFalse(first.told())
   }
 }

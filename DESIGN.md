@@ -132,6 +132,14 @@ first. No file means no lock. A file that cannot be read keeps the app locked: t
 so, nothing is written over the file, it is read again each time the app comes back, and the way out
 is to start over.
 
+Beside it are two empty files. `app-lock-was-on`, the mark, is among the files a backup of the phone
+takes, and says only that a PIN or fingerprint or face was on: nothing of the PIN. It is written after
+the file that sets a lock and removed before the file that switches the lock off, so that a process
+that ends between leaves no mark without a lock. A start that finds a lock on and no mark writes it,
+and one that finds the mark beside a lock that is off removes it. A mark that cannot be written stops
+nothing. `app-lock-not-restored`, in the no-backup folder, is there while Home still has to say that
+the logs came back without the lock (section 6).
+
 ### The API key
 
 Stored encrypted (AES-GCM) with a key held in the Android Keystore (the phone's protected key store),
@@ -152,8 +160,8 @@ next time the app comes to the front, and the delete is run again before any scr
 in which a step failed leaves no marker: the question comes back, and the user may decide to keep
 their logs.
 
-The app lock goes last, its file and then its two Keystore keys, and only when every other step
-worked, also when a delete that was cut short is finished at the next start. If a step failed the lock
+The app lock goes last, the two empty files beside it, its file and then its two Keystore keys, and
+only when every other step worked, also when a delete that was cut short is finished at the next start. If a step failed the lock
 stays. From the lock screen the app then stays locked and "Are you sure?" comes again, as it does at
 the next start after a cut-short delete that could not be finished.
 
@@ -237,6 +245,18 @@ New, small additions:
   - Any other failure: the app stays locked.
   - The PIN's own key is gone: the PIN cannot be checked. The way in is fingerprint or face, if on
     (Settings then takes it for setting a new PIN), or starting over.
+- **After a restore** (decided 24 Dec 2026): when the mark of a lock is there and `app-lock` is not at
+  all, the app starts locked, with "Your logs were restored. Unlock with your phone's screen lock,
+  then set the app lock again in Settings.", a button "Unlock" and "Can't unlock?", and no number
+  pad. The prompt is the one a lock of fingerprint or face alone shows: strong biometrics or the screen
+  lock, proven by a new key of the Keystore. The prompt has worked with a `Mac` and the screen lock on
+  Android 16 and 17 (`android/CONSTRAINTS.md`, "The app lock"), and in the platform's source a key that
+  accepts both needs no enrolled fingerprint to be made, so the proof is kept rather than taking the
+  prompt's word. It opens by itself; a prompt that fails or
+  is closed leaves the app locked. The unlock removes the mark; if that fails, the app is open and
+  asks again at its next start. A phone with no screen lock has nothing to ask for: the app opens, and
+  Home says "Your logs were restored without the app lock. You can set it again in Settings." until
+  "OK" or until a lock is set. So too when the screen lock is removed while it is being asked for.
 - **When it locks:** on opening, also after the process was ended, and after more than 1 minute away
   (or when the phone has restarted in between). Time in a screen the app opened itself counts.
 - **While locked** only the lock screen is there. Tips on opening, a tapped check-in and the answer of
@@ -255,9 +275,10 @@ New, small additions:
   checked: whoever comes back to it must not choose one. A sheet that nothing was given for stays,
   and starts from its first entry again.
 - **What it does not cover:**
-  - The app removed and installed again, with the phone's own backup on: Android brings the logs back
-    and not the lock, so the app opens without one (from Android's documentation and the code; not
-    tried with a lock on). Open: section 14.
+  - The app removed and installed again, or moved to a new phone, with the phone's own backup on:
+    Android brings the logs back and not the lock. The app then asks for the phone's screen lock (see
+    "After a restore"), which is not the app's PIN: whoever knows it gets in. A phone with no screen
+    lock opens. The restore itself was not tried with a lock on.
   - Files the user saved, and automatic backups in the chosen folder: plain JSON that any file
     manager can open.
 
@@ -513,7 +534,8 @@ the words, its never-show list and a run of the checks, with no change to the co
 - **Phone backup (decided: on):** the app's data is included in the phone's own Google
   backup, so it survives a lost or replaced phone with no effort. The stored API key, the saved
   tips and the mark of a delete under way are in the no-backup folder, which Android never takes:
-  the key cannot be unlocked on a different phone, and the app simply asks for it again. Set in the
+  the key cannot be unlocked on a different phone, and the app simply asks for it again. The app lock
+  stays behind too, and only an empty mark that one was on goes along (section 6). Set in the
   app:
   - **To the cloud only when encrypted:** `disableIfNoEncryptionCapabilities` on the cloud backup in
     the data extraction rules. Android can encrypt it with the screen lock, so a phone with no screen
@@ -594,9 +616,6 @@ Most checking needs no phone, so work can be verified wherever it happens.
 ## 14. Open decisions, in one place
 
 1. Anything the user wants added or dropped while everything is being rebuilt anyway.
-2. Whether the app should ask for the phone's screen lock when its logs come back from the phone's own
-   backup after a lock had been on (section 6, "What it does not cover"). Proposed: yes, with a mark
-   in the backed-up files that says only that there was a lock.
 
 Decided so far: Kotlin + Compose; follow Material Design; code lives in this GitHub project;
 minimum Android 16; phone backup on; app ID `dev.alinanova.tidalwatch`; lock-screen reminder text on, controlled through Android's own notification settings;

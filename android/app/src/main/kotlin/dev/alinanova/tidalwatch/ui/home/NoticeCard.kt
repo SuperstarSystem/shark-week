@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.ui.home
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,9 +19,9 @@ import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 
-/** That the logs could not be opened, until "OK". [shown] says whether there is anything to say. */
+/** A sentence that stands until "OK". [shown] says whether there is anything to say. */
 @Composable
-internal fun SetAsideCard(shown: Boolean, onOk: () -> Unit) {
+internal fun NoticeCard(shown: Boolean, @StringRes sentence: Int, onOk: () -> Unit) {
   // Always there, so that a screen reader says what appears in it.
   Column(
       Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
@@ -30,7 +31,7 @@ internal fun SetAsideCard(shown: Boolean, onOk: () -> Unit) {
     if (!shown) return@Column
     TidalCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
       Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.logs_set_aside))
+        Text(stringResource(sentence))
         Button(onOk, Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT)) {
           Text(stringResource(R.string.button_ok))
         }

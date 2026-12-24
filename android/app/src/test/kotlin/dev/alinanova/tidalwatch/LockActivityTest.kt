@@ -1,243 +1,42 @@
 package dev.alinanova.tidalwatch
 
-import android.app.Activity
-import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
 import android.os.Looper
-import android.view.ViewGroup
-import android.view.WindowManager
-import androidx.activity.result.ActivityResultRegistry
-import androidx.compose.ui.node.RootForTest
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import dev.alinanova.tidalwatch.backup.BACKUP_PREFS_FILE_NAME
 import dev.alinanova.tidalwatch.backup.FakeDocumentsProvider
 import dev.alinanova.tidalwatch.core.backup.BackupLooked
 import dev.alinanova.tidalwatch.core.lock.GateAnswer
-import dev.alinanova.tidalwatch.core.lock.Moment
-import dev.alinanova.tidalwatch.core.lock.Tries
-import dev.alinanova.tidalwatch.core.model.DayLog
-import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
-import dev.alinanova.tidalwatch.core.model.SharkWeek
-import dev.alinanova.tidalwatch.di.AppContainer
 import dev.alinanova.tidalwatch.di.DELETION_MARKER_NAME
-import dev.alinanova.tidalwatch.di.EmptyAndroidKeyStore
 import dev.alinanova.tidalwatch.di.loadBackup
 import dev.alinanova.tidalwatch.di.lookAtBackup
 import dev.alinanova.tidalwatch.di.saveBackup
-import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
-import dev.alinanova.tidalwatch.lock.FakeBiometricGate
-import dev.alinanova.tidalwatch.lock.FakePinHasher
-import dev.alinanova.tidalwatch.lock.LOCK_FILE_NAME
-import dev.alinanova.tidalwatch.lock.LockRecord
 import dev.alinanova.tidalwatch.lock.LockStore
 import dev.alinanova.tidalwatch.lock.Phase
 import dev.alinanova.tidalwatch.lock.StoredLock
-import dev.alinanova.tidalwatch.remind.TestWorkManager
-import dev.alinanova.tidalwatch.tips.HandClient
-import dev.alinanova.tidalwatch.tips.HandModelsClient
 import java.io.File
-import java.security.Security
-import java.time.LocalDate
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.android.controller.ActivityController
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
-private const val TIMEOUT_MILLIS = 10_000L
-private const val PIN = "1234"
-private const val LOCKED = "Enter your PIN"
-
-private val DAY = LocalDate.now()
-
-/** Made-up logs, with words that nothing else in the app has. */
-private val LOGGED =
-    History(
-        sharkWeeks = listOf(SharkWeek(DAY, null)),
-        logs = mapOf(DAY to DayLog(DAY, FlowLevel.LIGHT, listOf("zanzibar"), "heliotrope")),
-    )
-
-/** Words of the screens behind the lock, and of the data. */
-private val BEHIND = listOf("Home", "Log", "History", "Settings", "heliotrope", "zanzibar")
-
-/** The store's work waits while [held]. */
-private class GatedDispatcher : CoroutineDispatcher() {
-  var held = false
-    set(value) {
-      field = value
-      if (!value) while (waiting.isNotEmpty()) waiting.removeAt(0).let { (c, b) -> run(c, b) }
-    }
-
-  private val waiting = mutableListOf<Pair<CoroutineContext, Runnable>>()
-
-  override fun dispatch(context: CoroutineContext, block: Runnable) {
-    if (held) waiting += context to block else run(context, block)
-  }
-
-  private fun run(context: CoroutineContext, block: Runnable) =
-      Dispatchers.IO.dispatch(context, block)
-}
-
 /** The app with a lock, as it is put together. */
-@RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "en-rUS-w411dp-h2000dp")
-class LockActivityTest {
-  @get:Rule val work = TestWorkManager()
-
-  @get:Rule val compose = createEmptyComposeRule()
-
-  private val app = RuntimeEnvironment.getApplication() as TidalWatchApp
-  private val hasher = FakePinHasher()
-  private val gate = FakeBiometricGate()
-  private val client = HandClient()
-  private val secretKeys = SoftwareSecretKeys()
-  private val lockFiles = GatedDispatcher()
-  private val front = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
-  private val lockFile = File(app.noBackupFilesDir, LOCK_FILE_NAME)
-  private var millis = 1_000_000L
-  private var activity: ActivityController<MainActivity>? = null
-
-  private val container
-    get() = app.container
-
-  @Before
-  fun start() {
-    Security.addProvider(EmptyAndroidKeyStore())
-    runBlocking {
-      app.container.close()
-      app.container = newContainer()
-      container.logs.replaceAll(LOGGED)
-    }
-  }
-
-  /** What a new process of the app would be made of, over the same phone. */
-  private fun newContainer() =
-      AppContainer(
-          app,
-          secretKeys,
-          client,
-          modelsClient = HandModelsClient(),
-          pinHasher = hasher,
-          biometricGate = gate,
-          clock = { Moment(1, millis) },
-          lockFiles = lockFiles,
-      )
-
-  @After
-  fun close() {
-    activity?.close()
-    runBlocking { container.close() }
-    Security.removeProvider("AndroidKeyStore")
-  }
-
-  private fun lock(pin: Boolean = true, biometric: Boolean = false, hide: Boolean = false) =
-      runBlocking {
-        val record = if (pin) hasher.make(PIN) else null
-        LockStore(app, Dispatchers.IO).write(LockRecord(record, biometric, hide, Tries()))
-      }
-
-  private fun launch(intent: Intent? = null): ActivityController<MainActivity> {
-    container.followTheFront(front.onStart { emit(Unit) })
-    return Robolectric.buildActivity(MainActivity::class.java, intent).setup().also {
-      activity = it
-    }
-  }
-
-  private fun shown(words: String) =
-      compose.onAllNodes(hasText(words, substring = true)).fetchSemanticsNodes().isNotEmpty()
-
-  private fun waitFor(words: String) = compose.waitUntil(TIMEOUT_MILLIS) { shown(words) }
-
-  private fun tap(words: String) = compose.onNodeWithText(words).performScrollTo().performClick()
-
-  private fun tab(name: String) =
-      compose.onNode(
-          hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
-      )
-
-  private fun unlock() {
-    for (key in PIN.map(Char::toString) + "OK") tap(key)
-    waitFor("Home")
-  }
-
-  private fun leaveFor(seconds: Int) {
-    checkNotNull(activity).pause().stop()
-    millis += seconds * 1000L
-    checkNotNull(activity).restart().start().resume()
-    front.tryEmit(Unit)
-    compose.waitForIdle()
-  }
-
-  private fun wordsOf(node: SemanticsNode): List<Any> =
-      listOfNotNull(
-          node.config.getOrNull(SemanticsProperties.Text),
-          node.config.getOrNull(SemanticsProperties.EditableText),
-          node.config.getOrNull(SemanticsProperties.ContentDescription),
-          node.config.getOrNull(SemanticsProperties.StateDescription),
-          node.config.getOrNull(SemanticsProperties.PaneTitle),
-      ) + node.children.flatMap(::wordsOf)
-
-  /** Every word of every window, as it is drawn and as it is read aloud. */
-  private fun words(): String =
-      compose
-          .onAllNodes(isRoot(), useUnmergedTree = true)
-          .fetchSemanticsNodes()
-          .flatMap(::wordsOf)
-          .joinToString(" ")
-
-  /** The words of the activity's window at this moment, without waiting for anything. */
-  private fun wordsAsTheWindowHoldsThem(): String {
-    val content = window().findViewById<ViewGroup>(android.R.id.content)
-    val root = (content.getChildAt(0) as ViewGroup).getChildAt(0) as RootForTest
-    return wordsOf(root.semanticsOwner.unmergedRootSemanticsNode).joinToString(" ")
-  }
-
-  private fun assertNothingBehind() {
-    val seen = words()
-    assertEquals(seen, emptyList<String>(), BEHIND.filter { it in seen })
-  }
-
-  private fun window() = checkNotNull(activity).get()
-
-  private fun secure() =
-      window().window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
-
+internal class LockActivityTest : LockedAppTest() {
   @Test
   fun `nothing is behind the lock, at the start and after being away`() {
     lock()
@@ -395,11 +194,6 @@ class LockActivityTest {
     return document
   }
 
-  private fun answer(registry: ActivityResultRegistry, code: Int, document: Uri) {
-    registry.dispatchResult(code, Activity.RESULT_OK, Intent().setData(document))
-    compose.waitForIdle()
-  }
-
   /** Opens "Load a backup" and leaves for long enough that the app locks before the answer. */
   private fun awayOnTheFileScreen(document: Uri) {
     tab("Settings").performClick()
@@ -432,102 +226,6 @@ class LockActivityTest {
     launched.recreate()
     waitFor("Settings")
     assertFalse(shown("Load this backup?"))
-  }
-
-  /** Opens a file screen from Settings and gives the code its answer comes back with. */
-  private fun openFileScreen(button: String): Int {
-    tap(button)
-    return shadowOf(window()).nextStartedActivityForResult.requestCode
-  }
-
-  /** What a picked place or folder would start is done off the main thread, so give it time. */
-  private fun settle() =
-      repeat(10) {
-        Thread.sleep(20)
-        compose.waitForIdle()
-      }
-
-  private fun unlockedSettings() {
-    lock()
-    launch()
-    waitFor(LOCKED)
-    unlock()
-    openSettings()
-  }
-
-  @Test
-  fun `a place to save picked before the app locked is not written to, and stays`() {
-    val provider = FakeDocumentsProvider.install()
-    val document = provider.put("new.json")
-    unlockedSettings()
-    val code = openFileScreen("Save a backup")
-    leaveFor(61)
-    waitFor(LOCKED)
-    answer(window().activityResultRegistry, code, document)
-
-    unlock()
-
-    settle()
-    assertTrue(provider.exists(document))
-    assertEquals("", provider.textOf(document))
-    assertFalse(shown("Backup saved."))
-  }
-
-  @Test
-  fun `a folder picked before the app locked is not taken, and no permission is kept`() {
-    val provider = FakeDocumentsProvider.install()
-    unlockedSettings()
-    val code = openFileScreen("Choose folder")
-    leaveFor(61)
-    waitFor(LOCKED)
-    answer(window().activityResultRegistry, code, provider.tree)
-
-    unlock()
-
-    settle()
-    assertFalse(File(app.noBackupFilesDir, BACKUP_PREFS_FILE_NAME).exists())
-    assertTrue(app.contentResolver.persistedUriPermissions.isEmpty())
-  }
-
-  @Test
-  fun `a place to save picked within the minute is written to`() {
-    val provider = FakeDocumentsProvider.install()
-    val document = provider.put("new.json")
-    unlockedSettings()
-    // The app has locked before, which is not since this file screen was opened.
-    leaveFor(61)
-    waitFor(LOCKED)
-    unlock()
-    val code = openFileScreen("Save a backup")
-    leaveFor(60)
-    answer(window().activityResultRegistry, code, document)
-
-    waitFor("Backup saved.")
-    assertTrue("heliotrope" in provider.textOf(document))
-  }
-
-  @Test
-  fun `a place to save picked before the process ended is dropped when a lock is on`() {
-    val provider = FakeDocumentsProvider.install()
-    val document = provider.put("new.json")
-    unlockedSettings()
-    val code = openFileScreen("Save a backup")
-    val kept = Bundle()
-    checkNotNull(activity).saveInstanceState(kept).pause().stop().destroy()
-    runBlocking {
-      app.container.close()
-      app.container = newContainer()
-    }
-    container.followTheFront(front.onStart { emit(Unit) })
-    val anew = Robolectric.buildActivity(MainActivity::class.java).create(kept).start().resume()
-    activity = anew.visible()
-    waitFor(LOCKED)
-    answer(window().activityResultRegistry, code, document)
-
-    unlock()
-
-    settle()
-    assertEquals("", provider.textOf(document))
   }
 
   @Test
@@ -626,12 +324,6 @@ class LockActivityTest {
 
     assertFalse(secure())
     assertTrue(window().recentsPicture)
-  }
-
-  private fun openSettings() {
-    waitFor("Home")
-    tab("Settings").performClick()
-    waitFor("App lock")
   }
 
   private fun sheetShown(title: String) = compose.waitUntil(TIMEOUT_MILLIS) { shown(title) }

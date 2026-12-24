@@ -18,6 +18,8 @@ import dev.alinanova.tidalwatch.keys.SoftwareSecretKeys
 import dev.alinanova.tidalwatch.lock.FakeBiometricGate
 import dev.alinanova.tidalwatch.lock.FakePinHasher
 import dev.alinanova.tidalwatch.lock.LOCK_FILE_NAME
+import dev.alinanova.tidalwatch.lock.LOCK_MARK_FILE_NAME
+import dev.alinanova.tidalwatch.lock.LOCK_NOTE_FILE_NAME
 import dev.alinanova.tidalwatch.lock.LockRecord
 import dev.alinanova.tidalwatch.lock.LockStore
 import dev.alinanova.tidalwatch.remind.TestWorkManager
@@ -132,6 +134,19 @@ class PhoneBoundFilesTest {
     assertTrue("${phoneBound()}", LOCK_FILE_NAME in phoneBound())
     assertTrue(LOCK_FILE_NAME !in backedUp())
   }
+
+  @Test
+  fun `the mark of a lock is backed up, and the sentence that it did not come back is not`() =
+      runBlocking {
+        val store = LockStore(app, Dispatchers.IO)
+
+        store.mark()
+        store.noteNotRestored()
+
+        assertTrue(LOCK_MARK_FILE_NAME in backedUp())
+        assertTrue("${phoneBound()}", LOCK_NOTE_FILE_NAME in phoneBound())
+        assertTrue(LOCK_NOTE_FILE_NAME !in backedUp())
+      }
 
   @Test
   fun `the key, the tips and the mark of a delete are kept out of backups`() = runBlocking {

@@ -29,6 +29,8 @@ internal class KeystoreBiometricGate(
 ) : BiometricGate {
   override fun canOffer(): Boolean = isEnrolled()
 
+  override fun hasScreenLock(): Boolean = isDeviceSecure()
+
   // The exceptions are dropped on purpose: there is no log, and each means "not proven".
   override suspend fun ask(orScreenLock: Boolean): GateAnswer =
       try {

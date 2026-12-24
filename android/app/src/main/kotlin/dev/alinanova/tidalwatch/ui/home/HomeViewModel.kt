@@ -34,7 +34,8 @@ class HomeViewModel(
     private val writes: Writes,
     private val splashes: Splashes,
     private val saved: SavedStateHandle,
-    private val setAside: SetAsideNotice = SetAsideNotice(),
+    private val setAside: HomeNotice = HomeNotice(),
+    private val notRestored: HomeNotice = HomeNotice(),
 ) : ViewModel() {
   private val sheetKey: StateFlow<String?> = saved.getStateFlow(SHEET, null)
 
@@ -42,6 +43,7 @@ class HomeViewModel(
   val state: StateFlow<HomeState?> =
       combine(logs.history, settings.settings, today, sheetKey, ::homeState)
           .combine(setAside.stands) { home, stands -> home.copy(logsSetAside = stands) }
+          .combine(notRestored.stands) { home, stands -> home.copy(lockNotRestored = stands) }
           .onEach { if (it.sheet == null) closeStaleQuestion() }
           .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), null)
 
@@ -51,6 +53,7 @@ class HomeViewModel(
       is HomeEvent.EndTapped -> open(HomeSheet.End(event.start).key)
       HomeEvent.AddEarlierTapped -> open(HomeSheet.AddEarlier(0).key)
       HomeEvent.SetAsideOkTapped -> setAside.dismiss()
+      HomeEvent.NotRestoredOkTapped -> notRestored.dismiss()
       is HomeEvent.CheckTapped -> open(startedKey(event.day))
       is HomeEvent.FlowTapped -> tapFlow(event)
       is HomeEvent.SymptomTapped -> tapSymptom(event)

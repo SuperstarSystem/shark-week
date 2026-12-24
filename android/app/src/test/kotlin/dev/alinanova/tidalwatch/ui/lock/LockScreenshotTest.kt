@@ -89,6 +89,7 @@ class LockScreenshotTest(private val shot: Shot) {
   companion object {
     private const val NARROW = 360
     private val BOTH = lockState(biometric = true)
+    private val RESTORED = lockState(pin = false, restored = true)
     private val EXPLAIN = lockState(forgot = ForgotQuestion.EXPLAIN)
     private val SURE = lockState(forgot = ForgotQuestion.SURE)
 
@@ -116,6 +117,15 @@ class LockScreenshotTest(private val shot: Shot) {
                 largeFont = true,
                 width = NARROW,
                 height = 1400,
+            ),
+            Shot("restored", RESTORED),
+            Shot("restored-dark", RESTORED.copy(says = LockSentence.PromptFailed), dark = true),
+            Shot(
+                "restored-narrow-large-font",
+                RESTORED.copy(says = LockSentence.PromptFailed),
+                largeFont = true,
+                width = NARROW,
+                height = 1200,
             ),
             Shot("forgot", EXPLAIN),
             Shot("forgot-biometric-dark", EXPLAIN.copy(biometric = true), dark = true),

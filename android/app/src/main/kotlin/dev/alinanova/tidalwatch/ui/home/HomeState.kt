@@ -22,6 +22,8 @@ data class HomeState(
     val sheet: HomeSheet?,
     /** The logs could not be opened and were set aside, and the user has not said "OK" yet. */
     val logsSetAside: Boolean = false,
+    /** The logs came back without the app lock, and the user has not said "OK" yet. */
+    val lockNotRestored: Boolean = false,
 )
 
 /** The web app's status lines, in the order it tries them. */

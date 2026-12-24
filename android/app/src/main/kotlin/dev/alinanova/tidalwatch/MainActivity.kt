@@ -275,7 +275,7 @@ class MainActivity : ComponentActivity() {
       )
 
   private fun saveBackup() {
-    appLock.fileScreenOpened()
+    appLock.fileScreens.opened()
     try {
       createBackup.launch(backupFileName(LocalDate.now()))
     } catch (expected: ActivityNotFoundException) {
@@ -293,7 +293,7 @@ class MainActivity : ComponentActivity() {
   }
 
   private fun chooseBackupFolder() {
-    appLock.fileScreenOpened()
+    appLock.fileScreens.opened()
     try {
       openBackupFolder.launch(null)
     } catch (expected: ActivityNotFoundException) {

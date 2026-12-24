@@ -10,6 +10,7 @@ import dev.alinanova.tidalwatch.core.lock.WindowSettings
 import dev.alinanova.tidalwatch.core.lock.locksAfter
 import dev.alinanova.tidalwatch.core.lock.windowSettings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,9 +55,18 @@ internal class AppLock(
       MutableStateFlow(windowSettings(lockOn = true, hideOn = true, onLockScreen = true))
   val window: StateFlow<WindowSettings> = windows.asStateFlow()
 
-  private val keeper = LockKeeper(parts.store, parts.clock) { refresh() }
+  private val keeper =
+      LockKeeper(parts.store, parts.clock, LockMark(parts.store, parts.gate::hasScreenLock)) {
+        refresh()
+      }
   private val door = LockDoor(keeper, parts.hasher, parts.gate)
   private val pad = LockPad(keeper, door, scope, deleteEverything, ::open)
+
+  /** True while Home says that the logs came back from a backup without the lock. */
+  val notRestored: Flow<Boolean> = parts.store.notRestored
+
+  /** "OK" under that sentence. */
+  val dismissNotRestored: suspend () -> Unit = parts.store::dismissNotRestored
 
   /** What Settings can change. */
   val changes = LockChanges(keeper, door, parts.hasher) { phases.value == Phase.OPEN }
@@ -75,16 +85,7 @@ internal class AppLock(
 
   private var started = false
 
-  /** How often the app has been locked, and how often when the last file screen was opened. */
-  private var locks = 0
-  private var locksAtFileScreen = 0
-
-  /**
-   * Whether the app has locked since a file screen was last opened. After the process was ended
-   * this counts from the start of the new one, which has locked if a lock is on.
-   */
-  val lockedSinceFileScreen: Boolean
-    get() = locks != locksAtFileScreen
+  val fileScreens = FileScreens()
 
   /** When the app left the screen; null while it is on it. */
   private var left: Moment? = null
@@ -108,10 +109,6 @@ internal class AppLock(
       keeper.alone { keeper.settle() }
       if (keeper.lockOn) lock(ForgotQuestion.SURE.takeIf { deleteFailed }) else refresh(Phase.OPEN)
     }
-  }
-
-  fun fileScreenOpened() {
-    locksAtFileScreen = locks
   }
 
   fun wentAway() {
@@ -187,7 +184,7 @@ internal class AppLock(
   }
 
   private fun lock(asking: ForgotQuestion?) {
-    locks++
+    fileScreens.locked()
     changes.dropProof()
     card.lock()
     pad.locked(asking)

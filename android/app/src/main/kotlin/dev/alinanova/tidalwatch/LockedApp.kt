@@ -77,7 +77,7 @@ internal fun TakeHeld(
       // before writing there, whoever picked it. Loading a backup asks first, so it stays. The
       // place the system made to save into is left as it is, and a folder's lasting permission is
       // only taken below.
-      if (it.answer != FileAnswer.LOAD_FROM && lock.lockedSinceFileScreen) return@let
+      if (it.answer != FileAnswer.LOAD_FROM && lock.fileScreens.lockedSince) return@let
       when (it.answer) {
         FileAnswer.SAVE_TO -> backup.saveTo(it.address)
         FileAnswer.LOAD_FROM -> backup.open(it.address)
