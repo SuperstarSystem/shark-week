@@ -271,6 +271,8 @@
     <string name="backup_unreadable">It could not be opened. Try again, or choose another file.</string>
     <!-- Said in Settings after a backup file was written. -->
     <string name="backup_saved">Backup saved.</string>
+    <!-- Said in Settings, under "Save a backup", after the app locked between choosing where to save and the file being written, so nothing was saved. It asks the person to do it again. -->
+    <string name="backup_locked_before_saving">The app locked before the backup was saved. Save it again.</string>
     <!-- Said in Settings when a backup file could not be written. -->
     <string name="backup_save_failed">That backup could not be saved.</string>
     <!-- Said in Settings after a backup was loaded. Lines on what was left out may follow. -->

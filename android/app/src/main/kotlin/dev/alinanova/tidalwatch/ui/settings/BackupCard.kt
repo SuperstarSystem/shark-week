@@ -86,6 +86,8 @@ private fun Sentence(sentence: BackupSentence, modifier: Modifier = Modifier) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
     when (sentence) {
       BackupSentence.Saved -> SettingsNote(stringResource(R.string.backup_saved))
+      BackupSentence.LockedBeforeSaving ->
+          SettingsNote(stringResource(R.string.backup_locked_before_saving))
       BackupSentence.SaveFailed -> SettingsNote(stringResource(R.string.backup_save_failed))
       is BackupSentence.Loaded -> LoadedSentence(sentence)
     }

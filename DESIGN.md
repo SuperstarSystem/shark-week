@@ -341,7 +341,10 @@ New, small additions:
   a file screen wait for the unlock: tips are not asked for if the app is left first (a stay under 700 ms, which Android does not report as leaving, does not count), and the picked
   file is kept in memory and dropped by "start over". A place to save to or a folder for automatic
   backups is also dropped if the app has locked since its file screen was opened, as it would be used
-  without a question, whoever picked it; the empty file the phone made to save into stays. A backup
+  without a question, whoever picked it. After the unlock the backup card says "The app locked before
+  the backup was saved. Save it again." (until the next thing is done in the card, also if the card
+  is only drawn after the answer came), and the file the phone made to save into is removed if it is
+  still empty, and left if it holds anything. A backup
   to load is kept, as loading asks first. The daily reminder check and automatic backups
   do not wait.
 - **The lock screen** has the default colour theme: the chosen one is in the settings, which are not

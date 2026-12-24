@@ -19,6 +19,7 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
 private const val RESTORED = "Your logs were restored. Unlock"
+private const val NOT_SAVED = "The app locked before the backup was saved. Save it again."
 private const val WITHOUT_LOCK = "Your logs were restored without the app lock."
 
 /** What comes back to a locked app: the answers of file screens, and the logs from a backup. */
@@ -49,10 +50,25 @@ internal class LockReturnActivityTest : LockedAppTest() {
 
     unlock()
 
-    settle()
-    assertTrue(provider.exists(document))
-    assertEquals("", provider.textOf(document))
+    waitFor(NOT_SAVED)
+    assertFalse(provider.exists(document))
     assertFalse(shown("Backup saved."))
+  }
+
+  @Test
+  fun `a place to save that holds something is left, when it is not used`() {
+    val provider = FakeDocumentsProvider.install()
+    val document = provider.put("old.json", "kept")
+    unlockedSettings()
+    val code = openFileScreen("Save a backup")
+    leaveFor(61)
+    waitFor(LOCKED)
+    answer(window().activityResultRegistry, code, document)
+
+    unlock()
+
+    waitFor(NOT_SAVED)
+    assertEquals("kept", provider.textOf(document))
   }
 
   @Test
@@ -108,8 +124,8 @@ internal class LockReturnActivityTest : LockedAppTest() {
 
     unlock()
 
-    settle()
-    assertEquals("", provider.textOf(document))
+    waitFor(NOT_SAVED)
+    assertFalse(provider.exists(document))
   }
 
   private val mark = File(app.filesDir, LOCK_MARK_FILE_NAME)

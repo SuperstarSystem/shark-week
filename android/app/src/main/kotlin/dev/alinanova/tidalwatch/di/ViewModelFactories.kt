@@ -124,7 +124,7 @@ fun AppContainer.backupFactory(): ViewModelProvider.Factory = viewModelFactory {
             ::chooseBackupFolder,
             ::turnOffAutomaticBackups,
         )
-    BackupViewModel(::saveBackup, ::lookAtBackup, ::loadBackup, folder)
+    BackupViewModel(::saveBackup, ::lookAtBackup, ::loadBackup, folder, ::dropBackupPlace)
   }
 }
 

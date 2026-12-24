@@ -18,6 +18,9 @@ suspend fun AppContainer.saveBackup(document: Uri): Boolean {
   return backups.save(document)
 }
 
+/** A place to save that is not used: the empty file made for it is removed. */
+suspend fun AppContainer.dropBackupPlace(document: Uri) = backups.dropPlace(document)
+
 /** What the card shows of automatic backups. */
 val AppContainer.automaticBackupCard: Flow<BackupCardState>
   get() = automaticBackups.card
