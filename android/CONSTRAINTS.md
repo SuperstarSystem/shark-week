@@ -96,7 +96,8 @@ light sets and the flow shades passes.
    `DownloadManager` count as one.
 5. Only the `remind` package uses notification classes.
 6. Nothing writes to Logcat (`android.util.Log`, `print`, `println`, `System.out`, `System.err`,
-   `printStackTrace`) except `SafeLog`, a wrapper that is not written yet.
+   `printStackTrace`) except `SafeLog`, a wrapper that is not written yet. This covers the app's own
+   code; what WorkManager writes is under "The reminder job".
 7. No `Date` or `Calendar` anywhere, and no `Instant` in `:core`. Dates are `LocalDate`.
 8. Only the `keys` package uses the Keystore (`android.security.keystore`,
    `java.security.KeyStore`).
@@ -223,10 +224,24 @@ Tried with a throwaway worker on 23 December 2026, on the emulators for Android 
      more than 24 hours past the last run.
   3. `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler <package> <number>`
 - **Lock screen.** With the channel's starting value (public) the title and text show in full on a
-  phone locked with a PIN. Android's page for each kind has a "Lock screen" row; on Android 17 its
-  choices are "Show all notification content", "Show sensitive content only when unlocked" and "Don't
-  show notifications at all". Android's page for the app hides a kind that has not shown anything
+  phone locked with a PIN. Android's page for each kind has a "Lock screen" row; on Android 16 and 17
+  its choices are "Show all notification content", "Show sensitive content only when unlocked" and
+  "Don't show notifications at all", and the last one hides it. Android's page for the app hides a kind that has not shown anything
   yet behind "Show unused categories".
+
+Seen with the finished app on the same two emulators, with the system log watched:
+
+- **The next run.** After a run at 13:05, 16:40 and 22:40, the next one was set to 13:00 of the next
+  day (`setNextScheduleTimeOverride` and `updateWork` on the running job).
+- **No `WAKE_LOCK`.** WorkManager 2.12.0 takes a wake lock in one place, `Processor.startForeground`,
+  which only work in a foreground service reaches. No `SecurityException` came from installing an
+  update over the app with the job scheduled, a restart of the phone, a worker that threw (Android 17
+  only) or asked for a retry, or setting the next run. The job was still there after each. Look again
+  before giving a job `setForeground` or expedited work.
+- **WorkManager writes to the system log**, also in a release build: the job's id, its times and the
+  name `ReminderWorker`, and what a worker throws. Nothing the user logged is in it, and
+  `ReminderWorker` lets nothing be thrown. `setMinimumLoggingLevel` does not stop it in 2.12.0: the
+  first logger stays, and a scheduler logs before the setting is read.
 
 ## The tips request
 
@@ -308,6 +323,9 @@ was still in `x-api-key`; nothing else has changed since:
   1.2.0 to 2.0.1. It writes only a value that differs from the one it read.
 - The configuration cache stays on: it is stored, and reused by a second run, with KSP and the schema
   export.
+- WorkManager 2.12.0: Android's documented way to run a job that must outlive the app and a restart.
+  It brings its own Room 2.7.0 (`androidx.room`, beside the app's `androidx.room3`) and some lifecycle
+  libraries. `work-runtime-ktx` is empty now, so only `work-runtime` is declared.
 - Tips go over `HttpsURLConnection`, not Anthropic's Java library (anthropic-java 3.27.0, tried on
   23 December 2026 in a scratch copy). It had to pass every line of a list, and failed two:
   - Nothing about the phone is sent. The library adds `X-Stainless-OS`, `X-Stainless-OS-Version`,
