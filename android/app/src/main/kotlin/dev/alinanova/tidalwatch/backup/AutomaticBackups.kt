@@ -168,18 +168,9 @@ internal class AutomaticBackups(
     job?.cancel()
     val tidied = scope.launch {
       job?.join()
-      failureOf { removeHalfFile() }
+      failureOf { files.removeHalfFile(prefs.kept.first(), compute) }
     }
     if (withTimeoutOrNull(cleanUpWait) { tidied.join() } == null) tidied.cancel()
-  }
-
-  /** As the next backup would, but of whatever day the unfinished write was. */
-  private suspend fun removeHalfFile() {
-    val kept = prefs.kept.first()
-    val folder = kept.folder ?: return
-    val begun = kept.begun ?: return
-    val tree = folder.toUri()
-    files.list(tree)?.let { files.withoutHalfFile(it, begun, compute) }
   }
 
   private suspend fun write(folder: String) {
@@ -205,7 +196,8 @@ internal class AutomaticBackups(
     val others = unfinished?.let { files.withoutHalfFile(listed, it, compute) } ?: listed
     val name = autoBackupFileName(due.day)
     val todays = others.firstOrNull { it.name == name }
-    if (todays != null && !mayReplace(todays, due) || !prefs.begin(folder, due.day)) return
+    if (todays != null && !files.mayReplace(todays, due, compute) || !prefs.begin(folder, due.day))
+        return
     val text = withContext(compute) { writeBackup(due.data, due.day) }
     val written = files.writeNamed(tree, others, name, text) ?: return
     // An empty history must not push out the backups that hold something.
@@ -214,16 +206,6 @@ internal class AutomaticBackups(
       files.removeOld(others, written, due.day, due.since)
     }
   }
-
-  /**
-   * Whether today's file, [todays], may be written over. An empty history, as after "Delete
-   * everything", must not replace a backup that may hold something. A file this install did not
-   * begin today may be an earlier install's whole history, so only one that is clearly not a backup
-   * is replaced; the next day writes a file of its own.
-   */
-  private suspend fun mayReplace(todays: FolderDocument, due: Due): Boolean =
-      due.data.history.holdsSomething() &&
-          (due.begun == due.day || files.isNoBackup(todays.document, compute))
 }
 
 /**
@@ -237,5 +219,19 @@ private class Due(
     val since: LocalDate,
     val data: BackupData,
 )
+
+/**
+ * Whether today's file, [todays], may be written over. An empty history, as after "Delete
+ * everything", must not replace a backup that may hold something. A file this install did not begin
+ * today may be an earlier install's whole history, so only one that is clearly not a backup is
+ * replaced; the next day writes a file of its own.
+ */
+private suspend fun BackupFiles.mayReplace(
+    todays: FolderDocument,
+    due: Due,
+    compute: CoroutineContext,
+): Boolean =
+    due.data.history.holdsSomething() &&
+        (due.begun == due.day || isNoBackup(todays.document, compute))
 
 private fun History.holdsSomething() = sharkWeeks.isNotEmpty() || logs.isNotEmpty()
