@@ -21,6 +21,7 @@ In the order they run:
 |---|---|---|
 | Secrets | `gitleaks git` | Anything that looks like a secret in the committed history of `HEAD`, also on a line marked `gitleaks:allow` |
 | Workflows | `actionlint` | A mistake in a file under `.github/workflows/` |
+| Release pull request | `bash tools/release/release-pr-test.sh` | `release-pr` creates anything on a refusal, or on success does not create exactly one branch and one pull request (checked with a fake `gh` and a local bare repository) |
 | Format | `spotlessCheck` | A `.kt` file under a module's `src/`, or a build or settings `.gradle.kts` file, is not formatted. `mise run format` fixes it |
 
 The rest run in `./gradlew check`:
