@@ -502,7 +502,10 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
   Temurin 21 (`java` in `mise.toml`, which also sets `JAVA_HOME`; decided by the maintainer on
   24 Dec 2026, replacing a JDK 17 for Gradle plus a second JDK 21 launcher for the tests). The code
   is still compiled for Java 17 (`jvmTarget` and `compileOptions`), which the Android Gradle Plugin
-  and the minimum Android version allow. Gradle never downloads a JDK.
+  and the minimum Android version allow. Gradle never downloads a JDK. `:app` gets the Java 17 API
+  from the Android Gradle Plugin (`android.jar`); `:core` has no toolchain, so its build file sets
+  `options.release = 17` for Java and `-Xjdk-release=17` for Kotlin: a call that exists only in JDK
+  18 to 21 (such as `Math.clamp`) does not compile there.
 - Roborazzi 1.83.0 with Android Gradle Plugin 9.5.3: record and verify both work with the
   configuration cache on, and a second run reuses it. `check` depends on `verifyRoborazziDebug`.
   A test result from Gradle's cache records nothing anew, so `mise run screenshots` reruns the tests.
