@@ -20,6 +20,15 @@ private const val MAX_NAME_LENGTH = 100
 private const val UNAUTHORIZED = 401
 private const val TOO_MANY_REQUESTS = 429
 
+/** What breaks a line or stands for a tab: a space, so that words do not run together. */
+private val BREAKS = Regex("[\\t\\n\\x0B\\x0C\\r\\x85\\x{2028}\\x{2029}]")
+
+/**
+ * Control and format characters, which show as nothing or turn the text around them: among them
+ * those that set the writing direction and those of no width.
+ */
+private val UNSEEN = Regex("[\\p{Cc}\\p{Cf}]")
+
 /**
  * What is read of one page. [next] is what to ask the following page with, when there is [more].
  */
@@ -90,12 +99,15 @@ private fun read(page: ModelListPage): Page {
   return Page(
       answer.data().mapNotNull(::usable),
       answer._hasMore().asKnown().getOrNull() == true,
-      answer._lastId().asKnown().getOrNull()?.takeIf { it.isNotBlank() },
+      // It goes back to the server, so it is sent only if it is shaped like the id it names.
+      answer._lastId().asKnown().getOrNull()?.takeIf(::isModelId),
   )
 }
 
+// Of more models than anyone could choose among, the first are kept, which are the newest: an
+// answer that long is odd, but a list from it serves better than none.
 private fun whole(found: List<ModelChoice>): ModelsAnswer {
-  val models = found.distinctBy { it.id }
+  val models = found.distinctBy { it.id }.take(MAX_MODELS)
   return if (models.isEmpty()) ModelsAnswer.Failed else ModelsAnswer.Models(models)
 }
 
@@ -105,7 +117,7 @@ private fun usable(model: ModelInfo): ModelChoice? {
   val retired = model._lifecycle().asKnown().getOrNull() == ModelInfo.Lifecycle.RETIRED
   val fits = model._capabilities().asKnown().getOrNull()?.let(::takesLowEffort) == true
   if (id == null || retired || !fits) return null
-  val name = model._displayName().asKnown().getOrNull().orEmpty().trim()
+  val name = model._displayName().asKnown().getOrNull().orEmpty().shown()
   return ModelChoice(id, if (name.isEmpty()) id else name.cut())
 }
 
@@ -116,6 +128,9 @@ private fun takesLowEffort(capabilities: ModelCapabilities): Boolean {
   return effort?._supported()?.asKnown()?.getOrNull() == true &&
       low?._supported()?.asKnown()?.getOrNull() == true
 }
+
+/** A name from the server as it may be shown: on one line, with nothing hidden in it. */
+private fun String.shown(): String = replace(BREAKS, " ").replace(UNSEEN, "").trim()
 
 /** Short enough for a list, and not cut through the middle of a character. */
 private fun String.cut(): String = take(MAX_NAME_LENGTH).dropLastWhile(Char::isHighSurrogate).trim()

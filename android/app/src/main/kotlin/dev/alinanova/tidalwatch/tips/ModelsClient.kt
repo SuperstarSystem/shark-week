@@ -2,6 +2,9 @@ package dev.alinanova.tidalwatch.tips
 
 import dev.alinanova.tidalwatch.core.tips.ModelChoice
 
+/** The most models that are believed of a list, from the server or from the file. */
+internal const val MAX_MODELS = 200
+
 /** What came of asking for the list of models. No answer holds anything of the key. */
 internal sealed interface ModelsAnswer {
   /** The models the key can ask for tips, newest first. Never empty. */

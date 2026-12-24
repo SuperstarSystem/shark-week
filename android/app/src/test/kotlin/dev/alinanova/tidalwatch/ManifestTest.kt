@@ -155,7 +155,8 @@ class ManifestTest {
           // named after the app ID, so the release and the debug build each have their own.
           "dev.alinanova.tidalwatch.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
           "dev.alinanova.tidalwatch.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-          // Tips plan (ALI-6797): the tips request to api.anthropic.com, the only network call.
+          // Tips plan (ALI-6797): the tips request and, since ALI-6818, the list of models for the
+          // user's key. Both go to api.anthropic.com and are the app's only network calls.
           "android.permission.INTERNET",
           // Reminders plan (ALI-6787): the heads-up and the check-ins, both off until switched on.
           "android.permission.POST_NOTIFICATIONS",

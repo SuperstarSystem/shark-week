@@ -104,6 +104,19 @@ class ModelListInAppTest {
     screens.pause().stop().destroy()
   }
 
+  // What was opened before a key was saved does not count for that key.
+  @Test
+  fun `saving a key offline after a visit to the chooser says nothing`() = runBlocking {
+    container.openModelChooser()
+    container.saveKey(MARKER_KEY)
+    until { models.asked.size == 1 }
+
+    models.asked.single().answer.complete(ModelsAnswer.NotSent)
+
+    delay(200.milliseconds)
+    assertEquals(null, container.modelChoices.first().sentence)
+  }
+
   @Test
   fun `remove key and delete everything empty the chooser`() = runBlocking {
     for (empty in

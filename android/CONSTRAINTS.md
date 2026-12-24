@@ -299,7 +299,11 @@ development machine received them in the unit tests. A value in code type is exa
   HTTP/1.1 is spoken, so no request rides on a connection that may have gone stale.
 - **Several addresses**: OkHttp's retrying of a failed connection is on, which is what moves it to a
   name's next address when one cannot be reached. `AddressesTest` holds that this sends nothing twice.
-  All the addresses share the 15 seconds to connect.
+  All the addresses share the 15 seconds to connect, so an address that never answers can use up all
+  of them, and the next one is then not tried.
+- **Behind a proxy**: if the phone uses an HTTP proxy, OkHttp first sends the proxy a `CONNECT` with
+  `Host`, `Proxy-Connection` and its own `User-Agent` (`okhttp/4.12.1`), which holds nothing of the key,
+  the user or the phone.
 - **Logs and tracing**: the library's logging is set to `OFF` (its default is read from
   `ANTHROPIC_LOG`) and its OpenTelemetry to none. The unit tests run with `ANTHROPIC_LOG=debug`.
 - **Limits**: 15 seconds to connect and 90 for the whole answer, around the call; an answer over a

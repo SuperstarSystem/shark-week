@@ -101,6 +101,14 @@ class TipsStoreTest {
   }
 
   @Test
+  fun `of a longer list than is believed only the first are read`() {
+    val models = List(250) { """{"id":"claude-many-$it","name":"Model $it"}""" }
+    file.writeText("""{"models":${models}}""")
+
+    assertEquals(List(200) { "claude-many-$it" }, read().models.map { it.id })
+  }
+
+  @Test
   fun `the store says nothing of what it keeps`() {
     val kept = KeptTips(TODAY, "One.", models = listOf(ModelChoice("claude-a-1", "A")))
 

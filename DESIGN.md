@@ -18,8 +18,9 @@ The purpose and the rules do not change. They come from `CLAUDE.md` and are the 
 - Works from the first day with no history, and learns quietly from what is logged.
 - Never shown, anywhere, including Claude tips: fertility, ovulation, "fertile window",
   pregnancy, anatomy, "female/women's health", articles or content tabs.
-- Data stays on the phone. The only thing that ever leaves is a tips request: on a tap, or,
-  if the user switches on an optional setting, at most once a day when the app is opened.
+- Data stays on the phone. Only two requests ever leave it, each on the user's own action: the tips
+  request (on a tap, or, if the user switches on an optional setting, at most once a day when the app
+  is opened) and the list of models for the user's key, which sends the key only. See section 8.
 - The same four screens and the same wording as today. The styling follows Material Design.
 
 ## 2. What gets better
@@ -280,6 +281,10 @@ other.
 - **Which model:** the user picks one in Settings from the list that Anthropic gives for their key, by
   Anthropic's own names, newest first. Only models that take the low effort setting of the tips request
   are offered, because another would refuse it.
+  - A name is shown on one line, without control or formatting characters. Of more than 200 models the
+    first 200 are kept.
+  - What the list says is not taken on trust: a name is shown on one line and without control or
+    formatting characters, and of more than 200 models the first 200 are kept.
   - The choice is kept as a model id. A new install starts with `claude-opus-5-5`
     (`DEFAULT_TIPS_MODEL`). The app never changes the choice by itself: another model can cost more, or
     keep data for longer.

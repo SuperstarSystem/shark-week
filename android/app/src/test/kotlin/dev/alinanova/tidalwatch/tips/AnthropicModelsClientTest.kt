@@ -162,6 +162,53 @@ class AnthropicModelsClientTest {
   }
 
   @Test
+  fun `nothing unseen in a name is shown, and its lines become one`() {
+    // As JSON escapes: overrides and isolates of the writing direction, characters of no width,
+    // a bell, a delete, a tag character beyond the first plane, and every kind of line break.
+    val hidden = """\u202E\u2066\u200B\u200D\uFEFF\u0007\u007F\uDB40\uDC41"""
+    val answer =
+        answerTo(
+            page(
+                model("claude-a-1", name = """${hidden}Claude${hidden} A${hidden}"""),
+                model("claude-b-2", name = """Claude\tB\r\nnew\u2028and\u2029more"""),
+                model("claude-c-3", name = hidden),
+                model("claude-d-4", name = "\\u200B".repeat(200) + "Claude D"),
+            )
+        )
+
+    assertEquals(
+        ModelsAnswer.Models(
+            listOf(
+                ModelChoice("claude-a-1", "Claude A"),
+                ModelChoice("claude-b-2", "Claude B  new and more"),
+                ModelChoice("claude-c-3", "claude-c-3"),
+                ModelChoice("claude-d-4", "Claude D"),
+            )
+        ),
+        answer,
+    )
+  }
+
+  @Test
+  fun `of more models than are believed the first are kept`() {
+    val ids = List(250) { "claude-many-$it" }
+
+    val answer = answerTo(page(*ids.map { model(it) }.toTypedArray()))
+
+    assertEquals(ModelsAnswer.Models(ids.take(200).map(::choice)), answer)
+  }
+
+  @Test
+  fun `a cursor that is not shaped like an id is not sent`() {
+    for (cursor in listOf("c".repeat(101), "claude a&limit=1", "Claude-A", "   ")) {
+      serving(page(model("claude-a-1"), more = true, last = cursor)).use { server ->
+        assertEquals(cursor, ModelsAnswer.Failed, server.list())
+        assertEquals(cursor, 1, server.requests.size)
+      }
+    }
+  }
+
+  @Test
   fun `an answer with no model to use is a failure`() {
     assertEquals(ModelsAnswer.Failed, answerTo(page()))
     assertEquals(ModelsAnswer.Failed, answerTo(page(model("claude-a-1", low = false))))

@@ -90,8 +90,9 @@ internal class AnthropicCalls(
       within: Duration = limits.whole,
       ask: (AnthropicClient) -> T,
   ): Outcome<T> {
-    // A header cannot hold such a key, and the complaint about it could quote it. With a blank one
-    // the library would look for a key of its own.
+    // A header cannot hold such a key, and the complaint about it could quote it. A blank one would
+    // go out as an empty Bearer token: the library looks for a key of its own only when told to
+    // with `fromEnv`, which is never called.
     if (key.isBlank() || key.any { it !in HEADER_SAFE }) return Outcome.Refused(UNAUTHORIZED)
     val attempt = Attempt(beforeSending)
     val answer = requests.async { run(key, attempt, ask) }
@@ -107,26 +108,51 @@ internal class AnthropicCalls(
     }
   }
 
-  private fun <T> run(key: String, attempt: Attempt, ask: (AnthropicClient) -> T): Outcome<T> =
-      try {
-        val backend = AnthropicBackend.builder().authToken(key).baseUrl(base.toString()).build()
-        val transport = OkHttpTransport(http, backend, attempt)
-        val client = AnthropicClientImpl(clientOptions(backend, transport))
-        val value = ask(client)
-        attempt.refusal() ?: Outcome.Answered(value)
-      } catch (refused: AnthropicServiceException) {
-        // The type is all that is read of it: the message can quote the request.
-        attempt.refusal(typeOf(refused)) ?: attempt.failure()
-      } catch (expected: Exception) {
-        attempt.failure()
-      } finally {
-        attempt.connectingOver()
-      }
+  // Besides exceptions, two kinds of error are a failed request and no reason to end the app: an
+  // answer nested too deeply for the stack, and a part of the library that will not load. Nothing
+  // wider is caught.
+  private fun <T> run(key: String, attempt: Attempt, ask: (AnthropicClient) -> T): Outcome<T> {
+    var client: AnthropicClient? = null
+    return try {
+      val backend = AnthropicBackend.builder().authToken(key).baseUrl(base.toString()).build()
+      val transport = OkHttpTransport(http, backend, attempt)
+      val opened = AnthropicClientImpl(clientOptions(backend, transport)).also { client = it }
+      val value = ask(opened)
+      attempt.refusal() ?: Outcome.Answered(value)
+    } catch (refused: AnthropicServiceException) {
+      // The type is all that is read of it: the message can quote the request.
+      attempt.refusal(typeOf(refused)) ?: attempt.failure()
+    } catch (expected: Exception) {
+      attempt.failure()
+    } catch (expected: StackOverflowError) {
+      attempt.failure()
+    } catch (expected: LinkageError) {
+      attempt.failure()
+    } finally {
+      client?.let(::close)
+      attempt.connectingOver()
+    }
+  }
 
   private fun typeOf(refused: AnthropicServiceException): ErrorType? =
       try {
         refused.type().getOrNull()
       } catch (expected: Exception) {
         null
+      } catch (expected: StackOverflowError) {
+        null
+      } catch (expected: LinkageError) {
+        null
       }
+
+  /** Each client has a timer thread of its own, which only closing it ends. */
+  private fun close(client: AnthropicClient) {
+    try {
+      client.close()
+    } catch (expected: Exception) {
+      // The request is over, and what came of it stands.
+    } catch (expected: LinkageError) {
+      // The same.
+    }
+  }
 }

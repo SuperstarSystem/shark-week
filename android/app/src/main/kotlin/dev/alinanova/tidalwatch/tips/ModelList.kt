@@ -51,9 +51,16 @@ internal class ModelList(
           )
           .distinctUntilChanged()
 
+  /**
+   * "Save key" has been tapped: what was opened before counts for the old key. It is noted here and
+   * not in [keySaved], which runs after the save and could forget a chooser opened meanwhile.
+   */
+  fun savingKey() {
+    opened = false
+  }
+
   /** A key has been saved. A request made with the one before it is given up. */
   fun keySaved() {
-    opened = false
     slot.abandon()
     ask()
   }
@@ -86,7 +93,8 @@ internal class ModelList(
   private suspend fun request(claim: RequestSlot<ModelsSentence?>.Claim, key: String) {
     if (slot.progress.value == ModelsSentence.NOT_LOADED) claim.show(null)
     val answer = client.answerFor(key)
-    writes.await { if (claim.isCurrent) settle(claim, answer) }
+    // Nothing may get out: it would reach the scope and end the app.
+    failureOf { writes.await { if (claim.isCurrent) settle(claim, answer) } }
   }
 
   private suspend fun settle(claim: RequestSlot<ModelsSentence?>.Claim, answer: ModelsAnswer) {
@@ -95,10 +103,19 @@ internal class ModelList(
     when {
       kept -> claim.show(null)
       answer == ModelsAnswer.WrongKey -> claim.show(ModelsSentence.WRONG_KEY)
-      // A refused key stays refused, whatever a later request runs into.
-      slot.progress.value == ModelsSentence.WRONG_KEY -> Unit
-      opened && stores.tips.kept.first().models.isEmpty() -> claim.show(ModelsSentence.NOT_LOADED)
+      // A refused key stays refused, whatever a later request runs into. An answer with models
+      // says that the key works, even if the list could not be kept.
+      answer !is ModelsAnswer.Models && slot.progress.value == ModelsSentence.WRONG_KEY -> Unit
+      opened && !hasList() -> claim.show(ModelsSentence.NOT_LOADED)
+      answer is ModelsAnswer.Models -> claim.show(null)
     }
+  }
+
+  /** False too when the file cannot be read: there is then no list to show. */
+  private suspend fun hasList(): Boolean {
+    var has = false
+    failureOf { has = stores.tips.kept.first().models.isNotEmpty() }
+    return has
   }
 }
 

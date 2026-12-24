@@ -5,6 +5,7 @@ import dev.alinanova.tidalwatch.core.repo.ApiKeyStore
 import dev.alinanova.tidalwatch.core.tips.ModelChoice
 import dev.alinanova.tidalwatch.core.tips.ModelChoices
 import dev.alinanova.tidalwatch.core.tips.ModelsSentence
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
@@ -19,6 +20,7 @@ private val LIST = ModelsAnswer.Models(listOf(NEW, OTHER))
 private const val NEW_KEY = "not-a-real-key-SECOND"
 
 private fun TipsBench.saveKey(text: String = MARKER_KEY) {
+  list.savingKey()
   tips.saveKey(text, list::keySaved)
   settle()
 }
@@ -240,6 +242,48 @@ class ModelListTest {
     assertEquals("claude-gone-0", shown.stored)
     assertEquals(false, shown.listed)
     assertEquals("claude-gone-0", settings.settings.first().tipsModel)
+  }
+
+  @Test
+  fun `a tips file that cannot be read ends nothing, and the chooser is told`() = bench {
+    withKey()
+    check(File(context.noBackupFilesDir, TIPS_FILE_NAME).mkdirs())
+
+    for (answer in listOf(ModelsAnswer.Failed, LIST)) {
+      openChooser()
+      listed(answer)
+
+      assertEquals("$answer", ModelsSentence.NOT_LOADED, sentence())
+    }
+  }
+
+  @Test
+  fun `a list shows that the key works, also when it cannot be kept`() = bench {
+    withKey()
+    store.keepModels(listOf(OTHER))
+    openChooser()
+    listed(ModelsAnswer.WrongKey)
+    // The store writes through this file, so it cannot write any more.
+    check(File(context.noBackupFilesDir, "$TIPS_FILE_NAME.tmp/inside").mkdirs())
+
+    openChooser()
+    listed(LIST)
+
+    assertEquals(null, sentence())
+    assertEquals(listOf(OTHER), kept().models)
+  }
+
+  @Test
+  fun `a chooser opened between the tap on Save key and the save is told`() = bench {
+    withKey()
+    list.savingKey()
+    openChooser()
+
+    list.keySaved()
+    settle()
+    listed(ModelsAnswer.NotSent)
+
+    assertEquals(ModelsSentence.NOT_LOADED, sentence())
   }
 
   @Test

@@ -176,7 +176,10 @@ internal constructor(
   fun getTips() = tips.get()
 
   /** "Save key", which also asks which models the key can use. */
-  fun saveKey(text: String) = tips.saveKey(text, models::keySaved)
+  fun saveKey(text: String) {
+    models.savingKey()
+    tips.saveKey(text, models::keySaved)
+  }
 
   /** "Remove key", which takes today's tips, tips on opening and the list of models with it. */
   fun removeKey() {

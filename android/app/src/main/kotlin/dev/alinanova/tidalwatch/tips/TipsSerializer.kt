@@ -51,7 +51,7 @@ internal object TipsSerializer : Serializer<KeptTips> {
   private fun models(json: JSONObject): List<ModelChoice> =
       try {
         val list = if (json.has(MODELS)) json.getJSONArray(MODELS) else JSONArray()
-        List(list.length()) { list.getJSONObject(it).model() }
+        List(minOf(list.length(), MAX_MODELS)) { list.getJSONObject(it).model() }
       } catch (expected: JSONException) {
         emptyList()
       }
