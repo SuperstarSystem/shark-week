@@ -256,6 +256,8 @@ New, small additions:
 - Seen on Android 16 and 17: opening recent apps straight from the app still shows the running app,
   live, in its card, until the app is left. That is not a picture, and only blocking captures covers
   it: with the switch on, a capture or recording shows the card black.
+- The app has no picture-in-picture. In split screen it counts as on the screen for as long as it is
+  visible, so it does not lock beside another app (from the code; not tried on a device).
 
 ### Look and feel (decided: follow Material Design)
 
