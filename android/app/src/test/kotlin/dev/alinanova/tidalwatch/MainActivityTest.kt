@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -180,12 +181,35 @@ class MainActivityTest {
     assertEquals(ThemeName.OCEAN, settings().theme)
   }
 
+  /**
+   * Log shows a note as typed until it has read the same from the logs. A person takes longer to
+   * reach "Delete everything" than that takes. The test does not, and it holds the main thread
+   * while it deletes, so a note not read by then would stay on the screen. A symptom saved behind
+   * the note shows, once it is selected, that the screen has read both.
+   */
+  private fun waitUntilLogShowsWhatIsSaved() {
+    runBlocking {
+      container.writes
+          .write {
+            container.logs.updateDay(LocalDate.now()) { it?.copy(symptoms = listOf("cramps")) }
+          }
+          .join()
+    }
+    openTab("Log")
+    compose.waitUntil(TIMEOUT_MILLIS) {
+      compose.onAllNodes(hasText("cramps") and isSelected()).fetchSemanticsNodes().isNotEmpty()
+    }
+  }
+
   @Test
   fun `a note typed just before deleting everything does not come back`() {
     openTab("Log")
     compose.onNode(hasSetTextAction() and hasText("Note")).performTextInput("heliotrope")
 
     // Within the wait before a note is saved: leaving Log hands it over.
+    openTab("Settings")
+    compose.waitForIdle()
+    waitUntilLogShowsWhatIsSaved()
     openTab("Settings")
     compose.waitForIdle()
     assertTrue(runBlocking { container.deleteEverything() })
