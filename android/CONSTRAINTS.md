@@ -1,7 +1,8 @@
 # Android constraints
 
 The quality bar for the Android build. `mise run check` runs all of it and must pass before a
-merge. GitHub Actions runs it again.
+merge. GitHub Actions runs it again, on pushes to `main` and on pull requests; the release run does
+not.
 
 ## Never lower the bar
 
@@ -262,7 +263,10 @@ permission back first.
   (`--notes-file`, never `--notes`), and no `run:` script holds a `${{ }}` expression. Only the `sign`
   job has `pull-requests`, and only to read. `android.yml` has no `paths` filter on `pull_request`, so
   its check reports on every pull request, and it runs the version check, after `setup-gradle`, on a
-  pull request into `release`.
+  pull request into `release`. Its jobs are `check`, which runs `mise run check`, and `preview`, which
+  builds the debug app and the preview and uploads the preview only from a push to `main`; neither
+  waits for the other or has a condition. Only `check` saves Gradle's cache, and only on `main`. The
+  release workflow's build runs no checks: the release pull request's ran on the same code.
 
 ## The shrunk build
 

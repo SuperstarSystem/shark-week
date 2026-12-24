@@ -20,7 +20,10 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
+# Two jobs, side by side. Each has its own runner and so its own Gradle daemon: in one job the
+# checks left the daemon's memory full, and the builds after them ran past the time limit.
 jobs:
+  # The ruleset on "release" requires a check of this name.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -43,7 +46,10 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
 
       # Keeps Gradle's downloads between runs, as a refused download from Maven Central fails a run.
-      # "basic" is the action's open-source (MIT) cache; the default one is not. Only main saves.
+      # "basic" is the action's open-source (MIT) cache; the default one is not. Only main saves, and
+      # only this job: the key is made from the build files alone, so both jobs would save the same
+      # one, and the first to finish would win. The checks download nearly all that the builds need
+      # and much that they do not, so theirs is the download to keep.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
@@ -58,6 +64,43 @@ jobs:
         run: mise exec -- ./gradlew :app:checkReleaseVersion
 
       - run: mise run check
+
+      - name: Upload Lint and test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            android/*/build/reports/**
+            android/*/build/test-results/**/*.xml
+            android/app/build/outputs/roborazzi/**
+
+  # Not named "build": GitHub's own "pages-build-deployment" workflow reports a job of that name on
+  # the same commits, so a required check "build" could be met by the wrong one.
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # node is only for the golden data script, so mise skips it here.
+      MISE_DISABLE_TOOLS: node
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.8.14
+
+      # Lets the Android Gradle Plugin fetch a package the runner does not have.
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+
+      # Reads what "check" saved on main, and saves nothing.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
 
       - run: mise run build
 
@@ -74,13 +117,3 @@ jobs:
           path: android/app/build/outputs/apk/preview/*.apk
           if-no-files-found: error
           retention-days: 14
-
-      - name: Upload Lint and test reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: reports
-          path: |
-            android/*/build/reports/**
-            android/*/build/test-results/**/*.xml
-            android/app/build/outputs/roborazzi/**

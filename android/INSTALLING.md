@@ -80,8 +80,9 @@ a project of two people and a handful of phones, so no more than that.
   empty branch, because GitHub opens no pull request between histories that share nothing. It is not
   `main`, because making it at `main` would have started a release run.
 - **The ruleset "release branch"** (30422127) on `refs/heads/release`, active, with nobody allowed to
-  bypass it: a pull request is required (no approvals, merge commits only), the check `check` from
-  GitHub Actions must pass, and the branch cannot be force-pushed or deleted. Its flag
+  bypass it: a pull request is required (no approvals, merge commits only), checks from GitHub Actions
+  must pass, and the branch cannot be force-pushed or deleted. It is meant to require two checks, `check`
+  and `preview`. It requires `check` now; the maintainer's side is to add `preview`. Its flag
   `require_extra_approval_for_unattributed_changes` is off on purpose. GitHub turns it on by itself for a
   new pull request rule. It asks for an approval when a pull request holds commits that GitHub cannot
   tie to an account, and with one maintainer such a pull request could never be merged.
@@ -137,23 +138,26 @@ pull request into `release` is open.
    through GitHub's API, opens the pull request into `release` with the plans merged since the last
    release in its text, and prints the address. A session may do steps 1 and 2 when the maintainer asks
    for a release.
-3. The pull request runs the `check` job of `android.yml`. On a pull request into `release` it also runs
-   `:app:checkReleaseVersion`, so a version that was not raised is red before the pull request can be
-   merged.
+3. The pull request runs the two jobs of `android.yml`, side by side: `check` runs `mise run check`,
+   and `preview` builds the debug app and the preview. On a pull request into `release`, `check` also
+   runs `:app:checkReleaseVersion`, so a version that was not raised is red before the pull request can
+   be merged.
 4. The maintainer reviews and merges it, with a merge commit. What to look at, in this order:
    1. Any change under `.github/`, and to `WorkflowsTest.kt`, the test that guards it. A run on `release`
       uses the workflow files as they are on `release`, which are the merged pull request's own copies,
       and any workflow can name the environment `release` and reach the key on a push to `release`, not
       only `android-release.yml`. So a workflow change is reviewed in the pull request that first uses
       it. The pull request's text lists the `.github` files changed since the last release.
-   2. That `check` is green.
+   2. That `check` and `preview` are green.
    3. The version.
    4. The pull request's text. Its visible part becomes the release notes that users read, so edit it
       into plain words for users. The wording rules in `HANDOFF.md` section 2 apply: "shark week", and
       nothing from the never-show list. What is only for the reviewer is in an HTML comment at the end,
       which the workflow removes from the release notes.
 5. The merge pushes to `release` and starts "Android release". The job `build` has no secrets and no
-   cache: it checks the version, runs `mise run check` and builds the unsigned APK. The job `sign` runs
+   cache: it checks the version and builds the unsigned APK. It runs no checks, as the pull request's
+   ran on the same code: `release` only ever receives merges of branches cut from `main`, so the merge
+   has the candidate's tree. The job `sign` runs
    in the `release` environment and none of the project's code. It signs with `apksigner`, verifies the
    signature, refuses unless the certificate is the release key's, writes the SHA-256 file, and copies
    the pull request's text into the release notes, followed by a line on how to install. It then makes
